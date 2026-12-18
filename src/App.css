@@ -217,8 +217,15 @@
   .message-list { padding-inline: 16px; }
   .composer { padding: 9px 13px 10px; }
   .composer-form { gap: 6px; }
-  .tag-add { height: 40px; padding-inline: 12px; }
-  .send-button { width: 40px; height: 40px; flex-basis: 40px; }
+  .tag-cloud { gap: 10px; padding-bottom: 13px; }
+  .tag-chip { padding-block: 10px; padding-left: 17px; font-size: 16px; }
+  .composer-form textarea { min-height: 48px; padding: 12px 16px; font-size: 16px; line-height: 22px; }
+  .tag-add { height: 48px; padding-inline: 13px; font-size: 15px; }
+  .send-button { width: 48px; height: 48px; flex-basis: 48px; }
+  .send-button svg { width: 21px; height: 21px; }
+  .bottom-nav { min-height: 76px; }
+  .bottom-nav button { gap: 5px; min-width: 92px; font-size: 14px; }
+  .bottom-nav button svg { width: 26px; height: 26px; }
   .page-section { width: calc(100% - 36px); padding-top: 24px; }.page-heading h1 { font-size: 31px; }.settings-actions .button { font-size: 10px; }
 }
 @media (max-width: 360px) {
@@ -228,9 +235,9 @@
   .goal-caption > small { font-size: 11px; }
   .composer { padding-inline: 9px; }
   .composer-form { gap: 5px; }
-  .composer-form textarea { padding-inline: 12px; font-size: 12px; }
-  .tag-add { padding-inline: 10px; }
-  .send-button { width: 37px; height: 37px; flex-basis: 37px; }
+  .composer-form textarea { padding-inline: 13px; }
+  .tag-add { padding-inline: 11px; }
+  .send-button { width: 46px; height: 46px; flex-basis: 46px; }
   .page-section { width: calc(100% - 26px); }.range-card strong { font-size: 23px; }
 }
 
