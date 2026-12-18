@@ -32,6 +32,15 @@ Messages, tags, settings, measurements, and sleep sessions use IndexedDB through
 
 Use **Settings → Data → Export JSON** for a full backup, or CSV for message text and timestamps. Import accepts the versioned JSON backup and merges records by ID, avoiding duplicates. Export a backup before clearing site data or changing devices. The app is a personal journal, not a medical tool.
 
+## Deploying to GitHub Pages
+
+The workflow `.github/workflows/deploy.yml` tests, builds and publishes the site on every push to `main` (or manually from the Actions tab).
+
+1. In the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+2. Push to `main`. The site appears at `https://<user>.github.io/<repository>/`.
+
+The build reads the public path from `BASE_PATH` (the workflow sets `/<repository>/`; default `/`). Browser data is tied to the site address: when moving to another host or domain, export a JSON backup on the old address and import it on the new one.
+
 ## Deploying with GitHub and Cloudflare Pages
 
 The app is a static Vite site and needs no server-side runtime:
