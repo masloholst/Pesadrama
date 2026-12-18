@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie'
 import type { AppSettings, Measurement, Message, SleepSession, Tag } from './types'
+import type { PendingChange, SyncState } from './sync/types'
 
 export class PesaDramaDatabase extends Dexie {
   messages!: Table<Message, string>
@@ -7,6 +8,10 @@ export class PesaDramaDatabase extends Dexie {
   tags!: Table<Tag, string>
   sleepSessions!: Table<SleepSession, string>
   settings!: Table<{ id: 'main'; value: AppSettings }, string>
+  /** Local changes not yet sent to the cloud (one row per changed record). */
+  pending!: Table<PendingChange, string>
+  /** Sync bookkeeping: which account this device is linked to and the pull cursor. */
+  syncState!: Table<SyncState, string>
 
   constructor() {
     super('pesadrama')
@@ -16,6 +21,10 @@ export class PesaDramaDatabase extends Dexie {
       tags: 'id, name, category',
       sleepSessions: 'id, startAt, endAt',
       settings: 'id',
+    })
+    this.version(2).stores({
+      pending: 'key, collection',
+      syncState: 'id',
     })
   }
 }

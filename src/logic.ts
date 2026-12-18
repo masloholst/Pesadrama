@@ -127,3 +127,27 @@ export function applyMessage(message: Message, existingMeasurements: Measurement
   }
   return { measurements: updatedMeasurements, sleep: updatedSleep }
 }
+
+/** Rebuilds the derived tables (weight measurements and sleep sessions) from the messages. */
+export function rebuildDerived(messages: Message[]): { measurements: Measurement[]; sleep: SleepSession[] } {
+  const sorted = [...messages].sort((a, b) => a.timestamp - b.timestamp)
+  const measurements = sorted.flatMap((message) => {
+    if (message.kind !== 'weight') return []
+    const grams = parseWeight(message.text)
+    return grams === null ? [] : [{ id: message.id, messageId: message.id, grams, timestamp: message.timestamp }]
+  })
+  const sleep: SleepSession[] = []
+  for (const message of sorted) {
+    if (message.kind !== 'sleep') continue
+    const action = getSleepAction(message.text)
+    if (action === 'start') sleep.push({ id: message.id, startAt: message.timestamp, startMessageId: message.id })
+    if (action === 'end') {
+      const active = [...sleep].reverse().find((session) => !session.endAt)
+      if (active) {
+        active.endAt = message.timestamp
+        active.endMessageId = message.id
+      }
+    }
+  }
+  return { measurements, sleep }
+}

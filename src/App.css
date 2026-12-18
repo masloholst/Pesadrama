@@ -233,3 +233,10 @@
   .send-button { width: 37px; height: 37px; flex-basis: 37px; }
   .page-section { width: calc(100% - 26px); }.range-card strong { font-size: 23px; }
 }
+
+.account-card h2 { display: flex; align-items: center; gap: 8px; }
+.account-card h2 svg { color: var(--accent); }
+.account-form { display: flex; flex-wrap: wrap; gap: 7px; }
+/* 16px keeps iOS Safari from zooming the page when the field gets focus. */
+.account-form input { flex: 1 1 180px; min-width: 0; height: 36px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--app-bg); color: var(--text); font: inherit; font-size: 16px; }
+.account-error { margin: 10px 0 0; color: var(--danger); font-size: 12px; }

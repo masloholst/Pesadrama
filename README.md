@@ -1,6 +1,6 @@
 # PesaDrama
 
-**PesaDrama** is a private, offline-first journal for weight measurements, food, drinks, sleep, and notes. All journal content stays in the browser on the device; there is no account, analytics, advertising, or application server.
+**PesaDrama** is a private, offline-first journal for weight measurements, food, drinks, sleep, and notes. The journal works entirely on the device. Signing in is optional and syncs it between devices through a cloud database. There is no analytics or advertising.
 
 ## Requirements
 
@@ -28,7 +28,7 @@ npm run preview
 
 ## Data, privacy, and backups
 
-Messages, tags, settings, measurements, and sleep sessions use IndexedDB through Dexie. No diary content is sent to a server. Data is tied to this browser profile and is not synchronized to other devices. Clearing browser/site data or uninstalling the PWA may remove the local database.
+Messages, tags, settings, measurements, and sleep sessions use IndexedDB through Dexie. Without an account nothing is sent to a server and data is tied to this browser profile. After signing in, messages, tags and settings are synchronized through Supabase; setup is described in [docs/SUPABASE.md](docs/SUPABASE.md). Clearing browser/site data or uninstalling the PWA may remove the local database.
 
 Use **Settings → Data → Export JSON** for a full backup, or CSV for message text and timestamps. Import accepts the versioned JSON backup and merges records by ID, avoiding duplicates. Export a backup before clearing site data or changing devices. The app is a personal journal, not a medical tool.
 
@@ -60,6 +60,6 @@ Vite's SPA fallback is provided by the generated service worker. New service-wor
 
 ## Notes
 
-- User data is stored locally, not backed up automatically. Export backups regularly.
+- Without an account, data is stored only locally and is not backed up automatically. Export backups regularly.
 - The project is free software, but a hosting provider may process technical visit information as described in its own privacy terms.
 - The app does not fetch external fonts, analytics scripts, or paid APIs; the production assets are cached for offline use after the first successful load.

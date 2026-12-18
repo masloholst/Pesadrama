@@ -5,8 +5,13 @@ import { BarElement, CategoryScale, Chart as ChartJS, Filler, Legend, LinearScal
 import { useTranslation } from 'react-i18next'
 import i18n from './i18n'
 import { db, DEFAULT_SETTINGS, initializeDatabase } from './database'
-import { measurementsFromMessages, parseBackup } from './backup'
-import { applyMessage, calculateSummary, createMessage, formatWeight, getDayStart, getGoalGrams, getSleepAction, inferEntry, parseWeight } from './logic'
+import { parseBackup } from './backup'
+import { applyMessage, calculateSummary, createMessage, formatWeight, getDayStart, getGoalGrams, inferEntry, parseWeight } from './logic'
+import { syncBackend } from './sync'
+import { AccountCard } from './sync/AccountCard'
+import { markChanged, rebuildLocalDerived } from './sync/engine'
+import type { SyncCollection } from './sync/types'
+import { useSync } from './sync/useSync'
 import { calculatePeriodStats, type StatsPeriod } from './stats'
 import type { AppSettings, EntryKind, GoalDirection, Measurement, Message, SleepSession, Tag } from './types'
 import './App.css'
@@ -103,13 +108,13 @@ function App() {
     }
   }
 
-  const recountTags = async () => {
-    const [allMessages, allTags] = await Promise.all([db.messages.toArray(), db.tags.toArray()])
-    const counts = new Map<string, number>()
-    for (const message of allMessages) for (const tagId of message.tagIds) counts.set(tagId, (counts.get(tagId) || 0) + 1)
-    await db.transaction('rw', db.tags, async () => {
-      for (const tag of allTags) await db.tags.update(tag.id, { usageCount: counts.get(tag.id) || 0 })
-    })
+  const sync = useSync(syncBackend, refresh)
+
+  /** Queue local edits for the cloud; must follow every write to messages, tags or settings. */
+  const recordChange = async (collection: SyncCollection, ids: string[]) => {
+    if (!sync.enabled) return
+    await markChanged(collection, ids)
+    sync.schedule()
   }
 
   useEffect(() => {
@@ -188,12 +193,14 @@ function App() {
         await db.tags.update(tag.id, { sortOrder })
       }
     })
+    await recordChange('tags', nextOrder.map((tag) => tag.id))
     await refresh()
   }
 
   const saveSettings = async (next: AppSettings) => {
     setSettings(next)
     await db.settings.put({ id: 'main', value: next })
+    await recordChange('settings', ['main'])
     await i18n.changeLanguage(next.language)
   }
 
@@ -224,12 +231,16 @@ function App() {
         if (tag) await db.tags.update(tagId, { usageCount: tag.usageCount + 1 })
       }
     })
-    if (updatedGoalSettings) setSettings(updatedGoalSettings)
+    await recordChange('messages', [message.id])
+    if (updatedGoalSettings) {
+      setSettings(updatedGoalSettings)
+      await recordChange('settings', ['main'])
+    }
     if (clearComposer) {
       setText('')
       if (inputRef.current) inputRef.current.style.height = '42px'
     }
-    await recountTags()
+    await rebuildLocalDerived()
     await refresh()
   }
 
@@ -255,44 +266,18 @@ function App() {
 
   const deleteMessage = async (message: Message) => {
     if (!window.confirm(`${t('delete')}?`)) return
-    const next = messages.filter((item) => item.id !== message.id)
-    const remaining = next.flatMap((item) => {
-      if (item.kind !== 'weight') return []
-      const grams = parseWeight(item.text)
-      return grams === null ? [] : [{ id: item.id, messageId: item.id, grams, timestamp: item.timestamp }]
-    })
-    await db.transaction('rw', db.messages, db.measurements, db.sleepSessions, async () => {
-      await db.messages.delete(message.id)
-      await db.measurements.clear()
-      if (remaining.length) await db.measurements.bulkAdd(remaining)
-      await db.sleepSessions.clear()
-      const rebuilt: SleepSession[] = []
-      for (const item of next.filter((entry) => entry.kind === 'sleep').sort((a, b) => a.timestamp - b.timestamp)) {
-        if (getSleepAction(item.text) === 'start') rebuilt.push({ id: item.id, startAt: item.timestamp, startMessageId: item.id })
-        if (getSleepAction(item.text) === 'end') {
-          const active = [...rebuilt].reverse().find((session) => !session.endAt)
-          if (active) { active.endAt = item.timestamp; active.endMessageId = item.id }
-        }
-      }
-      if (rebuilt.length) await db.sleepSessions.bulkPut(rebuilt)
-    })
-    await recountTags()
+    await db.messages.delete(message.id)
+    await recordChange('messages', [message.id])
+    await rebuildLocalDerived()
     await refresh()
   }
 
   const saveEditedMessage = async (message: Message, updated: Message) => {
-    const next = messages.map((item) => item.id === message.id ? updated : item)
-    const result = applyMessage(updated, measurements, sleep)
-    await db.transaction('rw', db.messages, db.measurements, db.sleepSessions, async () => {
-      await db.messages.put(updated)
-      await db.measurements.clear()
-      if (result.measurements.length) await db.measurements.bulkPut(result.measurements)
-      await db.sleepSessions.clear()
-      if (result.sleep.length) await db.sleepSessions.bulkPut(result.sleep)
-    })
+    await db.messages.put(updated)
+    await recordChange('messages', [updated.id])
     setEditing(null)
-    setMessages(next)
-    await recountTags()
+    setMessages(messages.map((item) => item.id === message.id ? updated : item))
+    await rebuildLocalDerived()
     await refresh()
   }
 
@@ -307,6 +292,7 @@ function App() {
     const sortOrder = Math.max(-1, ...tags.map((tag) => tag.sortOrder ?? -1)) + 1
     const tag: Tag = { id: crypto.randomUUID(), name, color: '#E0E7F8', category: 'custom', sortOrder, usageCount: 0 }
     await db.tags.add(tag)
+    await recordChange('tags', [tag.id])
     await refresh()
     setToast(t('tagAdded'))
     return true
@@ -341,12 +327,14 @@ function App() {
       if (name?.trim()) await db.tags.update(tag.id, { name: name.trim() })
     }
     if (action === 'delete' && window.confirm(`${t('delete')} ${tag.name}?`)) await db.tags.delete(tag.id)
+    if (action) await recordChange('tags', [tag.id])
     await refresh()
   }
 
   const deleteTag = async (tag: Tag) => {
     if (!window.confirm(`${t('delete')} ${tag.name}?`)) return
     await db.tags.delete(tag.id)
+    await recordChange('tags', [tag.id])
     await refresh()
   }
 
@@ -362,25 +350,40 @@ function App() {
     if (!file) return
     try {
       const data = parseBackup(await file.text())
-      await db.transaction('rw', db.messages, db.measurements, db.tags, db.settings, db.sleepSessions, async () => {
+      await db.transaction('rw', db.messages, db.tags, db.settings, async () => {
         await db.messages.bulkPut(data.messages)
-        const allMessages = await db.messages.toArray()
-        const importedMeasurements = measurementsFromMessages(allMessages)
-        await db.measurements.clear()
-        if (importedMeasurements.length) await db.measurements.bulkPut(importedMeasurements)
-        if (Array.isArray(data.tags)) await db.tags.bulkPut(data.tags)
-        if (data.sleepSessions) {
-          await db.sleepSessions.clear()
-          await db.sleepSessions.bulkPut(data.sleepSessions)
-        }
+        if (data.tags) await db.tags.bulkPut(data.tags)
         if (data.settings) await db.settings.put({ id: 'main', value: data.settings })
       })
-      await recountTags()
+      await recordChange('messages', data.messages.map((item) => item.id))
+      if (data.tags) await recordChange('tags', data.tags.map((item) => item.id))
+      if (data.settings) await recordChange('settings', ['main'])
+      await rebuildLocalDerived()
       await refresh()
       setToast(t('backupImported'))
     } catch (error) {
       window.alert(error instanceof Error ? error.message : 'Import failed')
     }
+  }
+
+  const deleteAllData = async () => {
+    if (!window.confirm(`${t('deleteAll')}? ${t(sync.user ? 'deleteConfirmCloud' : 'deleteConfirm')}`)) return
+    const messageIds = messages.map((item) => item.id)
+    const tagIds = tags.map((item) => item.id)
+    await db.transaction('rw', db.messages, db.measurements, db.sleepSessions, db.tags, db.settings, async () => {
+      await Promise.all([db.messages.clear(), db.measurements.clear(), db.sleepSessions.clear(), db.tags.clear(), db.settings.clear()])
+    })
+    await initializeDatabase()
+    await recordChange('messages', messageIds)
+    await recordChange('tags', tagIds)
+    await recordChange('settings', ['main'])
+    await refresh()
+  }
+
+  const handleSignOut = async () => {
+    const warning = sync.pendingCount ? `${t('signOutPending', { total: sync.pendingCount })}\n\n` : ''
+    if (!window.confirm(`${warning}${t('signOutConfirm')}`)) return
+    await sync.signOut()
   }
 
   const formatDuration = (minutes: number) => `${Math.floor(minutes / 60)} ${t('hoursShort')} ${minutes % 60} ${t('minutesShort')}`
@@ -756,8 +759,9 @@ function App() {
   const renderSettings = () => (
     <section className="page-section settings-page">
       <div className="page-heading"><div><h1>{t('settings')}</h1></div></div>
+      <AccountCard sync={sync} language={settings.language} onSignOut={handleSignOut} />
       <div className="setting-card"><h2>{t('data')}</h2><p className="privacy-note">{t('privacyNote')}</p>
-        <div className="settings-actions"><button className="button secondary" onClick={() => void exportJson()}><Download size={15} />{t('exportJson')}</button><button className="button secondary" onClick={exportCsv}><Download size={15} />{t('exportCsv')}</button><label className="button secondary file-button"><FileUp size={15} />{t('import')}<input type="file" accept="application/json,.json" onChange={(event) => void importJson(event.target.files?.[0])} /></label><button className="button danger" onClick={async () => { if (window.confirm(`${t('deleteAll')}? ${t('deleteConfirm')}`)) { await db.transaction('rw', db.messages, db.measurements, db.sleepSessions, db.tags, db.settings, async () => { await db.messages.clear(); await db.measurements.clear(); await db.sleepSessions.clear(); await db.tags.clear(); await db.settings.clear() }); await initializeDatabase(); await refresh() } }}><Trash2 size={15} />{t('deleteAll')}</button></div>
+        <div className="settings-actions"><button className="button secondary" onClick={() => void exportJson()}><Download size={15} />{t('exportJson')}</button><button className="button secondary" onClick={exportCsv}><Download size={15} />{t('exportCsv')}</button><label className="button secondary file-button"><FileUp size={15} />{t('import')}<input type="file" accept="application/json,.json" onChange={(event) => void importJson(event.target.files?.[0])} /></label><button className="button danger" onClick={() => void deleteAllData()}><Trash2 size={15} />{t('deleteAll')}</button></div>
       </div>
       <div className="setting-card"><h2>{t('install')}</h2><p className="privacy-note">{t('installInstructions')}</p><button className="text-button" onClick={() => setScreen('privacy')}>{t('privacy')} <ChevronRight size={14} /></button><p className="app-version">PesaDrama · v1.0.0</p></div>
     </section>

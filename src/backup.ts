@@ -10,35 +10,50 @@ export interface JournalBackup {
   sleepSessions?: SleepSession[]
 }
 
+const VALID_KINDS = ['weight', 'food', 'drink', 'sleep', 'note']
+
+// Shape checks shared by backup import and cloud sync: both receive data the app did not just create.
+export function isValidMessage(item: unknown): item is Message {
+  const value = item as Partial<Message> | null
+  return Boolean(value) && typeof value!.id === 'string' && typeof value!.text === 'string' &&
+    typeof value!.timestamp === 'number' && Number.isFinite(value!.timestamp) &&
+    typeof value!.kind === 'string' && VALID_KINDS.includes(value!.kind) &&
+    Array.isArray(value!.tagIds) && value!.tagIds.every((id) => typeof id === 'string')
+}
+
+export function isValidTag(item: unknown): item is Tag {
+  const value = item as Partial<Tag> | null
+  return Boolean(value) && typeof value!.id === 'string' && typeof value!.name === 'string' && typeof value!.color === 'string' &&
+    typeof value!.category === 'string' && typeof value!.usageCount === 'number'
+}
+
+export function isValidSleepSession(item: unknown): item is SleepSession {
+  const value = item as Partial<SleepSession> | null
+  return Boolean(value) && typeof value!.id === 'string' && typeof value!.startAt === 'number' &&
+    typeof value!.startMessageId === 'string' &&
+    (value!.endAt === undefined || typeof value!.endAt === 'number') &&
+    (value!.endMessageId === undefined || typeof value!.endMessageId === 'string')
+}
+
+export function isValidSettings(item: unknown): item is AppSettings {
+  const value = item as Partial<AppSettings> | null
+  return Boolean(value) && typeof value!.language === 'string' && ['ru', 'es', 'en'].includes(value!.language) &&
+    typeof value!.theme === 'string' && ['light', 'dark', 'system'].includes(value!.theme) &&
+    typeof value!.unit === 'string' && ['kg', 'lb'].includes(value!.unit) &&
+    typeof value!.dayStart === 'string' && /^\d{2}:\d{2}$/.test(value!.dayStart) &&
+    Boolean(value!.goal) && typeof value!.goal!.enabled === 'boolean' &&
+    typeof value!.goal!.startGrams === 'number' && typeof value!.goal!.endGrams === 'number'
+}
+
 export function parseBackup(source: string): JournalBackup {
   const data = JSON.parse(source) as Partial<JournalBackup>
   if (data.version !== 1 || !Array.isArray(data.messages)) throw new Error('Unsupported or invalid backup format')
-  const validKinds = ['weight', 'food', 'drink', 'sleep', 'note']
-  if (!data.messages.every((item) =>
-    item && typeof item.id === 'string' && typeof item.text === 'string' &&
-    typeof item.timestamp === 'number' && Number.isFinite(item.timestamp) &&
-    typeof item.kind === 'string' && validKinds.includes(item.kind) &&
-    Array.isArray(item.tagIds) && item.tagIds.every((id) => typeof id === 'string'),
-  )) throw new Error('Invalid messages in backup')
-  if (data.tags !== undefined && (!Array.isArray(data.tags) || !data.tags.every((tag) =>
-    tag && typeof tag.id === 'string' && typeof tag.name === 'string' && typeof tag.color === 'string' &&
-    typeof tag.category === 'string' && typeof tag.usageCount === 'number',
-  ))) throw new Error('Invalid tags in backup')
-  if (data.sleepSessions !== undefined && (!Array.isArray(data.sleepSessions) || !data.sleepSessions.every((item) =>
-    item && typeof item.id === 'string' && typeof item.startAt === 'number' &&
-    typeof item.startMessageId === 'string' &&
-    (item.endAt === undefined || typeof item.endAt === 'number') &&
-    (item.endMessageId === undefined || typeof item.endMessageId === 'string'),
-  ))) throw new Error('Invalid sleep data in backup')
-  if (data.settings !== undefined && (!data.settings || !['ru', 'es', 'en'].includes(data.settings.language) ||
-    !['light', 'dark', 'system'].includes(data.settings.theme) ||
-    !['kg', 'lb'].includes(data.settings.unit) ||
-    typeof data.settings.dayStart !== 'string' ||
-    !/^\d{2}:\d{2}$/.test(data.settings.dayStart) ||
-    !data.settings.goal || typeof data.settings.goal.enabled !== 'boolean' ||
-    typeof data.settings.goal.startGrams !== 'number' || typeof data.settings.goal.endGrams !== 'number')) {
-    throw new Error('Invalid settings in backup')
+  if (!data.messages.every(isValidMessage)) throw new Error('Invalid messages in backup')
+  if (data.tags !== undefined && (!Array.isArray(data.tags) || !data.tags.every(isValidTag))) throw new Error('Invalid tags in backup')
+  if (data.sleepSessions !== undefined && (!Array.isArray(data.sleepSessions) || !data.sleepSessions.every(isValidSleepSession))) {
+    throw new Error('Invalid sleep data in backup')
   }
+  if (data.settings !== undefined && !isValidSettings(data.settings)) throw new Error('Invalid settings in backup')
   return data as JournalBackup
 }
 
