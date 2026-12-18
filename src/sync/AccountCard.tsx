@@ -1,22 +1,25 @@
 import { useState } from 'react'
-import { Cloud, KeyRound, LogOut, RefreshCw } from 'lucide-react'
+import { Cloud, KeyRound, LogOut, RefreshCw, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { AuthFailure } from './types'
+import { AuthFailure, POLICY_VERSION } from './types'
 import type { useSync } from './useSync'
 
 interface Props {
   sync: ReturnType<typeof useSync>
   language: string
   onSignOut: () => Promise<void>
+  onDeleteAccount: () => Promise<void>
+  onOpenPrivacy: () => void
 }
 
 /** Settings card: email sign-in and sync status. Hidden when no cloud backend is configured. */
-export function AccountCard({ sync, language, onSignOut }: Props) {
+export function AccountCard({ sync, language, onSignOut, onDeleteAccount, onOpenPrivacy }: Props) {
   const { t } = useTranslation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [changingPassword, setChangingPassword] = useState(false)
   const [notice, setNotice] = useState('')
+  const [agreed, setAgreed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -45,8 +48,14 @@ export function AccountCard({ sync, language, onSignOut }: Props) {
 
   const createAccount = (form: HTMLFormElement | null) => {
     if (!form?.reportValidity()) return
+    if (!agreed) {
+      setNotice('')
+      setError(t('consentRequired'))
+      return
+    }
     void run(async () => {
-      if (await sync.signUp(email.trim(), password) === 'confirm') setNotice(t('confirmEmail', { email: email.trim() }))
+      const consent = { policyVersion: POLICY_VERSION, agreedAt: new Date().toISOString() }
+      if (await sync.signUp(email.trim(), password, consent) === 'confirm') setNotice(t('confirmEmail', { email: email.trim() }))
       else setPassword('')
     })
   }
@@ -84,6 +93,7 @@ export function AccountCard({ sync, language, onSignOut }: Props) {
           <button className="button secondary" disabled={sync.status === 'syncing'} onClick={() => void sync.syncNow()}><RefreshCw size={15} />{t('syncNow')}</button>
           <button className="button secondary" disabled={busy} onClick={() => { setPassword(''); setChangingPassword(!changingPassword) }}><KeyRound size={15} />{t('setPassword')}</button>
           <button className="button secondary" disabled={busy} onClick={() => void run(onSignOut)}><LogOut size={15} />{t('signOut')}</button>
+          <button className="button danger" disabled={busy} onClick={() => void run(onDeleteAccount)}><Trash2 size={15} />{t('deleteAccount')}</button>
         </div>
         {changingPassword && <form className="account-form account-password" onSubmit={submitNewPassword}>
           <input type="password" aria-label={t('newPassword')} placeholder={t('newPassword')} autoComplete="new-password" minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} />
@@ -97,6 +107,8 @@ export function AccountCard({ sync, language, onSignOut }: Props) {
           <button className="button primary" disabled={busy}>{t('signIn')}</button>
           <button type="button" className="button secondary" disabled={busy} onClick={(event) => createAccount(event.currentTarget.form)}>{t('signUp')}</button>
         </form>
+        <label className="account-consent"><input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} /><span>{t('consent')}</span></label>
+        <button type="button" className="text-button account-link" onClick={onOpenPrivacy}>{t('readPolicy')}</button>
         <button type="button" className="text-button account-link" disabled={busy || !email.trim()} onClick={sendLink}>{t('forgotPassword')}</button>
       </>}
       {notice && <p className="account-notice" role="status">{notice}</p>}

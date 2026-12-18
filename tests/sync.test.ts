@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db, DEFAULT_SETTINGS, initializeDatabase } from '../src/database'
 import { createMessage } from '../src/logic'
-import { clearLocalJournal, countPending, markChanged, selectIncoming, stableStringify, syncOnce } from '../src/sync/engine'
+import { clearLocalJournal, countPending, deleteAccountAndClear, markChanged, selectIncoming, stableStringify, syncOnce } from '../src/sync/engine'
 import { pendingKey, type SyncBackend, type SyncRecord } from '../src/sync/types'
 import type { Tag } from '../src/types'
 
@@ -23,6 +23,9 @@ function createFakeServer() {
       sendSignInLink: async () => undefined,
       setPassword: async () => undefined,
       signOut: async () => undefined,
+      deleteAccount: async () => {
+        for (const key of rows.keys()) if (key.startsWith(`${owner}/`)) rows.delete(key)
+      },
       async push(records) {
         if (server.offline) throw new Error('offline')
         for (const record of records) {
@@ -147,6 +150,17 @@ describe('sync engine', () => {
     await syncOnce(server.backendFor('bob'), bob)
     expect(await db.messages.count()).toBe(0)
     expect(server.rows.has(`bob/messages:${message.id}`)).toBe(false)
+  })
+
+  it('deletes the account on the server and the journal on the device', async () => {
+    const server = createFakeServer()
+    const backend = server.backendFor('alice')
+    await addMessage('gone')
+    await syncOnce(backend, alice)
+    await deleteAccountAndClear(backend)
+    expect(server.rows.size).toBe(0)
+    expect(await db.messages.count()).toBe(0)
+    expect(await db.syncState.count()).toBe(0)
   })
 
   it('recreates default data only locally until sign-in', async () => {

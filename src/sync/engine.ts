@@ -207,3 +207,10 @@ export async function signOutAndClear(backend: SyncBackend) {
   await backend.signOut()
   await clearLocalJournal()
 }
+
+/** Deletes the account on the server, then the journal on this device. */
+export async function deleteAccountAndClear(backend: SyncBackend) {
+  await running?.catch(() => undefined)
+  await backend.deleteAccount()
+  await clearLocalJournal()
+}

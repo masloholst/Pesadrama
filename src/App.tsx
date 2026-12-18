@@ -10,7 +10,8 @@ import { applyMessage, calculateSummary, createMessage, formatWeight, getDayStar
 import { syncBackend } from './sync'
 import { AccountCard } from './sync/AccountCard'
 import { markChanged, rebuildLocalDerived } from './sync/engine'
-import type { SyncCollection } from './sync/types'
+import { PRIVACY_POLICY } from './privacyPolicy'
+import { POLICY_VERSION, type SyncCollection } from './sync/types'
 import { useSync } from './sync/useSync'
 import { calculatePeriodStats, type StatsPeriod } from './stats'
 import type { AppSettings, EntryKind, GoalDirection, Measurement, Message, SleepSession, Tag } from './types'
@@ -370,6 +371,12 @@ function App() {
     await recordChange('tags', tagIds)
     await recordChange('settings', ['main'])
     await refresh()
+  }
+
+  const handleDeleteAccount = async () => {
+    if (!window.confirm(t('deleteAccountConfirm'))) return
+    await sync.deleteAccount()
+    setToast(t('accountDeleted'))
   }
 
   const handleSignOut = async () => {
@@ -751,7 +758,7 @@ function App() {
   const renderSettings = () => (
     <section className="page-section settings-page">
       <div className="page-heading"><div><h1>{t('settings')}</h1></div></div>
-      <AccountCard sync={sync} language={settings.language} onSignOut={handleSignOut} />
+      <AccountCard sync={sync} language={settings.language} onSignOut={handleSignOut} onDeleteAccount={handleDeleteAccount} onOpenPrivacy={() => setScreen('privacy')} />
       <div className="setting-card"><h2>{t('data')}</h2><p className="privacy-note">{t('privacyNote')}</p>
         <div className="settings-actions"><button className="button secondary" onClick={() => void exportJson()}><Download size={15} />{t('exportJson')}</button><button className="button secondary" onClick={exportCsv}><Download size={15} />{t('exportCsv')}</button><label className="button secondary file-button"><FileUp size={15} />{t('import')}<input type="file" accept="application/json,.json" onChange={(event) => void importJson(event.target.files?.[0])} /></label><button className="button danger" onClick={() => void deleteAllData()}><Trash2 size={15} />{t('deleteAll')}</button></div>
       </div>
@@ -759,7 +766,7 @@ function App() {
     </section>
   )
 
-  const renderPrivacy = () => <section className="page-section privacy-page"><div className="page-heading"><div><p className="eyebrow">PESADRAMA</p><h1>{t('privacy')}</h1></div></div><div className="setting-card"><h2>{t('privacyTitle')}</h2><p>{t('privacyLocal')}</p><p>{t('privacyBackup')}</p><p>{t('privacyNotice')}</p></div><button className="button secondary back-button" onClick={() => setScreen('settings')}><ChevronLeft size={16} />{t('settings')}</button></section>
+  const renderPrivacy = () => <section className="page-section privacy-page"><div className="page-heading"><div><p className="eyebrow">PESADRAMA</p><h1>{t('privacy')}</h1></div></div><div className="setting-card">{PRIVACY_POLICY.map(({ title, text }) => <div key={title}><h2>{title}</h2><p>{text}</p></div>)}<p>Version {POLICY_VERSION}</p></div><button className="button secondary back-button" onClick={() => setScreen('settings')}><ChevronLeft size={16} />{t('settings')}</button></section>
 
   return (
     <main className="app-shell">

@@ -69,8 +69,8 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
       if (error) throw authError(error)
     },
 
-    async signUp(email, password) {
-      const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: appUrl() } })
+    async signUp(email, password, consent) {
+      const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: appUrl(), data: { consent } } })
       if (error) throw authError(error)
       return data.session ? 'signedIn' : 'confirm'
     },
@@ -88,6 +88,13 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
     async signOut() {
       const { error } = await client.auth.signOut()
       if (error) throw error
+    },
+
+    async deleteAccount() {
+      const { error } = await client.rpc('delete_my_account')
+      if (error) throw error
+      // The server session died with the account; only the local copy is left to clear.
+      await client.auth.signOut({ scope: 'local' })
     },
 
     async push(records) {
