@@ -20,6 +20,7 @@ export function useSync(backend: SyncBackend | null, onDataChanged: () => Promis
   const [error, setError] = useState('')
   const [pendingCount, setPendingCount] = useState(0)
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null)
+  const [googleAvailable, setGoogleAvailable] = useState(false)
   const userRef = useRef<AuthUser | null>(null)
   const timerRef = useRef<number | undefined>(undefined)
   const onDataChangedRef = useRef(onDataChanged)
@@ -90,6 +91,10 @@ export function useSync(backend: SyncBackend | null, onDataChanged: () => Promis
     }
   }, [backend, syncNow])
 
+  useEffect(() => {
+    void backend?.isGoogleAvailable().then(setGoogleAvailable).catch(() => undefined)
+  }, [backend])
+
   const leave = useCallback(async (action: (backend: SyncBackend) => Promise<void>) => {
     if (!backend) return
     window.clearTimeout(timerRef.current)
@@ -113,6 +118,8 @@ export function useSync(backend: SyncBackend | null, onDataChanged: () => Promis
     schedule,
     signOut: () => leave(signOutAndClear),
     deleteAccount: () => leave(deleteAccountAndClear),
+    googleAvailable,
+    signInWithGoogle: (consent: Consent) => backend!.signInWithGoogle(consent),
     signIn: (email: string, password: string) => backend!.signIn(email, password),
     signUp: (email: string, password: string, consent: Consent) => backend!.signUp(email, password, consent),
     sendSignInLink: (email: string) => backend!.sendSignInLink(email),

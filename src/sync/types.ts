@@ -62,6 +62,10 @@ export interface SyncBackend {
   signIn(email: string, password: string): Promise<void>
   /** Creates an account. Resolves to 'confirm' when the email address must be confirmed first. */
   signUp(email: string, password: string, consent: Consent): Promise<'signedIn' | 'confirm'>
+  /** Whether Google sign-in is switched on for this backend. */
+  isGoogleAvailable(): Promise<boolean>
+  /** Leaves the page for Google; the user returns signed in. Creates the account if needed. */
+  signInWithGoogle(consent: Consent): Promise<void>
   /** Emails a link that signs in without a password (also the way back in after forgetting it). */
   sendSignInLink(email: string): Promise<void>
   /** Sets a new password for the signed-in user. */

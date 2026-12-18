@@ -46,16 +46,24 @@ export function AccountCard({ sync, language, onSignOut, onDeleteAccount, onOpen
     })
   }
 
+  const currentConsent = () => ({ policyVersion: POLICY_VERSION, agreedAt: new Date().toISOString() })
+
+  const checkConsent = () => {
+    if (agreed) return true
+    setNotice('')
+    setError(t('consentRequired'))
+    return false
+  }
+
+  const continueWithGoogle = () => {
+    if (checkConsent()) void run(() => sync.signInWithGoogle(currentConsent()))
+  }
+
   const createAccount = (form: HTMLFormElement | null) => {
     if (!form?.reportValidity()) return
-    if (!agreed) {
-      setNotice('')
-      setError(t('consentRequired'))
-      return
-    }
+    if (!checkConsent()) return
     void run(async () => {
-      const consent = { policyVersion: POLICY_VERSION, agreedAt: new Date().toISOString() }
-      if (await sync.signUp(email.trim(), password, consent) === 'confirm') setNotice(t('confirmEmail', { email: email.trim() }))
+      if (await sync.signUp(email.trim(), password, currentConsent()) === 'confirm') setNotice(t('confirmEmail', { email: email.trim() }))
       else setPassword('')
     })
   }
@@ -109,6 +117,7 @@ export function AccountCard({ sync, language, onSignOut, onDeleteAccount, onOpen
         </form>
         <label className="account-consent"><input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} /><span>{t('consent')}</span></label>
         <button type="button" className="text-button account-link" onClick={onOpenPrivacy}>{t('readPolicy')}</button>
+        {sync.googleAvailable && <button type="button" className="button primary account-google" disabled={busy} onClick={continueWithGoogle}>{t('continueWithGoogle')}</button>}
         <button type="button" className="text-button account-link" disabled={busy || !email.trim()} onClick={sendLink}>{t('forgotPassword')}</button>
       </>}
       {notice && <p className="account-notice" role="status">{notice}</p>}
