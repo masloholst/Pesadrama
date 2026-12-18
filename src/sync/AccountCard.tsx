@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Cloud, KeyRound, LogOut, RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { AuthFailure } from './types'
 import type { useSync } from './useSync'
 
 interface Props {
@@ -28,7 +29,7 @@ export function AccountCard({ sync, language, onSignOut }: Props) {
     try {
       await action()
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure))
+      setError(failure instanceof AuthFailure ? t(`authError.${failure.reason}`) : failure instanceof Error ? failure.message : String(failure))
     } finally {
       setBusy(false)
     }

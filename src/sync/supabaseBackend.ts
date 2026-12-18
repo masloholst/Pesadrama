@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
+import { AuthFailure, type AuthFailureReason } from './types'
 import type { AuthUser, PullResult, SyncBackend, SyncCollection, SyncRecord } from './types'
 
 // The only file that knows about Supabase. Table and policies: supabase/migrations/001_journal_records.sql.
@@ -20,6 +21,24 @@ interface Row {
 }
 
 const toAuthUser = (user: User | null | undefined): AuthUser | null => user ? { id: user.id, email: user.email ?? null } : null
+
+const AUTH_REASONS: Record<string, AuthFailureReason> = {
+  otp_disabled: 'noAccount', // sign-in link requested for an unknown email
+  user_not_found: 'noAccount',
+  invalid_credentials: 'wrongPassword',
+  email_not_confirmed: 'notConfirmed',
+  user_already_exists: 'accountExists',
+  email_exists: 'accountExists',
+  weak_password: 'weakPassword',
+  over_email_send_rate_limit: 'tooManyAttempts',
+  over_request_rate_limit: 'tooManyAttempts',
+  email_address_invalid: 'invalidEmail',
+}
+
+function authError(error: { code?: string; message: string }) {
+  const reason = error.code ? AUTH_REASONS[error.code] : undefined
+  return reason ? new AuthFailure(reason, error.message) : error
+}
 
 /** Where email links return to; must be listed in the project's redirect URLs. */
 const appUrl = () => new URL(import.meta.env.BASE_URL, window.location.origin).href
@@ -47,23 +66,23 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
 
     async signIn(email, password) {
       const { error } = await client.auth.signInWithPassword({ email, password })
-      if (error) throw error
+      if (error) throw authError(error)
     },
 
     async signUp(email, password) {
       const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: appUrl() } })
-      if (error) throw error
+      if (error) throw authError(error)
       return data.session ? 'signedIn' : 'confirm'
     },
 
     async sendSignInLink(email) {
       const { error } = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: appUrl() } })
-      if (error) throw error
+      if (error) throw authError(error)
     },
 
     async setPassword(password) {
       const { error } = await client.auth.updateUser({ password })
-      if (error) throw error
+      if (error) throw authError(error)
     },
 
     async signOut() {

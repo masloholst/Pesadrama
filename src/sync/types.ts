@@ -33,6 +33,18 @@ export interface AuthUser {
   email: string | null
 }
 
+export type AuthFailureReason = 'noAccount' | 'wrongPassword' | 'notConfirmed' | 'accountExists' | 'weakPassword' | 'tooManyAttempts' | 'invalidEmail'
+
+/** Expected sign-in problem; the UI shows a translated text for `reason`. */
+export class AuthFailure extends Error {
+  readonly reason: AuthFailureReason
+
+  constructor(reason: AuthFailureReason, message: string) {
+    super(message)
+    this.reason = reason
+  }
+}
+
 export interface SyncBackend {
   /** Human-readable name for diagnostics. */
   readonly name: string

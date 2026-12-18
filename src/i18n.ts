@@ -61,6 +61,15 @@ const resources = {
     setPassword: 'Сменить пароль',
     newPassword: 'Новый пароль, от 8 символов',
     passwordSaved: 'Пароль сохранён',
+    authError: {
+      noAccount: 'Аккаунта с такой почтой ещё нет. Введите пароль и нажмите «Создать аккаунт».',
+      wrongPassword: 'Неверная почта или пароль. Если вы здесь впервые, нажмите «Создать аккаунт».',
+      notConfirmed: 'Почта ещё не подтверждена. Откройте письмо и нажмите ссылку в нём.',
+      accountExists: 'Такой аккаунт уже есть. Нажмите «Войти».',
+      weakPassword: 'Слишком простой пароль. Нужно не меньше 8 символов.',
+      tooManyAttempts: 'Слишком много попыток. Подождите немного и попробуйте снова.',
+      invalidEmail: 'Проверьте адрес почты: похоже, в нём ошибка.',
+    },
   } },
   en: { translation: {
     chat: 'Journal', stats: 'Statistics', chart: 'Chart', settings: 'Settings', closeSettings: 'Close settings', closeGoal: 'Close goal settings', today: 'Today',
@@ -121,6 +130,15 @@ const resources = {
     setPassword: 'Change password',
     newPassword: 'New password, 8+ characters',
     passwordSaved: 'Password saved',
+    authError: {
+      noAccount: 'There is no account with this email yet. Enter a password and press “Create account”.',
+      wrongPassword: 'Wrong email or password. If this is your first time, press “Create account”.',
+      notConfirmed: 'Your email is not confirmed yet. Open the email we sent and follow the link.',
+      accountExists: 'This account already exists. Press “Sign in”.',
+      weakPassword: 'This password is too weak. Use at least 8 characters.',
+      tooManyAttempts: 'Too many attempts. Wait a little and try again.',
+      invalidEmail: 'Check the email address: it looks incorrect.',
+    },
   } },
   es: { translation: {
     chat: 'Diario', stats: 'Estadísticas', chart: 'Gráfico', settings: 'Ajustes', closeSettings: 'Cerrar ajustes', closeGoal: 'Cerrar ajustes del objetivo', today: 'Hoy',
@@ -181,6 +199,15 @@ const resources = {
     setPassword: 'Cambiar contraseña',
     newPassword: 'Nueva contraseña, 8 caracteres o más',
     passwordSaved: 'Contraseña guardada',
+    authError: {
+      noAccount: 'Aún no hay una cuenta con este correo. Escribe una contraseña y pulsa «Crear cuenta».',
+      wrongPassword: 'Correo o contraseña incorrectos. Si es tu primera vez, pulsa «Crear cuenta».',
+      notConfirmed: 'Tu correo aún no está confirmado. Abre el mensaje y sigue el enlace.',
+      accountExists: 'Esta cuenta ya existe. Pulsa «Entrar».',
+      weakPassword: 'La contraseña es demasiado débil. Usa al menos 8 caracteres.',
+      tooManyAttempts: 'Demasiados intentos. Espera un poco y vuelve a intentarlo.',
+      invalidEmail: 'Revisa el correo: parece incorrecto.',
+    },
   } },
 }
 
