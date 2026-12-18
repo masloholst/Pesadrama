@@ -12,7 +12,7 @@ const resources = {
     average: 'Average', measurementHistory: 'Measurement history', localData: 'Local data', gram: 'g',
     privacyNote: 'Without an account, entries are stored only in this browser: clearing browser data or removing the app may delete your journal. Sign in or make regular backups.',
     tagExists: 'Tag already exists', tagAdded: 'Tag added', backupImported: 'Backup imported',
-    updateReady: 'Update ready', updateNow: 'Update now', tagOptions: 'Right-click or long-press for tag options',
+    tagOptions: 'Right-click or long-press for tag options',
     messageOptions: 'Message options', previousDay: 'Previous day', nextDay: 'Next day',
     chooseSummaryDate: 'Choose summary date', navigation: 'Main navigation', text: 'Text',
     time24: 'Time (24-hour)',

@@ -203,7 +203,6 @@
 .edit-date-time { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 8px; }
 .toast { position: fixed; z-index: 20; left: 50%; bottom: calc(82px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 11px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 5px 20px #0002; font-size: 12px; }.toast svg { color: var(--accent); }.toast button { display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
 .error-toast { border-color: var(--danger); }
-.update-button { position: fixed; z-index: 20; left: 50%; bottom: calc(126px + env(safe-area-inset-bottom)); transform: translateX(-50%); border: 0; border-radius: 20px; padding: 9px 14px; background: var(--accent); color: #fff; font: inherit; font-size: 11px; cursor: pointer; }
 
 @media (min-width: 761px) {
   .app-shell { border-inline: 1px solid var(--border); }

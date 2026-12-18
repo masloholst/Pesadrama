@@ -51,7 +51,7 @@ The app is a static Vite site and needs no server-side runtime:
 4. Deploy and verify the `pages.dev` URL over HTTPS. Cloudflare Pages can build subsequent Git pushes automatically.
 5. The requested `pesadrama.pages.dev` name is not reserved by this source project; availability is determined by Cloudflare during project creation. Do not publish without reviewing and confirming the repository and deployment settings.
 
-Vite's SPA fallback is provided by the generated service worker. New service-worker versions are offered in-app before activation.
+Vite's SPA fallback is provided by the generated service worker. New versions install automatically at launch or when the app goes to the background, never while there is unsaved input.
 
 ## Installing on phones
 

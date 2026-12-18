@@ -3,7 +3,7 @@ import { Activity, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, Ci
 import { Line } from 'react-chartjs-2'
 import { BarElement, CategoryScale, Chart as ChartJS, Filler, Legend, LinearScale, LineElement, PointElement, Tooltip, type ChartDataset } from 'chart.js'
 import { useTranslation } from 'react-i18next'
-import i18n from './i18n'
+import './i18n'
 import { db, DEFAULT_SETTINGS, initializeDatabase } from './database'
 import { parseBackup } from './backup'
 import { applyMessage, calculateSummary, createMessage, formatWeight, getDayStart, getGoalGrams, inferEntry, parseWeight } from './logic'
@@ -15,7 +15,6 @@ import { useSync } from './sync/useSync'
 import { calculatePeriodStats, type StatsPeriod } from './stats'
 import type { AppSettings, EntryKind, GoalDirection, Measurement, Message, SleepSession, Tag } from './types'
 import './App.css'
-import { registerSW } from 'virtual:pwa-register'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Tooltip, Legend, Filler)
 
@@ -84,8 +83,6 @@ function App() {
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const [toast, setToast] = useState('')
   const [appError, setAppError] = useState('')
-  const [updateAvailable, setUpdateAvailable] = useState(false)
-  const updateSW = useRef<(() => Promise<void>) | null>(null)
   const draggedTagId = useRef<string | null>(null)
   const tagDragPreview = useRef<HTMLDivElement | null>(null)
   const suppressTagClick = useRef(false)
@@ -137,10 +134,6 @@ function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = 'dark'
-  }, [])
-
-  useEffect(() => {
-    updateSW.current = registerSW({ immediate: true, onNeedRefresh: () => { setUpdateAvailable(true); setToast(i18n.t('updateReady')) } })
   }, [])
 
   useEffect(() => {
@@ -797,7 +790,6 @@ function App() {
         <div className="edit-actions"><button type="button" className="button secondary" onClick={() => setEditing(null)}>{t('cancel')}</button><button className="button primary">{t('save')}</button></div>
       </form></div>}
       {(toast || appError) && <div className={`toast ${appError ? 'error-toast' : ''}`}>{appError ? <CircleAlert size={16} /> : <Check size={16} />}{appError || toast}<button onClick={() => { setToast(''); setAppError('') }}><X size={13} /></button></div>}
-      {updateAvailable && <button className="update-button" onClick={() => void updateSW.current?.()}>{t('updateNow')}</button>}
     </main>
   )
 }
