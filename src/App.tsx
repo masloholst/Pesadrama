@@ -131,8 +131,8 @@ function App() {
   }, [text])
 
   useEffect(() => {
-    document.documentElement.dataset.theme = settings.theme
-  }, [settings.theme])
+    document.documentElement.dataset.theme = 'dark'
+  }, [])
 
   useEffect(() => {
     updateSW.current = registerSW({ immediate: true, onNeedRefresh: () => { setUpdateAvailable(true); setToast(i18n.t('updateReady')) } })
@@ -756,14 +756,6 @@ function App() {
   const renderSettings = () => (
     <section className="page-section settings-page">
       <div className="page-heading"><div><h1>{t('settings')}</h1></div></div>
-      <div className="setting-card"><h2>{t('appearance')}</h2>
-        <label className="setting-row"><span>{t('language')}</span><select value={settings.language} onChange={(event) => void saveSettings({ ...settings, language: event.target.value as AppSettings['language'] })}><option value="ru">Русский</option><option value="es">Español</option><option value="en">English</option></select></label>
-        <label className="setting-row"><span>{t('theme')}</span><select value={settings.theme} onChange={(event) => void saveSettings({ ...settings, theme: event.target.value as AppSettings['theme'] })}><option value="light">{t('light')}</option><option value="dark">{t('dark')}</option><option value="system">{t('system')}</option></select></label>
-      </div>
-      <div className="setting-card"><h2>{t('diary')}</h2>
-        <label className="setting-row"><span>{t('unit')}</span><select value={settings.unit} onChange={(event) => void saveSettings({ ...settings, unit: event.target.value as 'kg' | 'lb' })}><option value="kg">kg</option><option value="lb">lb</option></select></label>
-        <label className="setting-row"><span>{t('dayStart')}</span><input type="time" value={settings.dayStart} onChange={(event) => void saveSettings({ ...settings, dayStart: event.target.value })} /></label>
-      </div>
       <div className="setting-card"><h2>{t('data')}</h2><p className="privacy-note">{t('privacyNote')}</p>
         <div className="settings-actions"><button className="button secondary" onClick={() => void exportJson()}><Download size={15} />{t('exportJson')}</button><button className="button secondary" onClick={exportCsv}><Download size={15} />{t('exportCsv')}</button><label className="button secondary file-button"><FileUp size={15} />{t('import')}<input type="file" accept="application/json,.json" onChange={(event) => void importJson(event.target.files?.[0])} /></label><button className="button danger" onClick={async () => { if (window.confirm(`${t('deleteAll')}? ${t('deleteConfirm')}`)) { await db.transaction('rw', db.messages, db.measurements, db.sleepSessions, db.tags, db.settings, async () => { await db.messages.clear(); await db.measurements.clear(); await db.sleepSessions.clear(); await db.tags.clear(); await db.settings.clear() }); await initializeDatabase(); await refresh() } }}><Trash2 size={15} />{t('deleteAll')}</button></div>
       </div>
