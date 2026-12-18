@@ -38,9 +38,13 @@ export interface SyncBackend {
   readonly name: string
   /** Calls `listener` with the current user right away, then on every sign-in/sign-out. */
   onAuthChange(listener: (user: AuthUser | null) => void): () => void
-  /** Sends a one-time sign-in code to the email address (creates the account if needed). */
-  requestCode(email: string): Promise<void>
-  verifyCode(email: string, code: string): Promise<AuthUser>
+  signIn(email: string, password: string): Promise<void>
+  /** Creates an account. Resolves to 'confirm' when the email address must be confirmed first. */
+  signUp(email: string, password: string): Promise<'signedIn' | 'confirm'>
+  /** Emails a link that signs in without a password (also the way back in after forgetting it). */
+  sendSignInLink(email: string): Promise<void>
+  /** Sets a new password for the signed-in user. */
+  setPassword(password: string): Promise<void>
   signOut(): Promise<void>
   /** Upserts records for the signed-in user. The server keeps the copy with the newest `changedAt`. */
   push(records: SyncRecord[]): Promise<void>

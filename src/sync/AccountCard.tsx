@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Cloud, LogOut, RefreshCw } from 'lucide-react'
+import { Cloud, KeyRound, LogOut, RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { useSync } from './useSync'
 
@@ -9,12 +9,13 @@ interface Props {
   onSignOut: () => Promise<void>
 }
 
-/** Settings card: email-code sign-in and sync status. Hidden when no cloud backend is configured. */
+/** Settings card: email sign-in and sync status. Hidden when no cloud backend is configured. */
 export function AccountCard({ sync, language, onSignOut }: Props) {
   const { t } = useTranslation()
   const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
-  const [codeSent, setCodeSent] = useState(false)
+  const [password, setPassword] = useState('')
+  const [changingPassword, setChangingPassword] = useState(false)
+  const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -23,6 +24,7 @@ export function AccountCard({ sync, language, onSignOut }: Props) {
   const run = async (action: () => Promise<void>) => {
     setBusy(true)
     setError('')
+    setNotice('')
     try {
       await action()
     } catch (failure) {
@@ -32,20 +34,34 @@ export function AccountCard({ sync, language, onSignOut }: Props) {
     }
   }
 
-  const submitEmail = (event: React.FormEvent) => {
+  const submitSignIn = (event: React.FormEvent) => {
     event.preventDefault()
     void run(async () => {
-      await sync.requestCode(email.trim())
-      setCodeSent(true)
+      await sync.signIn(email.trim(), password)
+      setPassword('')
     })
   }
 
-  const submitCode = (event: React.FormEvent) => {
+  const createAccount = (form: HTMLFormElement | null) => {
+    if (!form?.reportValidity()) return
+    void run(async () => {
+      if (await sync.signUp(email.trim(), password) === 'confirm') setNotice(t('confirmEmail', { email: email.trim() }))
+      else setPassword('')
+    })
+  }
+
+  const sendLink = () => void run(async () => {
+    await sync.sendSignInLink(email.trim())
+    setNotice(t('linkSent', { email: email.trim() }))
+  })
+
+  const submitNewPassword = (event: React.FormEvent) => {
     event.preventDefault()
     void run(async () => {
-      await sync.verifyCode(email.trim(), code.trim())
-      setCode('')
-      setCodeSent(false)
+      await sync.setPassword(password)
+      setPassword('')
+      setChangingPassword(false)
+      setNotice(t('passwordSaved'))
     })
   }
 
@@ -65,21 +81,24 @@ export function AccountCard({ sync, language, onSignOut }: Props) {
         <p className="privacy-note">{t('signedInAs', { email: sync.user.email ?? '' })}<br />{statusText()}</p>
         <div className="settings-actions">
           <button className="button secondary" disabled={sync.status === 'syncing'} onClick={() => void sync.syncNow()}><RefreshCw size={15} />{t('syncNow')}</button>
+          <button className="button secondary" disabled={busy} onClick={() => { setPassword(''); setChangingPassword(!changingPassword) }}><KeyRound size={15} />{t('setPassword')}</button>
           <button className="button secondary" disabled={busy} onClick={() => void run(onSignOut)}><LogOut size={15} />{t('signOut')}</button>
         </div>
+        {changingPassword && <form className="account-form account-password" onSubmit={submitNewPassword}>
+          <input type="password" aria-label={t('newPassword')} placeholder={t('newPassword')} autoComplete="new-password" minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} />
+          <button className="button primary" disabled={busy}>{t('save')}</button>
+        </form>}
       </> : <>
-        <p className="privacy-note">{codeSent ? t('codeSent', { email: email.trim() }) : t('accountHint')}</p>
-        {codeSent
-          ? <form className="account-form" onSubmit={submitCode}>
-              <input aria-label={t('code')} placeholder={t('code')} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" autoFocus required value={code} onChange={(event) => setCode(event.target.value.replace(/\s/g, ''))} />
-              <button className="button primary" disabled={busy || !code}>{t('signIn')}</button>
-              <button type="button" className="button secondary" disabled={busy} onClick={() => { setCodeSent(false); setCode(''); setError('') }}>{t('changeEmail')}</button>
-            </form>
-          : <form className="account-form" onSubmit={submitEmail}>
-              <input type="email" aria-label="Email" placeholder="Email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
-              <button className="button primary" disabled={busy || !email.trim()}>{t('sendCode')}</button>
-            </form>}
+        <p className="privacy-note">{t('accountHint')}</p>
+        <form className="account-form" onSubmit={submitSignIn}>
+          <input type="email" aria-label="Email" placeholder="Email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+          <input type="password" aria-label={t('password')} placeholder={t('password')} autoComplete="current-password" minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} />
+          <button className="button primary" disabled={busy}>{t('signIn')}</button>
+          <button type="button" className="button secondary" disabled={busy} onClick={(event) => createAccount(event.currentTarget.form)}>{t('signUp')}</button>
+        </form>
+        <button type="button" className="text-button account-link" disabled={busy || !email.trim()} onClick={sendLink}>{t('forgotPassword')}</button>
       </>}
+      {notice && <p className="account-notice" role="status">{notice}</p>}
       {error && <p className="account-error" role="alert">{error}</p>}
     </div>
   )

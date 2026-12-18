@@ -112,7 +112,9 @@ export function useSync(backend: SyncBackend | null, onDataChanged: () => Promis
     syncNow,
     schedule,
     signOut,
-    requestCode: (email: string) => backend!.requestCode(email),
-    verifyCode: (email: string, code: string) => backend!.verifyCode(email, code),
+    signIn: (email: string, password: string) => backend!.signIn(email, password),
+    signUp: (email: string, password: string) => backend!.signUp(email, password),
+    sendSignInLink: (email: string) => backend!.sendSignInLink(email),
+    setPassword: (password: string) => backend!.setPassword(password),
   }
 }

@@ -18,8 +18,10 @@ function createFakeServer() {
     return {
       name: 'fake',
       onAuthChange: () => () => undefined,
-      requestCode: async () => undefined,
-      verifyCode: async () => alice,
+      signIn: async () => undefined,
+      signUp: async () => 'signedIn',
+      sendSignInLink: async () => undefined,
+      setPassword: async () => undefined,
       signOut: async () => undefined,
       async push(records) {
         if (server.offline) throw new Error('offline')

@@ -21,9 +21,12 @@ interface Row {
 
 const toAuthUser = (user: User | null | undefined): AuthUser | null => user ? { id: user.id, email: user.email ?? null } : null
 
+/** Where email links return to; must be listed in the project's redirect URLs. */
+const appUrl = () => new URL(import.meta.env.BASE_URL, window.location.origin).href
+
 export function createSupabaseBackend(url: string, anonKey: string): SyncBackend {
   const client: SupabaseClient = createClient(url, anonKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
   })
 
   const requireUserId = async () => {
@@ -42,17 +45,25 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
       return () => data.subscription.unsubscribe()
     },
 
-    async requestCode(email) {
-      const { error } = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: true } })
+    async signIn(email, password) {
+      const { error } = await client.auth.signInWithPassword({ email, password })
       if (error) throw error
     },
 
-    async verifyCode(email, code) {
-      const { data, error } = await client.auth.verifyOtp({ email, token: code, type: 'email' })
+    async signUp(email, password) {
+      const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: appUrl() } })
       if (error) throw error
-      const user = toAuthUser(data.user)
-      if (!user) throw new Error('Sign-in failed')
-      return user
+      return data.session ? 'signedIn' : 'confirm'
+    },
+
+    async sendSignInLink(email) {
+      const { error } = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: appUrl() } })
+      if (error) throw error
+    },
+
+    async setPassword(password) {
+      const { error } = await client.auth.updateUser({ password })
+      if (error) throw error
     },
 
     async signOut() {

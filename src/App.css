@@ -240,3 +240,7 @@
 /* 16px keeps iOS Safari from zooming the page when the field gets focus. */
 .account-form input { flex: 1 1 180px; min-width: 0; height: 36px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--app-bg); color: var(--text); font: inherit; font-size: 16px; }
 .account-error { margin: 10px 0 0; color: var(--danger); font-size: 12px; }
+.account-password { margin-top: 10px; }
+.account-link { margin-top: 12px; }
+.account-link:disabled { opacity: .5; cursor: default; }
+.account-notice { margin: 10px 0 0; color: var(--text); font-size: 12px; line-height: 1.5; }
