@@ -1,6 +1,6 @@
 # PesaDrama
 
-**PesaDrama** is a private, offline-first journal for weight measurements, food, drinks, sleep, and notes. The journal works entirely on the device. Signing in is optional and syncs it between devices through a cloud database. There is no analytics or advertising.
+**PesaDrama** is a private, offline-first journal for weight measurements, food, drinks, sleep, and notes. The journal works entirely on the device. No account is needed. There is no analytics or advertising.
 
 ## Requirements
 
@@ -28,7 +28,7 @@ npm run preview
 
 ## Data, privacy, and backups
 
-Messages, tags, settings, measurements, and sleep sessions use IndexedDB through Dexie. Without an account nothing is sent to a server and data is tied to this browser profile. After signing in, messages, tags and settings are synchronized through Supabase; setup is described in [docs/SUPABASE.md](docs/SUPABASE.md). Clearing browser/site data or uninstalling the PWA may remove the local database.
+Messages, tags, settings, measurements, and sleep sessions use IndexedDB through Dexie. Entries are not sent to a server. The owner's private cloud sync is described in [docs/SUPABASE.md](docs/SUPABASE.md). Clearing browser/site data or uninstalling the PWA may remove the local database.
 
 Use **Settings → Data → Export JSON** for a full backup, or CSV for message text and timestamps. Import accepts the versioned JSON backup and merges records by ID, avoiding duplicates. Export a backup before clearing site data or changing devices. The app is a personal journal, not a medical tool.
 

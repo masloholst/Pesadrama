@@ -69,8 +69,8 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
       if (error) throw authError(error)
     },
 
-    async signUp(email, password, consent) {
-      const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: appUrl(), data: { consent } } })
+    async signUp(email, password) {
+      const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: appUrl() } })
       if (error) throw authError(error)
       return data.session ? 'signedIn' : 'confirm'
     },

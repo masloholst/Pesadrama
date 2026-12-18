@@ -10,8 +10,10 @@ import { applyMessage, calculateSummary, createMessage, formatWeight, getDayStar
 import { syncBackend } from './sync'
 import { AccountCard } from './sync/AccountCard'
 import { markChanged, rebuildLocalDerived } from './sync/engine'
-import { PRIVACY_POLICY } from './privacyPolicy'
-import { POLICY_VERSION, type SyncCollection } from './sync/types'
+import { BackupReminder, StorageStatus } from './BackupReminder'
+import { LAST_BACKUP_KEY } from './backupSchedule'
+import { POLICY_DATE, PRIVACY_POLICY } from './privacyPolicy'
+import type { SyncCollection } from './sync/types'
 import { useSync } from './sync/useSync'
 import { calculatePeriodStats, type StatsPeriod } from './stats'
 import type { AppSettings, EntryKind, GoalDirection, Measurement, Message, SleepSession, Tag } from './types'
@@ -66,7 +68,7 @@ type StatsView = typeof STATS_PERIODS[number]
 
 function App() {
   const { t } = useTranslation()
-  const [screen, setScreen] = useState<Screen>('chat')
+  const [screen, setScreen] = useState<Screen>(() => window.location.hash === '#account' ? 'settings' : 'chat')
   const [messages, setMessages] = useState<Message[]>([])
   const [measurements, setMeasurements] = useState<Measurement[]>([])
   const [sleep, setSleep] = useState<SleepSession[]>([])
@@ -235,6 +237,8 @@ function App() {
     }
     await rebuildLocalDerived()
     await refresh()
+    // Browsers grant this more readily once the app is actually being used.
+    void navigator.storage?.persist?.().catch(() => false)
   }
 
   const handleSend = async () => {
@@ -334,6 +338,7 @@ function App() {
   const exportJson = async () => {
     const payload = { version: 1, exportedAt: new Date().toISOString(), messages: await db.messages.toArray(), tags: await db.tags.toArray(), settings: (await db.settings.get('main'))?.value, sleepSessions: await db.sleepSessions.toArray() }
     downloadFile('pesadrama-backup.json', JSON.stringify(payload, null, 2), 'application/json')
+    localStorage.setItem(LAST_BACKUP_KEY, String(Date.now()))
   }
   const exportCsv = () => {
     const csv = ['timestamp,type,text', ...messages.map((message) => `${new Date(message.timestamp).toISOString()},${message.kind},"${message.text.replaceAll('"', '""')}"`)].join('\r\n')
@@ -501,6 +506,8 @@ function App() {
           </span>
         </button>
       </section>
+      {!sync.user && <BackupReminder now={clock} onSave={exportJson}
+        firstEntryAt={messages.length ? Math.min(...messages.map((item) => item.createdAt || item.timestamp)) : null} />}
       <section className="message-list" aria-label={t('chat')}>
         {filteredMessages.map((message) => {
           return <div key={message.id}>
@@ -758,15 +765,15 @@ function App() {
   const renderSettings = () => (
     <section className="page-section settings-page">
       <div className="page-heading"><div><h1>{t('settings')}</h1></div></div>
-      <AccountCard sync={sync} language={settings.language} onSignOut={handleSignOut} onDeleteAccount={handleDeleteAccount} onOpenPrivacy={() => setScreen('privacy')} />
-      <div className="setting-card"><h2>{t('data')}</h2><p className="privacy-note">{t('privacyNote')}</p>
+      <AccountCard sync={sync} language={settings.language} onSignOut={handleSignOut} onDeleteAccount={handleDeleteAccount} />
+      <div className="setting-card"><h2>{t('data')}</h2><p className="privacy-note">{t(sync.user ? 'privacyNoteSynced' : 'privacyNote')}</p><StorageStatus />
         <div className="settings-actions"><button className="button secondary" onClick={() => void exportJson()}><Download size={15} />{t('exportJson')}</button><button className="button secondary" onClick={exportCsv}><Download size={15} />{t('exportCsv')}</button><label className="button secondary file-button"><FileUp size={15} />{t('import')}<input type="file" accept="application/json,.json" onChange={(event) => void importJson(event.target.files?.[0])} /></label><button className="button danger" onClick={() => void deleteAllData()}><Trash2 size={15} />{t('deleteAll')}</button></div>
       </div>
       <div className="setting-card"><h2>{t('install')}</h2><p className="privacy-note">{t('installInstructions')}</p><button className="text-button" onClick={() => setScreen('privacy')}>{t('privacy')} <ChevronRight size={14} /></button><p className="app-version">PesaDrama · v1.0.0</p></div>
     </section>
   )
 
-  const renderPrivacy = () => <section className="page-section privacy-page"><div className="page-heading"><div><p className="eyebrow">PESADRAMA</p><h1>{t('privacy')}</h1></div></div><div className="setting-card">{PRIVACY_POLICY.map(({ title, text }) => <div key={title}><h2>{title}</h2><p>{text}</p></div>)}<p>Version {POLICY_VERSION}</p></div><button className="button secondary back-button" onClick={() => setScreen('settings')}><ChevronLeft size={16} />{t('settings')}</button></section>
+  const renderPrivacy = () => <section className="page-section privacy-page"><div className="page-heading"><div><p className="eyebrow">PESADRAMA</p><h1>{t('privacy')}</h1></div></div><div className="setting-card">{PRIVACY_POLICY.map(({ title, text }) => <div key={title}><h2>{title}</h2><p>{text}</p></div>)}<p>Updated {POLICY_DATE}</p></div><button className="button secondary back-button" onClick={() => setScreen('settings')}><ChevronLeft size={16} />{t('settings')}</button></section>
 
   return (
     <main className="app-shell">

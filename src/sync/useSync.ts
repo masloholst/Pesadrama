@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { countPending, deleteAccountAndClear, signOutAndClear, syncOnce } from './engine'
-import type { AuthUser, Consent, SyncBackend } from './types'
+import type { AuthUser, SyncBackend } from './types'
 
 export type SyncStatus = 'signedOut' | 'idle' | 'syncing' | 'offline' | 'error'
 
@@ -114,7 +114,7 @@ export function useSync(backend: SyncBackend | null, onDataChanged: () => Promis
     signOut: () => leave(signOutAndClear),
     deleteAccount: () => leave(deleteAccountAndClear),
     signIn: (email: string, password: string) => backend!.signIn(email, password),
-    signUp: (email: string, password: string, consent: Consent) => backend!.signUp(email, password, consent),
+    signUp: (email: string, password: string) => backend!.signUp(email, password),
     sendSignInLink: (email: string) => backend!.sendSignInLink(email),
     setPassword: (password: string) => backend!.setPassword(password),
   }

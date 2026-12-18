@@ -252,9 +252,12 @@
 .account-link { margin-top: 12px; }
 .account-link:disabled { opacity: .5; cursor: default; }
 .account-notice { margin: 10px 0 0; color: var(--text); font-size: 12px; line-height: 1.5; }
-.account-consent { display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; color: var(--muted); font-size: 12px; line-height: 1.5; cursor: pointer; }
-.account-consent input { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 .account-card .account-link { display: flex; }
 .privacy-page .setting-card h2 { margin: 18px 0 0; }
 .privacy-page .setting-card div:first-child h2 { margin-top: 0; }
 .privacy-page .setting-card p, .privacy-page .setting-card p:first-of-type { margin: 6px 0 0; }
+.storage-status { display: flex; gap: 8px; margin: 0 0 14px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.storage-status svg { flex: 0 0 auto; margin-top: 1px; color: var(--accent); }
+.backup-reminder { flex-shrink: 0; padding: 12px 18px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.backup-reminder p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; }
+.backup-reminder div { display: flex; gap: 8px; }

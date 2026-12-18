@@ -33,15 +33,6 @@ export interface AuthUser {
   email: string | null
 }
 
-/** Version of the privacy policy the user agreed to. Change it whenever the policy changes materially. */
-export const POLICY_VERSION = '2026-12-18'
-
-/** Proof of agreement, stored with the account. */
-export interface Consent {
-  policyVersion: string
-  agreedAt: string
-}
-
 export type AuthFailureReason = 'noAccount' | 'wrongPassword' | 'notConfirmed' | 'accountExists' | 'weakPassword' | 'tooManyAttempts' | 'invalidEmail'
 
 /** Expected sign-in problem; the UI shows a translated text for `reason`. */
@@ -61,7 +52,7 @@ export interface SyncBackend {
   onAuthChange(listener: (user: AuthUser | null) => void): () => void
   signIn(email: string, password: string): Promise<void>
   /** Creates an account. Resolves to 'confirm' when the email address must be confirmed first. */
-  signUp(email: string, password: string, consent: Consent): Promise<'signedIn' | 'confirm'>
+  signUp(email: string, password: string): Promise<'signedIn' | 'confirm'>
   /** Emails a link that signs in without a password (also the way back in after forgetting it). */
   sendSignInLink(email: string): Promise<void>
   /** Sets a new password for the signed-in user. */

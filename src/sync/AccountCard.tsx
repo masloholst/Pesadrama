@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Cloud, KeyRound, LogOut, RefreshCw, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { AuthFailure, POLICY_VERSION } from './types'
+import { AuthFailure } from './types'
 import type { useSync } from './useSync'
 
 interface Props {
@@ -9,21 +9,31 @@ interface Props {
   language: string
   onSignOut: () => Promise<void>
   onDeleteAccount: () => Promise<void>
-  onOpenPrivacy: () => void
 }
 
-/** Settings card: email sign-in and sync status. Hidden when no cloud backend is configured. */
-export function AccountCard({ sync, language, onSignOut, onDeleteAccount, onOpenPrivacy }: Props) {
+const REVEAL_KEY = 'pesadrama-account'
+
+/**
+ * Cloud sync is private: everyone else uses the app without an account, on one device.
+ * Opening the site with #account reveals the sign-in form in that browser. This only
+ * hides the form; access is enforced by the server, where registration is closed.
+ */
+function isRevealed() {
+  if (window.location.hash === '#account') localStorage.setItem(REVEAL_KEY, '1')
+  return localStorage.getItem(REVEAL_KEY) === '1'
+}
+
+/** Settings card: email sign-in and sync status. */
+export function AccountCard({ sync, language, onSignOut, onDeleteAccount }: Props) {
   const { t } = useTranslation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [changingPassword, setChangingPassword] = useState(false)
   const [notice, setNotice] = useState('')
-  const [agreed, setAgreed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  if (!sync.enabled) return null
+  if (!sync.enabled || (!sync.user && !isRevealed())) return null
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true)
@@ -48,14 +58,8 @@ export function AccountCard({ sync, language, onSignOut, onDeleteAccount, onOpen
 
   const createAccount = (form: HTMLFormElement | null) => {
     if (!form?.reportValidity()) return
-    if (!agreed) {
-      setNotice('')
-      setError(t('consentRequired'))
-      return
-    }
     void run(async () => {
-      const consent = { policyVersion: POLICY_VERSION, agreedAt: new Date().toISOString() }
-      if (await sync.signUp(email.trim(), password, consent) === 'confirm') setNotice(t('confirmEmail', { email: email.trim() }))
+      if (await sync.signUp(email.trim(), password) === 'confirm') setNotice(t('confirmEmail', { email: email.trim() }))
       else setPassword('')
     })
   }
@@ -107,8 +111,6 @@ export function AccountCard({ sync, language, onSignOut, onDeleteAccount, onOpen
           <button className="button primary" disabled={busy}>{t('signIn')}</button>
           <button type="button" className="button secondary" disabled={busy} onClick={(event) => createAccount(event.currentTarget.form)}>{t('signUp')}</button>
         </form>
-        <label className="account-consent"><input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} /><span>{t('consent')}</span></label>
-        <button type="button" className="text-button account-link" onClick={onOpenPrivacy}>{t('readPolicy')}</button>
         <button type="button" className="text-button account-link" disabled={busy || !email.trim()} onClick={sendLink}>{t('forgotPassword')}</button>
       </>}
       {notice && <p className="account-notice" role="status">{notice}</p>}
