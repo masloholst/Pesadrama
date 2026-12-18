@@ -20,7 +20,7 @@ const resources = {
     messageOptions: 'Message options', previousDay: 'Previous day', nextDay: 'Next day',
     chooseSummaryDate: 'Choose summary date', navigation: 'Main navigation', text: 'Text',
     time24: 'Time (24-hour)',
-    deleteConfirm: 'This cannot be undone.', installInstructions: 'iPhone: Safari → Share → Add to Home Screen. Android: Chrome → menu → Install app.',
+    deleteConfirm: 'This cannot be undone.', installInstructions: 'Install the app first, then start your journal. iPhone: Safari → Share → Add to Home Screen. Entries made in Safari do not appear in the installed app, and deleting the icon deletes the journal. Android: Chrome → menu → Install app. Clearing site data in the browser also clears the app.',
     noEntries: 'A quiet moment. Add your first note.', emptyWeight: 'No measurements yet — and that’s okay.',
     min: 'MINIMUM', max: 'MAXIMUM', fluctuation: 'Range', sleep: 'Sleep', notes: 'Notes',
     foodDrink: 'Food & drinks', copy: 'Copy report', copyEntry: 'Copy', copied: 'Report copied',
