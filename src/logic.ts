@@ -98,7 +98,7 @@ export function calculateSummary(messages: Message[], measurements: Measurement[
 
 export function formatWeight(grams: number, unit: 'kg' | 'lb' = 'kg') {
   const value = unit === 'kg' ? grams / 1000 : grams / 453.59237
-  return value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return value.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 export function createMessage(text: string, timestamp: number, kind: EntryKind, tagIds: string[]): Message {

@@ -103,8 +103,8 @@ function App() {
     setSleep(allSleep)
     setTags(allTags.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER) || b.usageCount - a.usageCount))
     if (savedSettings) {
-      setSettings(savedSettings.value)
-      void i18n.changeLanguage(savedSettings.value.language)
+      // The interface is English only; older journals may still have another language saved.
+      setSettings({ ...savedSettings.value, language: 'en' })
     }
   }
 
@@ -201,7 +201,6 @@ function App() {
     setSettings(next)
     await db.settings.put({ id: 'main', value: next })
     await recordChange('settings', ['main'])
-    await i18n.changeLanguage(next.language)
   }
 
   const addEntry = async (value: string, eventTime?: number, chosenKind?: EntryKind, clearComposer = true) => {
@@ -467,12 +466,12 @@ function App() {
   const weightSeries = useMemo(() => {
     const groups = new Map<string, { values: number[]; timestamp: number }>()
     for (const point of chartMeasurements) {
-      const key = new Date(getDayStart(point.timestamp, settings.dayStart)).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+      const key = new Date(getDayStart(point.timestamp, settings.dayStart)).toLocaleDateString(settings.language, { month: 'short', day: 'numeric' })
       const current = groups.get(key)
       groups.set(key, { values: [...(current?.values || []), point.grams / 1000], timestamp: current?.timestamp ?? point.timestamp })
     }
     return [...groups.entries()]
-  }, [chartMeasurements, settings.dayStart])
+  }, [chartMeasurements, settings.dayStart, settings.language])
 
   const changeDate = (delta: number) => {
     const date = selectedDate ? new Date(`${selectedDate}T12:00:00`) : new Date(clock)

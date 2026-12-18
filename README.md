@@ -14,7 +14,7 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. New installations start in English with the dark theme; language and appearance can be changed in Settings. You can start journaling without setting a goal.
+Open the local URL printed by Vite. The interface is English with a dark theme; journal entries are recognized in English, Russian and Spanish. You can start journaling without setting a goal.
 
 ## Tests and production build
 

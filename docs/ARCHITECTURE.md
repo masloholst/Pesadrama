@@ -14,7 +14,7 @@
 | Сборка | Vite 8, vite-plugin-pwa (manifest + service worker, режим `prompt`) |
 | Хранилище | Dexie 4 поверх IndexedDB |
 | Графики | chart.js 4 + react-chartjs-2 |
-| i18n | i18next + react-i18next (ru / en / es) |
+| i18n | i18next + react-i18next (интерфейс только на английском) |
 | Тесты | Vitest 5 |
 | Линтер | oxlint |
 | Хостинг | статический сайт (Cloudflare Pages) |
@@ -33,7 +33,7 @@ src/
   backup.ts      валидация JSON-бэкапа, восстановление измерений из сообщений
   sync/          облачная синхронизация (см. ниже)
   recovery.ts    резервная копия в localStorage (пока не подключена к UI)
-  i18n.ts        словари ru / en / es
+  i18n.ts        тексты интерфейса (en)
 tests/           unit-тесты чистой логики
 docs/            документация
 ```
