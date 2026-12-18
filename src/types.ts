@@ -1,0 +1,63 @@
+export type EntryKind = 'weight' | 'food' | 'drink' | 'sleep' | 'note'
+export type Language = 'ru' | 'es' | 'en'
+export type Theme = 'light' | 'dark' | 'system'
+
+export interface Message {
+  id: string
+  text: string
+  kind: EntryKind
+  timestamp: number
+  tagIds: string[]
+  createdAt: number
+  updatedAt: number
+}
+
+export interface Measurement {
+  id: string
+  messageId: string
+  grams: number
+  timestamp: number
+}
+
+export interface Tag {
+  id: string
+  name: string
+  color: string
+  category: EntryKind | 'custom'
+  unit?: string
+  pinned?: boolean
+  sortOrder?: number
+  usageCount: number
+}
+
+export interface SleepSession {
+  id: string
+  startAt: number
+  endAt?: number
+  startMessageId: string
+  endMessageId?: string
+}
+
+export type GoalDirection = 'lose' | 'gain' | 'maintain'
+
+export interface GoalSettings {
+  enabled: boolean
+  visible: boolean
+  startDate: string
+  startGrams: number
+  endDate: string
+  endGrams: number
+  paused: boolean
+  direction?: GoalDirection
+  dailyStepGrams?: number
+}
+
+export interface AppSettings {
+  language: Language
+  theme: Theme
+  dayStart: string
+  unit: 'kg' | 'lb'
+  onboardingComplete: boolean
+  defaultsVersion?: number
+  goal: GoalSettings
+}
