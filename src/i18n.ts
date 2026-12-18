@@ -33,6 +33,12 @@ const resources = {
     privacyNotice: 'Хостинг может обрабатывать технические данные посещения сайта. PesaDrama — личный дневник, не медицинский инструмент и не источник медицинских рекомендаций. Локальные данные не синхронизируются между устройствами.',
     initialWeight: 'Начальный вес, кг', targetWeight: 'Целевой вес, кг',     targetWeightForDate: 'Целевой вес на сегодня · {{date}}, {{unit}}', startDate: 'Начало', endDate: 'Конец', pauseGoal: 'Приостановить', showGoal: 'Показывать на главном экране',
     theme: 'Тема', sleepChoice: 'Сон: введите «Легла спать», «Проснулась» или заметку',
+    change: 'Изменение', perWeek: '{{value}} {{unit}} в неделю', trend: 'Тренд',
+    measuredDays: 'Дней с измерениями: {{count}} из {{total}}', averageMorning: 'Средний утренний вес', averageFluctuation: 'Среднее колебание за день',
+    goalOnTrack: 'В рамках цели: {{count}} из {{total}} дн.', goalOnTrackHint: 'Первый вес за день сравнивается с целью на этот день.',
+    nights: 'Ночей', shortest: 'Самая короткая', longest: 'Самая длинная',
+    activity: 'Активность', entries: 'Записей', activeDays: 'Активных дней', streak: 'Дней подряд', topTags: 'Частые теги',
+    hoursShort: 'ч', minutesShort: 'мин',
   } },
   en: { translation: {
     chat: 'Journal', stats: 'Statistics', chart: 'Chart', settings: 'Settings', closeSettings: 'Close settings', closeGoal: 'Close goal settings', today: 'Today',
@@ -65,6 +71,12 @@ const resources = {
     privacyNotice: 'The hosting provider may process technical visit information. PesaDrama is a personal journal, not a medical tool or source of medical advice. Local data does not sync across devices.',
     initialWeight: 'Starting weight, kg', targetWeight: 'Target weight, kg',     targetWeightForDate: 'Target weight today · {{date}}, {{unit}}', startDate: 'Start', endDate: 'End', pauseGoal: 'Pause', showGoal: 'Show on home screen',
     theme: 'Theme', sleepChoice: 'Sleep: enter “Went to sleep”, “Woke up”, or a note',
+    change: 'Change', perWeek: '{{value}} {{unit}} per week', trend: 'Trend',
+    measuredDays: 'Days measured: {{count}} of {{total}}', averageMorning: 'Average morning weight', averageFluctuation: 'Average daily range',
+    goalOnTrack: 'On track: {{count}} of {{total}} days', goalOnTrackHint: 'The first weight of each day is compared with that day’s goal.',
+    nights: 'Nights', shortest: 'Shortest', longest: 'Longest',
+    activity: 'Activity', entries: 'Entries', activeDays: 'Active days', streak: 'Day streak', topTags: 'Top tags',
+    hoursShort: 'h', minutesShort: 'm',
   } },
   es: { translation: {
     chat: 'Diario', stats: 'Estadísticas', chart: 'Gráfico', settings: 'Ajustes', closeSettings: 'Cerrar ajustes', closeGoal: 'Cerrar ajustes del objetivo', today: 'Hoy',
@@ -97,6 +109,12 @@ const resources = {
     privacyNotice: 'El alojamiento puede procesar datos técnicos de visita. PesaDrama es un diario personal, no una herramienta médica ni una fuente de consejos médicos. Los datos locales no se sincronizan entre dispositivos.',
     initialWeight: 'Peso inicial, kg', targetWeight: 'Peso objetivo, kg',     targetWeightForDate: 'Peso objetivo de hoy · {{date}}, {{unit}}', startDate: 'Inicio', endDate: 'Fin', pauseGoal: 'Pausar', showGoal: 'Mostrar en la pantalla principal',
     theme: 'Tema', sleepChoice: 'Sueño: escribe «Me acosté», «Me desperté» o una nota',
+    change: 'Cambio', perWeek: '{{value}} {{unit}} por semana', trend: 'Tendencia',
+    measuredDays: 'Días con mediciones: {{count}} de {{total}}', averageMorning: 'Peso matutino promedio', averageFluctuation: 'Variación diaria promedio',
+    goalOnTrack: 'En objetivo: {{count}} de {{total}} días', goalOnTrackHint: 'Se compara el primer peso de cada día con el objetivo de ese día.',
+    nights: 'Noches', shortest: 'Más corta', longest: 'Más larga',
+    activity: 'Actividad', entries: 'Entradas', activeDays: 'Días activos', streak: 'Días seguidos', topTags: 'Etiquetas frecuentes',
+    hoursShort: 'h', minutesShort: 'min',
   } },
 }
 

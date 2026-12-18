@@ -175,6 +175,18 @@
 .period-tabs { display: flex; gap: 5px; overflow: auto; margin: 0 0 15px; padding-bottom: 4px; }
 .period-tabs button { flex-shrink: 0; padding: 8px 11px; border: 1px solid transparent; border-radius: 20px; background: transparent; color: var(--muted); font: inherit; font-size: 11px; cursor: pointer; }
 .period-tabs button.active { border-color: var(--border); background: var(--surface); color: var(--text); }
+.period-tabs + .stats-date { margin-top: -6px; }
+.period-range { margin-bottom: 14px; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.stat-grid.compact { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); margin-bottom: 12px; }
+.stat-tile { display: flex; flex-direction: column; gap: 6px; padding: 13px; border: 1px solid var(--border); border-radius: 13px; background: var(--surface); }
+.summary-block .stat-tile { background: var(--app-bg); }
+.stat-tile span { color: var(--muted); font-size: 10px; letter-spacing: .4px; }
+.stat-tile strong { font-size: 20px; font-weight: 400; letter-spacing: -.5px; }
+.stat-tile small { color: var(--muted); font-size: 11px; letter-spacing: 0; }
+.clean-list li strong { font-weight: 500; }
+.tag-name { display: flex; align-items: center; gap: 8px; }
+.tag-name i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--border); }
 .chart-card { height: 280px; padding: 16px 10px 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
 .chart-empty { display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--muted); text-align: center; font-size: 12px; }
 .chart-legend { display: flex; gap: 15px; padding: 14px 2px 20px; }.chart-legend button { display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 10px; cursor: pointer; }.chart-legend button.muted { opacity: .4; }.chart-legend i { width: 8px; height: 8px; border-radius: 50%; }
