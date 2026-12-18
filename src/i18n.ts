@@ -59,8 +59,7 @@ const resources = {
     newPassword: 'New password, 8+ characters',
     passwordSaved: 'Password saved',
     consent: 'I am 18 or older and agree that my weight, food, drink, sleep and note entries are stored in the cloud as described in the Privacy Policy.',
-    consentRequired: 'Tick the box to agree to cloud storage of your entries.',
-    continueWithGoogle: 'Continue with Google',
+    consentRequired: 'To create an account, tick the box to agree to cloud storage of your entries.',
     readPolicy: 'Read the Privacy Policy', deleteAccount: 'Delete account', accountDeleted: 'Account deleted',
     deleteAccountConfirm: 'Delete your account? Your journal will be permanently deleted from the cloud and from this device. Export a backup first if you want to keep it.',
     authError: {

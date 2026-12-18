@@ -20,8 +20,6 @@ function createFakeServer() {
       onAuthChange: () => () => undefined,
       signIn: async () => undefined,
       signUp: async () => 'signedIn',
-      isGoogleAvailable: async () => false,
-      signInWithGoogle: async () => undefined,
       sendSignInLink: async () => undefined,
       setPassword: async () => undefined,
       signOut: async () => undefined,

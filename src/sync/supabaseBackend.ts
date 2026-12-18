@@ -5,8 +5,6 @@ import type { AuthUser, PullResult, SyncBackend, SyncCollection, SyncRecord } fr
 // The only file that knows about Supabase. Table and policies: supabase/migrations/001_journal_records.sql.
 
 const TABLE = 'journal_records'
-/** Consent given before leaving for Google; saved to the account after returning. */
-const PENDING_CONSENT_KEY = 'pesadrama-pending-consent'
 const PAGE_SIZE = 1000
 const PUSH_CHUNK = 500
 /** Re-read a few seconds before the cursor: rows committed out of order are not missed; merging is idempotent. */
@@ -58,25 +56,11 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
     return id
   }
 
-  const savePendingConsent = async (user: User) => {
-    const saved = localStorage.getItem(PENDING_CONSENT_KEY)
-    if (!saved) return
-    if (!user.user_metadata.consent) {
-      const { error } = await client.auth.updateUser({ data: { consent: JSON.parse(saved) } })
-      if (error) return // keep it and retry on the next launch
-    }
-    localStorage.removeItem(PENDING_CONSENT_KEY)
-  }
-
   return {
     name: 'supabase',
 
     onAuthChange(listener) {
-      const { data } = client.auth.onAuthStateChange((_event, session) => {
-        listener(toAuthUser(session?.user))
-        // Deferred: calling auth methods inside this callback would deadlock.
-        if (session) window.setTimeout(() => void savePendingConsent(session.user).catch(() => undefined), 0)
-      })
+      const { data } = client.auth.onAuthStateChange((_event, session) => listener(toAuthUser(session?.user)))
       return () => data.subscription.unsubscribe()
     },
 
@@ -89,19 +73,6 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
       const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: appUrl(), data: { consent } } })
       if (error) throw authError(error)
       return data.session ? 'signedIn' : 'confirm'
-    },
-
-    async isGoogleAvailable() {
-      const response = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: anonKey } })
-      if (!response.ok) return false
-      const settings = await response.json() as { external?: { google?: boolean } }
-      return settings.external?.google === true
-    },
-
-    async signInWithGoogle(consent) {
-      localStorage.setItem(PENDING_CONSENT_KEY, JSON.stringify(consent))
-      const { error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: appUrl() } })
-      if (error) throw authError(error)
     },
 
     async sendSignInLink(email) {
