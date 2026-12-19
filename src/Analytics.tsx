@@ -85,7 +85,9 @@ function WeightChart({ reports, unit, dayLabel }: { reports: DailyReport[]; unit
   }
   // Symmetric, so that "0 g" is always in the middle of the right axis.
   const changeLimit = Math.max(100, Math.ceil(Math.max(...days.map((day) => Math.abs(day.weight.change))) / 100) * 100)
-  const bounds = weightAxis([...values.min, ...values.max] as number[])
+  // The goal must stay visible; hiding its line zooms in on the weights alone.
+  const shownGoals = hidden.includes('goal') ? [] : values.goal
+  const bounds = weightAxis([...values.min, ...values.max, ...shownGoals].filter((value) => value !== null))
   const lines = LINES.filter(({ key }) => values[key].some((value) => value !== null))
   const datasets: ChartDataset<'line', (number | null)[]>[] = lines.map(({ key, color, dash }) => ({
     label: t(key), data: values[key], yAxisID: key === 'change' ? 'change' : 'y', hidden: hidden.includes(key),
