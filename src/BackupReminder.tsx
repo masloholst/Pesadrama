@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Download, ShieldCheck, ShieldAlert } from 'lucide-react'
+import { useState } from 'react'
+import { Download } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { isBackupDue, LAST_BACKUP_KEY, SNOOZED_KEY } from './backupSchedule'
 
@@ -23,15 +23,4 @@ export function BackupReminder({ firstEntryAt, now, onSave }: { firstEntryAt: nu
       </div>
     </aside>
   )
-}
-
-/** Tells whether the browser promised not to clear the journal on its own. */
-export function StorageStatus() {
-  const { t } = useTranslation()
-  const [persisted, setPersisted] = useState<boolean | null>(null)
-  useEffect(() => {
-    void navigator.storage?.persisted?.().then(setPersisted).catch(() => undefined)
-  }, [])
-  if (persisted === null) return null
-  return <p className="storage-status">{persisted ? <ShieldCheck size={16} /> : <ShieldAlert size={16} />}<span>{t(persisted ? 'storageProtected' : 'storageNotProtected')}</span></p>
 }

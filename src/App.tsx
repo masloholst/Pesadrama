@@ -10,7 +10,7 @@ import { applyMessage, calculateSummary, createMessage, formatWeight, getDayStar
 import { syncBackend } from './sync'
 import { AccountCard } from './sync/AccountCard'
 import { markChanged, rebuildLocalDerived } from './sync/engine'
-import { BackupReminder, StorageStatus } from './BackupReminder'
+import { BackupReminder } from './BackupReminder'
 import { LAST_BACKUP_KEY } from './backupSchedule'
 import { POLICY_DATE, PRIVACY_POLICY } from './privacyPolicy'
 import type { SyncCollection } from './sync/types'
@@ -716,15 +716,6 @@ function App() {
     <section className="page-section settings-page">
       <DataSafety synced={Boolean(sync.user)} now={clock} language={settings.language} onSave={exportJson} onRestore={importJson} />
       <AccountCard sync={sync} language={settings.language} onSignOut={handleSignOut} onDeleteAccount={handleDeleteAccount} />
-      <div className="setting-card data-card"><h2>{t('yourData')}</h2>
-        <p>{t('dataNoAccount')}</p>
-        <p>{t('dataOnDevice')}</p>
-        <p>{t('dataLoss')}</p>
-        <p>{t('dataClearing')}</p>
-        <p>{t('dataBackup')}</p>
-        <p>{t('loadBackupHint')}</p>
-        <StorageStatus />
-      </div>
       <div className="setting-card"><h2>{t('otherActions')}</h2>
         <div className="settings-actions"><button className="button secondary" onClick={exportCsv}><Download size={15} />{t('exportCsv')}</button><button className="button danger" onClick={() => void deleteAllData()}><Trash2 size={15} />{t('deleteAll')}</button></div>
       </div>

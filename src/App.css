@@ -272,13 +272,9 @@
 .privacy-page .setting-card h2 { margin: 18px 0 0; }
 .privacy-page .setting-card div:first-child h2 { margin-top: 0; }
 .privacy-page .setting-card p, .privacy-page .setting-card p:first-of-type { margin: 6px 0 0; }
-.storage-status { display: flex; gap: 8px; margin: 0 0 14px; color: var(--muted); font-size: 12px; line-height: 1.5; }
-.storage-status svg { flex: 0 0 auto; margin-top: 1px; color: var(--accent); }
 .backup-reminder { flex-shrink: 0; padding: 12px 18px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .backup-reminder p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; }
 .backup-reminder div { display: flex; gap: 8px; }
-.data-card p:not(.storage-status) { margin: 0 0 12px; font-size: 14px; line-height: 1.55; }
-.data-card .storage-status { margin: 0; }
 @media (max-width: 520px) {
   .header-actions .icon-button { width: 44px; height: 44px; margin-right: -9px; color: var(--text); }
   .header-actions .icon-button svg { width: 25px; height: 25px; }
