@@ -1,5 +1,6 @@
 import { entriesSentence, type DailyReport } from './dailyReports'
-import type { AppSettings } from './types'
+import { DIARY_LINES, diaryLines, filledDiary } from './diary'
+import type { AppSettings, DiaryEntry } from './types'
 
 const text = (value: string, extra = {}) => ({ type: String, value, ...extra })
 
@@ -23,6 +24,26 @@ export function buildReportSheet(reports: DailyReport[], unit: AppSettings['unit
     data: [header, ...rows],
     options: { sheet: 'Daily reports', stickyRowsCount: 1, columns: [12, 13, 13, 11, 10, 10, 10, 10, 60].map((width) => ({ width })) },
   }
+}
+
+/** One row per filled day, newest first, with a column for each of the five lines. */
+export function buildDiarySheet(entries: DiaryEntry[]) {
+  const header = ['Date', ...Array.from({ length: DIARY_LINES }, (_, index) => `Line ${index + 1}`)]
+    .map((title) => text(title, { fontWeight: 'bold' as const }))
+  const rows = filledDiary(entries).map((entry) => [
+    { type: Date, value: new Date(`${entry.id}T00:00:00Z`), format: 'yyyy-mm-dd' },
+    ...diaryLines(entry).map((line) => line.trim() ? text(line.trim(), { wrap: true }) : null),
+  ])
+  return {
+    data: [header, ...rows],
+    options: { sheet: 'Diary', stickyRowsCount: 1, columns: [12, ...Array(DIARY_LINES).fill(40)].map((width: number) => ({ width })) },
+  }
+}
+
+export async function downloadDiary(entries: DiaryEntry[], fileName: string) {
+  const { default: writeExcelFile } = await import('write-excel-file/browser')
+  const { data, options } = buildDiarySheet(entries)
+  await writeExcelFile(data, options).toFile(fileName)
 }
 
 export async function downloadExcel(reports: DailyReport[], unit: AppSettings['unit'], fileName: string) {

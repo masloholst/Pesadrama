@@ -31,7 +31,7 @@ const resources = {
     min: 'Min', max: 'Max', sleep: 'Sleep', 
     copyEntry: 'Copy', 
     light: 'Light', dark: 'Dark', system: 'System', language: 'Language', appearance: 'Appearance',
-    diary: 'Diary', today: 'Today', diaryLine: '{{day}}, line {{number}}', data: 'Data', goal: 'Goal', privacy: 'Privacy',
+    diary: 'Diary', today: 'Today', viewAllByDate: 'View all by date', allByDate: 'All entries by date', backToDiary: 'Back to diary', downloadAll: 'Download all (Excel)', diaryEmpty: 'Nothing written yet.', diaryLine: '{{day}}, line {{number}}', data: 'Data', goal: 'Goal', privacy: 'Privacy',
     exportCsv: 'Export CSV', deleteAll: 'Delete all data',
     install: 'Install app',
     edit: 'Edit', delete: 'Delete', cancel: 'Cancel', save: 'Save', type: 'Entry type',

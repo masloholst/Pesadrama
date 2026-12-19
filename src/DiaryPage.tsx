@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
+import { CalendarDays, ChevronLeft, FileSpreadsheet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { diaryDays, diaryLines } from './diary'
+import { dayKey, diaryDays, diaryLines, filledDiary } from './diary'
+import { downloadDiary } from './excelReport'
 import type { DiaryEntry } from './types'
 
 interface Props {
@@ -8,11 +10,15 @@ interface Props {
   today: Date
   language: string
   onSave: (day: string, lines: string[]) => Promise<void>
+  onError: (message: string) => void
 }
 
-export function DiaryPage({ entries, today, language, onSave }: Props) {
+export function DiaryPage({ entries, today, language, onSave, onError }: Props) {
   const { t } = useTranslation()
   const [showArchive, setShowArchive] = useState(false)
+  const [showAll, setShowAll] = useState(false)
+  const page = useRef<HTMLElement>(null)
+  const filled = filledDiary(entries)
   const { recent, archive } = diaryDays(entries, today)
   const byDay = new Map(entries.map((entry) => [entry.id, entry]))
   const label = (day: string) => {
@@ -20,11 +26,31 @@ export function DiaryPage({ entries, today, language, onSave }: Props) {
     return date.toLocaleDateString(language, { weekday: 'short', month: 'short', day: 'numeric', year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric' })
   }
 
-  return <section className="page-section diary-page" aria-label={t('diary')}>
+  const switchView = (all: boolean) => {
+    setShowAll(all)
+    page.current?.parentElement?.scrollTo(0, 0)
+  }
+  const download = <button className="safety-button primary reports-excel" disabled={!filled.length}
+    onClick={() => { downloadDiary(entries, `pesadrama-diary-${dayKey(today)}.xlsx`).catch(() => onError(t('excelFailed'))) }}>
+    <FileSpreadsheet aria-hidden="true" />{t('downloadAll')}</button>
+
+  if (showAll) return <section ref={page} className="page-section diary-page" aria-label={t('allByDate')}>
+    <button className="diary-link" onClick={() => switchView(false)}><ChevronLeft aria-hidden="true" />{t('backToDiary')}</button>
+    {!filled.length && <p className="reports-empty">{t('diaryEmpty')}</p>}
+    {filled.map((entry) => <article className="diary-entry" key={entry.id}>
+      <h2>{label(entry.id)}</h2>
+      {entry.lines.filter((line) => line.trim()).map((line, index) => <p key={index}>{line}</p>)}
+    </article>)}
+    {download}
+  </section>
+
+  return <section ref={page} className="page-section diary-page" aria-label={t('diary')}>
     {[...recent, ...(showArchive ? archive : [])].map((day, index) =>
       <DiaryDay key={day} title={index === 0 ? `${t('today')} · ${label(day)}` : label(day)} lines={diaryLines(byDay.get(day))} onSave={(lines) => onSave(day, lines)} />)}
     {archive.length > 0 && <button className="safety-button reports-more" aria-expanded={showArchive} onClick={() => setShowArchive(!showArchive)}>
       {showArchive ? t('showLess') : t('showMore', { total: archive.length })}</button>}
+    <button className="diary-link" onClick={() => switchView(true)}><CalendarDays aria-hidden="true" />{t('viewAllByDate')}</button>
+    {download}
   </section>
 }
 

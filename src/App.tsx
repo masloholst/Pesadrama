@@ -550,7 +550,7 @@ function App() {
       <div className={`main-content ${screen === 'chat' ? 'chat-content' : ''}`}>
         {screen === 'chat' && renderChat()}
         {screen === 'analytics' && <Analytics messages={messages} measurements={measurements} settings={settings} now={clock} onError={setAppError} />}
-        {screen === 'diary' && <DiaryPage entries={diary} today={new Date(getDayStart(clock, settings.dayStart))} language={settings.language} onSave={saveDiary} />}
+        {screen === 'diary' && <DiaryPage entries={diary} today={new Date(getDayStart(clock, settings.dayStart))} language={settings.language} onSave={saveDiary} onError={setAppError} />}
         {screen === 'settings' && renderSettings()}
         {screen === 'goal' && renderGoalSettings()}
         {screen === 'privacy' && renderPrivacy()}
