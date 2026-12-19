@@ -17,6 +17,7 @@ import type { SyncCollection } from './sync/types'
 import { useSync } from './sync/useSync'
 import { calculatePeriodStats, type StatsPeriod } from './stats'
 import type { AppSettings, EntryKind, GoalDirection, Measurement, Message, SleepSession, Tag } from './types'
+import { TagCloud } from './TagCloud'
 import './App.css'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Tooltip, Legend, Filler)
@@ -86,9 +87,6 @@ function App() {
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const [toast, setToast] = useState('')
   const [appError, setAppError] = useState('')
-  const draggedTagId = useRef<string | null>(null)
-  const tagDragPreview = useRef<HTMLDivElement | null>(null)
-  const suppressTagClick = useRef(false)
   const [clock, setClock] = useState(timestampNow)
   const [chartLines, setChartLines] = useState({ min: true, average: true, max: true })
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -136,6 +134,12 @@ function App() {
   }, [text])
 
   useEffect(() => {
+    const onHashChange = () => { if (window.location.hash === '#account') setScreen('settings') }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+
+  useEffect(() => {
     document.documentElement.dataset.theme = 'dark'
   }, [])
 
@@ -172,16 +176,9 @@ function App() {
     return sorted.filter((measurement) => measurement.timestamp >= cutoff)
   }, [measurements, chartPeriod, clock, settings.dayStart])
 
-  const reorderTag = async (targetId: string) => {
-    const sourceId = draggedTagId.current
-    if (!sourceId || sourceId === targetId) return
-    const reordered = [...visibleTags]
-    const sourceIndex = reordered.findIndex((tag) => tag.id === sourceId)
-    const targetIndex = reordered.findIndex((tag) => tag.id === targetId)
-    if (sourceIndex < 0 || targetIndex < 0) return
-    const [movedTag] = reordered.splice(sourceIndex, 1)
-    reordered.splice(targetIndex, 0, movedTag)
-    const visibleIds = new Set(visibleTags.map((tag) => tag.id))
+  const reorderTags = async (ids: string[]) => {
+    const visibleIds = new Set(ids)
+    const reordered = ids.flatMap((id) => tags.find((tag) => tag.id === id) ?? [])
     const hiddenTags = tags.filter((tag) => !visibleIds.has(tag.id))
     const nextOrder = [...reordered, ...hiddenTags]
     await db.transaction('rw', db.tags, async () => {
@@ -534,57 +531,8 @@ function App() {
         <div ref={bottomRef} />
       </section>
       <section className="composer">
-        <div className="tag-cloud">
-          {visibleTags.map((tag) => <div key={tag.id} className="tag-item" draggable
-            onDragStart={(event) => {
-              draggedTagId.current = tag.id
-              suppressTagClick.current = true
-              event.dataTransfer.effectAllowed = 'move'
-              event.dataTransfer.setData('text/plain', tag.id)
-              const preview = event.currentTarget.cloneNode(true) as HTMLDivElement
-              preview.removeAttribute('draggable')
-              preview.style.position = 'fixed'
-              preview.style.left = '-1000px'
-              preview.style.top = '-1000px'
-              preview.style.opacity = '1'
-              preview.style.pointerEvents = 'none'
-              document.body.appendChild(preview)
-              tagDragPreview.current = preview
-              const bounds = preview.getBoundingClientRect()
-              event.dataTransfer.setDragImage(preview, bounds.width / 2, bounds.height / 2)
-            }}
-            onDragOver={(event) => {
-              event.preventDefault()
-              event.dataTransfer.dropEffect = 'move'
-            }}
-            onDrop={(event) => {
-              event.preventDefault()
-              void reorderTag(tag.id)
-            }}
-            onDragEnd={() => {
-              tagDragPreview.current?.remove()
-              tagDragPreview.current = null
-              window.setTimeout(() => {
-                draggedTagId.current = null
-                suppressTagClick.current = false
-              }, 0)
-            }}>
-            <button type="button" title={t('tagOptions')} style={{ '--tag-color': tag.color } as React.CSSProperties}
-              className={`tag-chip ${tag.pinned ? 'pinned' : ''}`}
-              onClick={() => {
-                if (suppressTagClick.current) {
-                  suppressTagClick.current = false
-                  return
-                }
-                void handleTagClick(tag)
-              }}
-              onContextMenu={(event) => { event.preventDefault(); void handleTagContext(tag) }}>
-              {tag.pinned && <span>★ </span>}{tag.name}
-            </button>
-            <button type="button" className="tag-delete" aria-label={`${t('delete')} ${tag.name}`} title={`${t('delete')} ${tag.name}`}
-              onClick={() => void deleteTag(tag)}><X size={11} /></button>
-          </div>)}
-        </div>
+        <TagCloud tags={visibleTags} onTap={(tag) => void handleTagClick(tag)} onOptions={(tag) => void handleTagContext(tag)}
+          onDelete={(tag) => void deleteTag(tag)} onReorder={reorderTags} />
         <form className="composer-form" onSubmit={(event) => { event.preventDefault(); void handleSend() }}>
           <textarea ref={inputRef} rows={1} value={text} onChange={(event) => setText(event.target.value)} onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
