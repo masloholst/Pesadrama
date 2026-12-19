@@ -710,7 +710,7 @@ function App() {
       </div>
       {install.mode === 'button' && <button className="safety-button install-button" onClick={() => void install.install()}><Smartphone aria-hidden="true" />{t('install')}</button>}
       {install.mode === 'ios' && <div className="setting-card"><h2>{t('install')}</h2><p className="install-hint">{t('installIos')}</p></div>}
-      <div className="setting-card"><button className="text-button" onClick={() => setScreen('privacy')}>{t('privacy')} <ChevronRight size={14} /></button><p className="app-version" onClick={handleVersionTap}>PesaDrama · v1.0.0</p></div>
+      <div className="setting-card"><button className="text-button" onClick={() => setScreen('privacy')}>{t('privacy')} <ChevronRight size={14} /></button><p className="app-version" onClick={handleVersionTap}>PesaDrama · v{__APP_VERSION__}</p></div>
     </section>
   )
 

@@ -6,8 +6,12 @@ import { defineConfig } from 'vite'
 // '/Pesadrama/' on GitHub Pages (set by the deploy workflow).
 const base = process.env.BASE_PATH || '/'
 
+// Deploy number, shown in Settings to tell which version a device runs.
+const version = `1.0.${process.env.GITHUB_RUN_NUMBER || 'dev'}`
+
 export default defineConfig({
   base,
+  define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [
     react(),
     VitePWA({
