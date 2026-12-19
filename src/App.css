@@ -278,10 +278,25 @@
 .backup-reminder p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; }
 .backup-reminder div { display: flex; gap: 8px; }
 .data-card p:not(.storage-status) { margin: 0 0 12px; font-size: 14px; line-height: 1.55; }
-.data-card > .button { width: 100%; min-height: 50px; margin-top: 10px; box-sizing: border-box; font-size: 16px; }
-.data-card > small { display: block; margin: 8px 0 16px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .data-card .storage-status { margin: 0; }
 @media (max-width: 520px) {
   .header-actions .icon-button { width: 44px; height: 44px; margin-right: -9px; color: var(--text); }
   .header-actions .icon-button svg { width: 25px; height: 25px; }
 }
+.data-safety { margin-bottom: 26px; }
+.data-safety h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -.3px; }
+.data-safety h2 { margin: 26px 0 12px; font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -.3px; }
+.data-safety > p { margin: 0 0 14px; font-size: 15px; line-height: 1.45; }
+.data-safety > small { display: block; margin: 10px 0 16px; text-align: center; font-size: 14px; }
+.safety-list { margin: 0; padding: 0 14px; list-style: none; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.safety-list li { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 16px; }
+.safety-list li + li { border-top: 1px solid var(--border); }
+.safety-list span { flex: 1; min-width: 0; font-weight: 500; }
+.safety-list strong { flex: 0 0 auto; color: var(--tone); font-weight: 500; }
+.safety-list svg { flex: 0 0 auto; width: 22px; height: 22px; fill: var(--tone); color: var(--surface); }
+.safety-list .good { --tone: #8fdc7c; }
+.safety-list .warn { --tone: #f3bd55; }
+.safety-list .bad { --tone: #f58f9a; }
+.safety-button { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 54px; box-sizing: border-box; border: 1px solid var(--active); border-radius: 12px; background: transparent; color: var(--text); font: inherit; font-size: 18px; font-weight: 600; cursor: pointer; }
+.safety-button svg { width: 24px; height: 24px; }
+.data-safety .safety-button.primary { margin-top: 18px; border-color: transparent; background: #8f6bb8; color: #fff; }

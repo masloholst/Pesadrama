@@ -5,6 +5,8 @@ const DAY_MS = 86400000
 const BACKUP_EVERY_MS = 7 * DAY_MS
 const SNOOZE_MS = DAY_MS
 
+export const isBackupFresh = (lastBackupAt: number, now: number) => now - lastBackupAt < BACKUP_EVERY_MS
+
 /** A copy is due a week after the last one (or after the first entry), unless recently postponed. */
 export function isBackupDue({ firstEntryAt, lastBackupAt, snoozedAt, now }: { firstEntryAt: number | null; lastBackupAt: number; snoozedAt: number; now: number }) {
   if (firstEntryAt === null) return false

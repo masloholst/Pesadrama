@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, Copy, Download, Ellipsis, FileUp, LineChart, MessageSquare, Moon, Pencil, Save, Send, Settings2, Settings, Tag as TagIcon, Target, Trash2, TrendingDown, TrendingUp, X } from 'lucide-react'
+import { Activity, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, Copy, Download, Ellipsis, LineChart, MessageSquare, Moon, Pencil, Send, Settings2, Settings, Tag as TagIcon, Target, Trash2, TrendingDown, TrendingUp, X } from 'lucide-react'
 import { Line } from 'react-chartjs-2'
 import { BarElement, CategoryScale, Chart as ChartJS, Filler, Legend, LinearScale, LineElement, PointElement, Tooltip, type ChartDataset } from 'chart.js'
 import { useTranslation } from 'react-i18next'
@@ -17,6 +17,7 @@ import type { SyncCollection } from './sync/types'
 import { useSync } from './sync/useSync'
 import { calculatePeriodStats, type StatsPeriod } from './stats'
 import type { AppSettings, EntryKind, GoalDirection, Measurement, Message, SleepSession, Tag } from './types'
+import { DataSafety } from './DataSafety'
 import { TagCloud } from './TagCloud'
 import './App.css'
 
@@ -713,7 +714,7 @@ function App() {
 
   const renderSettings = () => (
     <section className="page-section settings-page">
-      <div className="page-heading"><div><h1>{t('settings')}</h1></div></div>
+      <DataSafety synced={Boolean(sync.user)} now={clock} language={settings.language} onSave={exportJson} onRestore={importJson} />
       <AccountCard sync={sync} language={settings.language} onSignOut={handleSignOut} onDeleteAccount={handleDeleteAccount} />
       <div className="setting-card data-card"><h2>{t('yourData')}</h2>
         <p>{t('dataNoAccount')}</p>
@@ -721,13 +722,7 @@ function App() {
         <p>{t('dataLoss')}</p>
         <p>{t('dataClearing')}</p>
         <p>{t('dataBackup')}</p>
-        <button className="button primary" onClick={() => void exportJson()}><Save size={20} />{t('saveData')}</button>
-        <label className="button secondary file-button"><FileUp size={20} />{t('loadBackup')}<input type="file" accept="application/json,.json" onChange={(event) => {
-          const input = event.currentTarget
-          // Reset afterwards so that the same file can be chosen again.
-          void importJson(input.files?.[0]).finally(() => { input.value = '' })
-        }} /></label>
-        <small>{t('loadBackupHint')}</small>
+        <p>{t('loadBackupHint')}</p>
         <StorageStatus />
       </div>
       <div className="setting-card"><h2>{t('otherActions')}</h2>
