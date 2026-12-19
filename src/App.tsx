@@ -146,6 +146,20 @@ function App() {
   }, [])
 
   useEffect(() => {
+    if (!menuFor) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (!(event.target as Element).closest('.message-menu, .message-menu-button')) setMenuFor(null)
+    }
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuFor(null) }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [menuFor])
+
+  useEffect(() => {
     if (!toast) return
     const timer = window.setTimeout(() => setToast(''), 2000)
     return () => window.clearTimeout(timer)
