@@ -10,15 +10,14 @@
   --blue: #a7b9d1;
   --danger: #d3a6a4;
   width: min(100%, 760px);
-  height: 100vh;
-  height: 100dvh;
-  min-height: 0;
+  /* Pinned to the visible screen: 100dvh can be wrong after a reload in an installed Android app. */
+  position: fixed;
+  inset: 0;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   color: var(--text);
-  position: relative;
 }
 
 :root[data-theme='dark'] .app-shell {

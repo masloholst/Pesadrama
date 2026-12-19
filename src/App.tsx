@@ -96,7 +96,7 @@ function App() {
   const [clock, setClock] = useState(timestampNow)
   const [chartLines, setChartLines] = useState({ min: true, average: true, max: true })
   const inputRef = useRef<HTMLTextAreaElement>(null)
-  const bottomRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLElement>(null)
 
   const refresh = async () => {
     const [allMessages, allMeasurements, allSleep, allTags, savedSettings] = await Promise.all([
@@ -129,7 +129,9 @@ function App() {
   }, [])
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    // Not scrollIntoView: it also scrolls the page and can push the header off the screen.
+    const list = listRef.current
+    list?.scrollTo({ top: list.scrollHeight, behavior: 'smooth' })
   }, [messages.length, screen])
 
   useEffect(() => {
@@ -523,7 +525,7 @@ function App() {
       </section>
       {!sync.user && <BackupReminder now={clock} onSave={exportJson}
         firstEntryAt={messages.length ? Math.min(...messages.map((item) => item.createdAt || item.timestamp)) : null} />}
-      <section className="message-list" aria-label={t('chat')}>
+      <section ref={listRef} className="message-list" aria-label={t('chat')}>
         {filteredMessages.map((message) => {
           return <div key={message.id}>
             <article className="message-card" onContextMenu={(event) => {
@@ -545,7 +547,6 @@ function App() {
             </article>
           </div>
         })}
-        <div ref={bottomRef} />
       </section>
       <section className="composer">
         <TagCloud tags={visibleTags} onTap={(tag) => void handleTagClick(tag)} onOptions={(tag) => void handleTagContext(tag)}
