@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie'
 import type { AppSettings, Measurement, Message, SleepSession, Tag } from './types'
+import { storageName } from './preview'
 import type { PendingChange, SyncState } from './sync/types'
 
 export class PesaDramaDatabase extends Dexie {
@@ -14,7 +15,7 @@ export class PesaDramaDatabase extends Dexie {
   syncState!: Table<SyncState, string>
 
   constructor() {
-    super('pesadrama')
+    super(storageName('pesadrama'))
     this.version(1).stores({
       messages: 'id, timestamp, kind',
       measurements: 'id, messageId, timestamp',

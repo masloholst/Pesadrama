@@ -1,5 +1,7 @@
-export const LAST_BACKUP_KEY = 'pesadrama-last-backup'
-export const SNOOZED_KEY = 'pesadrama-backup-snoozed'
+import { storageName } from './preview'
+
+export const LAST_BACKUP_KEY = storageName('pesadrama-last-backup')
+export const SNOOZED_KEY = storageName('pesadrama-backup-snoozed')
 
 const DAY_MS = 86400000
 const BACKUP_EVERY_MS = 7 * DAY_MS

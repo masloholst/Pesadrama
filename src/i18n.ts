@@ -45,6 +45,7 @@ const resources = {
     nights: 'Nights', shortest: 'Shortest', longest: 'Longest',
     activity: 'Activity', entries: 'Entries', activeDays: 'Active days', streak: 'Day streak', topTags: 'Top tags',
     hoursShort: 'h', minutesShort: 'm',
+    visitorPreview: 'View as a visitor without an account',
     account: 'Account', accountRevealed: 'Account sign-in is open',
     signIn: 'Sign in',
     signedInAs: 'Signed in as {{email}}',
