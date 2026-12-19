@@ -81,8 +81,9 @@ export function DiaryPage({ entries, today, language, onSave, onError, tags, onA
   </section></div>
   {/* Keeps the cursor in the line while a tag is tapped. */}
   <div className="composer diary-tags" onMouseDown={(event) => event.preventDefault()}>
-    <TagCloud tags={tags} onTap={insertTag} onOptions={onTagOptions} onDelete={onDeleteTag} onReorder={onReorderTags} />
-    <button type="button" className="tag-add" onClick={onAddTag}>{t('addTag')}</button>
+    <TagCloud tags={tags} onTap={insertTag} onOptions={onTagOptions} onDelete={onDeleteTag} onReorder={onReorderTags}>
+      <button type="button" className="tag-add" onClick={onAddTag}>{t('addTag')}</button>
+    </TagCloud>
   </div></>
 }
 
