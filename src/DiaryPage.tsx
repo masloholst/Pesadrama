@@ -26,6 +26,7 @@ interface Props {
   onImport: (days: ImportedDay[]) => Promise<boolean>
   tasks: Tag[]
   onTaskSettings: () => void
+  onTagSettings: () => void
   onError: (message: string) => void
   tags: Tag[]
   onAddTag: () => void
@@ -34,7 +35,7 @@ interface Props {
   onReorderTags: (ids: string[]) => Promise<void>
 }
 
-export function DiaryPage({ entries, today, language, openYears, onOpenYears, onSave, onError, onImport, tasks, onTaskSettings, tags, onAddTag, onTagOptions, onDeleteTag, onReorderTags }: Props) {
+export function DiaryPage({ entries, today, language, openYears, onOpenYears, onSave, onError, onImport, tasks, onTaskSettings, onTagSettings, tags, onAddTag, onTagOptions, onDeleteTag, onReorderTags }: Props) {
   const { t } = useTranslation()
   const [period, setPeriod] = useSavedView<Period>('diary-period', { kind: 'week' })
   const [tagsOpen, setTagsOpen] = useSavedView('diary-tags-open', true)
@@ -120,15 +121,18 @@ export function DiaryPage({ entries, today, language, openYears, onOpenYears, on
   {/* Keeps the cursor in the line while a tag is tapped. */}
   <div className="composer diary-tags" onMouseDown={(event) => event.preventDefault()}>
     <div className="tasks-bar">
+      <button type="button" className="tasks-settings" aria-label={t('taskSettings')} onClick={onTaskSettings}><Settings aria-hidden="true" /></button>
       <button type="button" className="tags-toggle tasks-toggle" aria-expanded={tasksOpen} onClick={() => setTasksOpen(!tasksOpen)}>
         {t('tasks')}{taskDay && taskDay !== dayKey(today) && ` · ${dayLabel(taskDay, language, today)}`}{dueTasks.length > 0 && ` (${dueTasks.length})`}<ChevronDown aria-hidden="true" /></button>
-      <button type="button" className="tasks-settings" aria-label={t('taskSettings')} onClick={onTaskSettings}><Settings aria-hidden="true" /></button>
     </div>
     {tasksOpen && <div className="tasks-list">
       {dueTasks.map((task) => <button type="button" key={task.id} className="task-chip" onClick={() => void addTask(task)}>{task.name}</button>)}
       {!dueTasks.length && <p className="tasks-empty">{t(tasks.length ? 'noDueTasks' : 'noTasks')}</p>}
     </div>}
-    <button type="button" className="tags-toggle" aria-expanded={tagsOpen} onClick={() => setTagsOpen(!tagsOpen)}>{t('diaryTags')}{tags.length > 0 && ` (${tags.length})`}<ChevronDown aria-hidden="true" /></button>
+    <div className="tasks-bar">
+      <button type="button" className="tasks-settings tags-settings" aria-label={t('tagSettings')} onClick={onTagSettings}><Settings aria-hidden="true" /></button>
+      <button type="button" className="tags-toggle" aria-expanded={tagsOpen} onClick={() => setTagsOpen(!tagsOpen)}>{t('diaryTags')}{tags.length > 0 && ` (${tags.length})`}<ChevronDown aria-hidden="true" /></button>
+    </div>
     {tagsOpen && <TagCloud tags={tags} onTap={insertTag} onOptions={onTagOptions} onDelete={onDeleteTag} onReorder={onReorderTags}>
       <button type="button" className="tag-add" onClick={onAddTag}>{t('addTag')}</button>
     </TagCloud>}

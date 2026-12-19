@@ -444,9 +444,11 @@ body:has(.period-picker.open) .diary-tags, body:has(.period-picker.open) .compos
 .tags-toggle[aria-expanded='false'] svg { transform: rotate(180deg); }
 
 /* Tasks: the field above the tags, done ones under the lines of the day, and their settings */
-.tasks-bar { display: flex; align-items: center; gap: 8px; }
-.tasks-toggle { flex: 1; width: auto; color: #ffb02e; }
-.tasks-settings { display: grid; flex: 0 0 44px; place-items: center; height: 44px; padding: 0; border: 0; background: none; color: #ffb02e; cursor: pointer; }
+.tasks-bar { display: flex; align-items: center; }
+.tasks-bar .tags-toggle { flex: 1; min-width: 0; width: auto; text-align: left; }
+.tasks-toggle { color: #ffb02e; }
+.tasks-settings { display: grid; flex: 0 0 44px; place-items: center; height: 44px; margin-left: -10px; padding: 0; border: 0; background: none; color: #ffb02e; cursor: pointer; }
+.tags-settings { color: #cdb0ea; }
 .tasks-settings svg { width: 23px; height: 23px; }
 .tasks-list { display: flex; flex-wrap: wrap; gap: 8px; max-height: 150px; padding: 2px 0 8px; overflow-y: auto; }
 .task-chip { min-height: 42px; max-width: 100%; padding: 8px 16px; border: 0; border-radius: 22px; background: #ffb02e; color: #221500; font: inherit; font-size: 18px; font-weight: 600; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
