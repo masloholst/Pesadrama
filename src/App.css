@@ -368,9 +368,9 @@
 .diary-day header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-bottom: 8px; }
 .diary-day h2 { margin: 0; padding: 5px 13px; border-radius: 8px; background: #43364f; color: #e0c8f5; font-size: 19px; font-weight: 500; }
 .diary-day ol { margin: 0; padding: 0; list-style: none; }
-.diary-day li { display: flex; gap: 12px; border-bottom: 1px solid var(--border); }
-.diary-day li:focus-within { border-bottom-color: var(--active); }
-.diary-day li > span { flex: 0 0 14px; padding-top: 12px; color: var(--muted); font-size: 17px; line-height: 28px; }
+.diary-day ol > li { display: flex; gap: 12px; border-bottom: 1px solid var(--border); }
+.diary-day ol > li:focus-within { border-bottom-color: var(--active); }
+.diary-day ol > li > span { flex: 0 0 14px; padding-top: 12px; color: var(--muted); font-size: 17px; line-height: 28px; }
 /* The hidden copy of the text makes the field as tall as its content. */
 .diary-field { display: grid; flex: 1; min-width: 0; }
 .diary-field::after { content: attr(data-text) ' '; visibility: hidden; white-space: pre-wrap; }
@@ -379,7 +379,8 @@
 .safety-button:disabled { opacity: .45; cursor: default; }
 .diary-line::placeholder { color: var(--text); opacity: .4; }
 .diary-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-anchor: none; }
-.diary-download { margin: 14px 0 26px; }
+.diary-download { margin: 14px 0 0; }
+.diary-import { margin: 10px 0 26px; }
 .period-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .period-picker .safety-button { min-height: 54px; padding: 0 8px; gap: 8px; font-size: 17px; }
 
@@ -466,3 +467,13 @@ body:has(.period-picker.open) .diary-tags, body:has(.period-picker.open) .compos
 .tasks-dialog li small { color: #ffb02e; font-size: 16px; }
 .tasks-dialog li button { display: grid; flex: 0 0 44px; place-items: center; height: 44px; padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; }
 .tasks-dialog li svg { width: 21px; height: 21px; }
+
+.import-dialog > label:not(.file-button) { margin: 14px 0; }
+.import-dialog .file-button { flex-direction: row; gap: 12px; margin: 14px 0; color: var(--text); font-size: 18px; }
+.import-dialog textarea { box-sizing: border-box; width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 18px; line-height: 1.4; resize: vertical; }
+.import-dialog textarea::placeholder { color: var(--text); opacity: .4; }
+.import-found { max-height: 240px; overflow-y: auto; font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; }
+.import-found p { margin: 10px 0; }
+.import-found .import-skipped { color: #ffb02e; }
+.import-found div { display: flex; flex-direction: column; padding: 8px 0; border-top: 1px solid var(--border); }
+.import-found strong { color: #cdb0ea; font-weight: 600; }

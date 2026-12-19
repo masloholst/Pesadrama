@@ -26,6 +26,7 @@ import { DialogHost } from './DialogHost'
 import { TimeInput } from './TimeInput'
 import { dayKey, dayLabel, periodBounds, type Period } from './period'
 import { PeriodPicker } from './PeriodPicker'
+import type { ImportedDay } from './diaryImport'
 import { TasksDialog } from './TasksDialog'
 import { TagCloud } from './TagCloud'
 import { useSavedScroll, useSavedView } from './viewMemory'
@@ -227,6 +228,23 @@ function App() {
       await recordChange('diary', [day])
     } catch (error) {
       setAppError(error instanceof Error ? error.message : 'Unable to save the diary')
+    }
+  }
+
+  /** Writes the lines of imported days; tasks done on those days stay. */
+  const importDiary = async (days: ImportedDay[]) => {
+    try {
+      await db.transaction('rw', db.diary, async () => {
+        const existing = await db.diary.bulkGet(days.map((day) => day.id))
+        await db.diary.bulkPut(days.map((day, index) => ({ ...existing[index], ...day })))
+      })
+      await recordChange('diary', days.map((day) => day.id))
+      await refresh()
+      setToast(t('importDone', { total: days.length }))
+      return true
+    } catch (error) {
+      setAppError(error instanceof Error ? error.message : 'Unable to save the diary')
+      return false
     }
   }
 
@@ -605,7 +623,7 @@ function App() {
         {screen === 'chat' && renderChat()}
         {screen === 'analytics' && <Analytics messages={messages} measurements={measurements} settings={settings} now={clock} onError={setAppError} />}
         {screen === 'diary' && <DiaryPage openYears={settings.diaryYears ?? []} onOpenYears={(diaryYears) => void saveSettings({ ...settings, diaryYears })} entries={diary} today={today} language={settings.language} onSave={saveDiary} onError={setAppError}
-          tasks={tasks} onTaskSettings={() => setTaskSettings(true)} tags={diaryTags} onAddTag={() => { setTagNameDraft(''); setNewTagDialog(true) }} onTagOptions={(tag) => void handleTagContext(tag)} onDeleteTag={(tag) => void deleteTag(tag)} onReorderTags={reorderTags} />}
+          onImport={importDiary} tasks={tasks} onTaskSettings={() => setTaskSettings(true)} tags={diaryTags} onAddTag={() => { setTagNameDraft(''); setNewTagDialog(true) }} onTagOptions={(tag) => void handleTagContext(tag)} onDeleteTag={(tag) => void deleteTag(tag)} onReorderTags={reorderTags} />}
         {screen === 'settings' && renderSettings()}
         {screen === 'goal' && renderGoalSettings()}
         {screen === 'privacy' && renderPrivacy()}

@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, FileSpreadsheet, Settings, X } from 'lucide-react'
+import { Check, ChevronDown, FileSpreadsheet, FileUp, Settings, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { diaryDays, diaryLines, filledDiary, groupByDate, pastDiaryYears, tagInsertion } from './diary'
+import { LINE_LIMIT, type ImportedDay } from './diaryImport'
+import { DiaryImportDialog } from './DiaryImportDialog'
 import { downloadDiary } from './excelReport'
 import { dayKey, dayLabel, periodBounds, type Period } from './period'
 import { PeriodPicker } from './PeriodPicker'
@@ -11,8 +13,6 @@ import { TagCloud } from './TagCloud'
 import { useSavedView } from './viewMemory'
 import type { DiaryEntry, DiaryYears, DoneTask, Tag } from './types'
 
-const LINE_LIMIT = 1000
-
 interface Props {
   entries: DiaryEntry[]
   today: Date
@@ -20,6 +20,7 @@ interface Props {
   openYears: DiaryYears
   onOpenYears: (years: DiaryYears) => void
   onSave: (day: string, change: { lines?: string[]; tasks?: DoneTask[] }) => Promise<void>
+  onImport: (days: ImportedDay[]) => Promise<boolean>
   tasks: Tag[]
   onTaskSettings: () => void
   onError: (message: string) => void
@@ -30,11 +31,12 @@ interface Props {
   onReorderTags: (ids: string[]) => Promise<void>
 }
 
-export function DiaryPage({ entries, today, language, openYears, onOpenYears, onSave, onError, tasks, onTaskSettings, tags, onAddTag, onTagOptions, onDeleteTag, onReorderTags }: Props) {
+export function DiaryPage({ entries, today, language, openYears, onOpenYears, onSave, onError, onImport, tasks, onTaskSettings, tags, onAddTag, onTagOptions, onDeleteTag, onReorderTags }: Props) {
   const { t } = useTranslation()
   const [period, setPeriod] = useSavedView<Period>('diary-period', { kind: 'week' })
   const [tagsOpen, setTagsOpen] = useSavedView('diary-tags-open', true)
   const [tasksOpen, setTasksOpen] = useSavedView('diary-tasks-open', true)
+  const [importing, setImporting] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
   const days = diaryDays(entries, today, period)
   const bounds = periodBounds(period, today)
@@ -45,6 +47,13 @@ export function DiaryPage({ entries, today, language, openYears, onOpenYears, on
   const byDay = new Map(entries.map((entry) => [entry.id, entry]))
   // The newest day is at the bottom, so the diary opens there.
   useLayoutEffect(() => { scroller.current?.scrollTo(0, scroller.current.scrollHeight) }, [])
+
+  const importDays = async (imported: ImportedDay[]) => {
+    if (!await onImport(imported)) return
+    setImporting(false)
+    setPeriod({ kind: 'custom', from: imported[0].id, to: imported[imported.length - 1].id })
+    scroller.current?.scrollTo(0, 0)
+  }
 
   // Tasks go to the newest shown day, which is today unless other dates are chosen.
   const taskDay = days[days.length - 1]
@@ -77,6 +86,7 @@ export function DiaryPage({ entries, today, language, openYears, onOpenYears, on
     <button className="safety-button primary diary-download" disabled={!downloadable.length}
       onClick={() => { downloadDiary(downloadable, `pesadrama-diary-${dayKey(today)}.xlsx`).catch(() => onError(t('excelFailed'))) }}>
       <FileSpreadsheet aria-hidden="true" />{t(period.kind === 'custom' ? 'downloadDates' : 'downloadAll')}</button>
+    <button className="safety-button diary-import" onClick={() => setImporting(true)}><FileUp aria-hidden="true" />{t('importDiary')}</button>
     {years.length > 0 && <PastYearsSetting years={years} open={openYears} onChange={onOpenYears} />}
     {!days.length && <p className="reports-empty">{t('diaryEmpty')}</p>}
     {days.map((day) => {
@@ -89,6 +99,7 @@ export function DiaryPage({ entries, today, language, openYears, onOpenYears, on
       </DiaryDay>
     })}
   </section></div>
+  {importing && <DiaryImportDialog filled={new Set(entries.filter((entry) => entry.lines.some((line) => line.trim())).map((entry) => entry.id))} today={dayKey(today)} language={language} onImport={importDays} onClose={() => setImporting(false)} />}
   {/* Keeps the cursor in the line while a tag is tapped. */}
   <div className="composer diary-tags" onMouseDown={(event) => event.preventDefault()}>
     <div className="tasks-bar">
