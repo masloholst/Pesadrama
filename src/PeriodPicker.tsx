@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { dayKey, monthDays, periodBounds, type Period } from './period'
+import { dayKey, monthDays, periodBounds, pickDate, type Edge, type MarkedDates, type Period } from './period'
 import { useSavedView } from './viewMemory'
 
-interface Dates { from: string; to: string }
 /** `name` keeps the marked dates of each page apart. */
 interface PickerProps { name: string; period: Period; today: Date; language: string; onChange: (period: Period) => void }
 
@@ -14,23 +13,19 @@ const noon = (day: string) => new Date(`${day}T12:00:00`)
 export function PeriodPicker({ name, period, today, language, onChange }: PickerProps) {
   const { t } = useTranslation()
   /** Dates marked in the open calendars; they apply when the button is pressed. */
-  const [dates, setDates] = useSavedView<Dates | null>(`${name}-dates`, null)
+  const [dates, setDates] = useSavedView<MarkedDates | null>(`${name}-dates`, null)
   const backToWeek = dates !== null || period.kind !== 'week'
   const short = (day: string) => noon(day).toLocaleDateString(language, {
     month: 'short', day: 'numeric', year: noon(day).getFullYear() === today.getFullYear() ? undefined : 'numeric',
   })
   const applied = periodBounds(period, today)
-  const label = dates ? t('showDates') : period.kind === 'custom' ? `${short(applied.from)} – ${short(applied.to)}` : t('chooseDates')
+  const label = dates ? t('showDates') : period.kind === 'custom' ? [...new Set([short(applied.from), short(applied.to)])].join(' – ') : t('chooseDates')
 
   const pressDates = () => {
-    if (dates) onChange({ kind: 'custom', ...dates })
+    if (dates) onChange({ kind: 'custom', from: dates.from, to: dates.to })
     setDates(dates ? null : applied)
   }
-  // Choosing a start after the end (or the other way round) moves both to that day.
-  const pick = (edge: keyof Dates, day: string) => setDates((current) => {
-    const next = { ...(current ?? applied), [edge]: day }
-    return next.from > next.to ? { from: day, to: day } : next
-  })
+  const pick = (edge: Edge, day: string) => setDates((current) => pickDate(current ?? applied, edge, day))
 
   return <div className={`period-picker ${dates ? 'open' : ''}`}>
     <button type="button" className="safety-button" onClick={() => { setDates(null); onChange({ kind: backToWeek ? 'week' : 'month' }) }}>{t(backToWeek ? 'showWeek' : 'showMonth')}</button>
@@ -42,10 +37,17 @@ export function PeriodPicker({ name, period, today, language, onChange }: Picker
 }
 
 function Calendar({ title, selected, dates, today, language, onPick }: {
-  title: string; selected: string; dates: Dates; today: Date; language: string; onPick: (day: string) => void
+  title: string; selected: string; dates: MarkedDates; today: Date; language: string; onPick: (day: string) => void
 }) {
   const { t } = useTranslation()
-  const [month, setMonth] = useState(() => new Date(noon(selected).getFullYear(), noon(selected).getMonth(), 1))
+  const monthOf = (day: string) => new Date(noon(day).getFullYear(), noon(day).getMonth(), 1)
+  const [month, setMonth] = useState(() => monthOf(selected))
+  // A date set from the other calendar brings its month into view.
+  const [shownDate, setShownDate] = useState(selected)
+  if (shownDate !== selected) {
+    setShownDate(selected)
+    setMonth(monthOf(selected))
+  }
   const last = dayKey(today)
   const move = (by: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + by, 1))
   const days = monthDays(month)
