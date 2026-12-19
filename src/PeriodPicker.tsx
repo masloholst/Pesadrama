@@ -2,17 +2,19 @@ import { useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { dayKey, monthDays, periodBounds, type Period } from './period'
+import { useSavedView } from './viewMemory'
 
 interface Dates { from: string; to: string }
-interface PickerProps { period: Period; today: Date; language: string; onChange: (period: Period) => void }
+/** `name` keeps the marked dates of each page apart. */
+interface PickerProps { name: string; period: Period; today: Date; language: string; onChange: (period: Period) => void }
 
 const noon = (day: string) => new Date(`${day}T12:00:00`)
 
 /** The last week is the default; the buttons switch to the last month or to two chosen dates, and back. */
-export function PeriodPicker({ period, today, language, onChange }: PickerProps) {
+export function PeriodPicker({ name, period, today, language, onChange }: PickerProps) {
   const { t } = useTranslation()
   /** Dates marked in the open calendars; they apply when the button is pressed. */
-  const [dates, setDates] = useState<Dates | null>(null)
+  const [dates, setDates] = useSavedView<Dates | null>(`${name}-dates`, null)
   const backToWeek = dates !== null || period.kind !== 'week'
   const short = (day: string) => noon(day).toLocaleDateString(language, {
     month: 'short', day: 'numeric', year: noon(day).getFullYear() === today.getFullYear() ? undefined : 'numeric',

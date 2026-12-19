@@ -27,9 +27,11 @@ import { TimeInput } from './TimeInput'
 import { dayKey, dayLabel, periodBounds, type Period } from './period'
 import { PeriodPicker } from './PeriodPicker'
 import { TagCloud } from './TagCloud'
+import { useSavedScroll, useSavedView } from './viewMemory'
 import './App.css'
 
-type Screen = 'chat' | 'analytics' | 'diary' | 'settings' | 'goal' | 'privacy'
+type MainScreen = 'chat' | 'analytics' | 'diary'
+type Screen = MainScreen | 'settings' | 'goal' | 'privacy'
 
 function downloadFile(name: string, content: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }))
@@ -66,7 +68,10 @@ function App() {
   const { t } = useTranslation()
   const install = useInstall()
   const versionTaps = useRef(0)
-  const [screen, setScreen] = useState<Screen>(() => window.location.hash === '#account' ? 'settings' : 'chat')
+  const [screen, setScreen] = useSavedView<Screen>('screen', 'chat')
+  /** The tab that settings were opened from; closing them returns there. */
+  const [lastTab, setLastTab] = useSavedView<MainScreen>('tab', 'chat')
+  const [loaded, setLoaded] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
   const [measurements, setMeasurements] = useState<Measurement[]>([])
   const [sleep, setSleep] = useState<SleepSession[]>([])
@@ -76,7 +81,7 @@ function App() {
   const [text, setText] = useState('')
   const [goalTargetDraft, setGoalTargetDraft] = useState('')
   const [dailyStepDraft, setDailyStepDraft] = useState(String(DEFAULT_SETTINGS.goal.dailyStepGrams))
-  const [chatPeriod, setChatPeriod] = useState<Period>({ kind: 'week' })
+  const [chatPeriod, setChatPeriod] = useSavedView<Period>('chat-period', { kind: 'week' })
   const [editing, setEditing] = useState<Message | null>(null)
   const [newTagDialog, setNewTagDialog] = useState(false)
   const [tagNameDraft, setTagNameDraft] = useState('')
@@ -108,6 +113,16 @@ function App() {
     }
   }
 
+  const fillGoalDrafts = (value: AppSettings, todayGrams: number | null) => {
+    setGoalTargetDraft(weightInputValue(todayGrams ?? value.goal.endGrams, value.unit))
+    setDailyStepDraft(String(Math.max(1, value.goal.dailyStepGrams ?? 50)))
+  }
+
+  const openTab = (tab: MainScreen) => {
+    setLastTab(tab)
+    setScreen(tab)
+  }
+
   const sync = useSync(syncBackend, refresh)
 
   /** Queue local edits for the cloud; must follow every write to messages, tags or settings. */
@@ -121,14 +136,20 @@ function App() {
     void (async () => {
       await initializeDatabase()
       await refresh()
+      // The app may start on the goal page, whose fields are otherwise filled on opening.
+      const saved = (await db.settings.get('main'))?.value
+      if (saved) fillGoalDrafts(saved, getGoalGrams(new Date(), saved))
     })().catch((error: unknown) => setAppError(error instanceof Error ? error.message : 'Unable to open local journal storage'))
+      .finally(() => setLoaded(true))
   }, [])
 
   useEffect(() => {
     // Not scrollIntoView: it also scrolls the page and can push the header off the screen.
     const list = listRef.current
     list?.scrollTo({ top: list.scrollHeight, behavior: 'smooth' })
-  }, [messages.length, screen])
+  }, [messages.length, screen, loaded])
+
+  useSavedScroll(screen, loaded)
 
   useEffect(() => {
     const textarea = inputRef.current
@@ -139,9 +160,10 @@ function App() {
 
   useEffect(() => {
     const onHashChange = () => { if (window.location.hash === '#account') setScreen('settings') }
+    onHashChange()
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
-  }, [])
+  }, [setScreen])
 
   useEffect(() => {
     document.documentElement.dataset.theme = 'dark'
@@ -418,8 +440,7 @@ function App() {
   }
 
   const openGoalSettings = () => {
-    setGoalTargetDraft(weightInputValue(todayGoalGrams ?? settings.goal.endGrams, settings.unit))
-    setDailyStepDraft(String(Math.max(1, settings.goal.dailyStepGrams ?? 50)))
+    fillGoalDrafts(settings, todayGoalGrams)
     setScreen('goal')
   }
 
@@ -429,10 +450,10 @@ function App() {
 
   const renderHeader = () => (
     <header className="topbar">
-      <button className="brand" onClick={() => setScreen('chat')} aria-label="PesaDrama home"><span>pesa</span><i>drama</i></button>
+      <button className="brand" onClick={() => openTab('chat')} aria-label="PesaDrama home"><span>pesa</span><i>drama</i></button>
       <div className="header-actions">
         {(sync.user || isPreview) && <button className={`preview-toggle ${isPreview ? 'active' : ''}`} aria-pressed={isPreview} aria-label={t('visitorPreview')} title={t('visitorPreview')} onClick={() => void togglePreview()}><Globe aria-hidden="true" /></button>}
-        <button className="icon-button" aria-label={t(screen === 'settings' ? 'closeSettings' : 'settings')} onClick={() => setScreen(screen === 'settings' ? 'chat' : 'settings')}><Settings size={19} /></button>
+        <button className="icon-button" aria-label={t(screen === 'settings' ? 'closeSettings' : 'settings')} onClick={() => setScreen(screen === 'settings' ? lastTab : 'settings')}><Settings size={19} /></button>
       </div>
     </header>
   )
@@ -453,7 +474,7 @@ function App() {
       {!sync.user && <BackupReminder now={clock} onSave={exportJson}
         firstEntryAt={messages.length ? Math.min(...messages.map((item) => item.createdAt || item.timestamp)) : null} />}
       <section ref={listRef} className="message-list" aria-label={t('chat')}>
-        <PeriodPicker period={chatPeriod} today={today} language={settings.language} onChange={setChatPeriod} />
+        <PeriodPicker name="chat" period={chatPeriod} today={today} language={settings.language} onChange={setChatPeriod} />
         {!chatMessages.length && messages.length > 0 && <p className="reports-empty">{t('diaryEmpty')}</p>}
         {chatMessages.map(({ message, day }, index) => {
           return <div key={message.id}>
@@ -500,7 +521,7 @@ function App() {
     const todayDateLabel = todayDate.toLocaleDateString(settings.language, { dateStyle: 'medium' })
     return <section className="page-section settings-page goal-page">
       <div className="page-heading"><div><h1>{t('goal')}</h1></div>
-        <button className="icon-button" aria-label={t('closeGoal')} onClick={() => setScreen('chat')}><X size={19} /></button>
+        <button className="icon-button" aria-label={t('closeGoal')} onClick={() => openTab('chat')}><X size={19} /></button>
       </div>
       <div className="setting-card">
         <label className="setting-row"><span>{t('targetWeightForDate', {
@@ -563,6 +584,8 @@ function App() {
     <main className="app-shell">
       {renderHeader()}
       <div className={`main-content ${screen === 'chat' || screen === 'diary' ? 'chat-content' : ''}`}>
+        {/* Pages wait for the journal, so that they open at the right place. */}
+        {loaded && <>
         {screen === 'chat' && renderChat()}
         {screen === 'analytics' && <Analytics messages={messages} measurements={measurements} settings={settings} now={clock} onError={setAppError} />}
         {screen === 'diary' && <DiaryPage openYears={settings.diaryYears ?? []} onOpenYears={(diaryYears) => void saveSettings({ ...settings, diaryYears })} entries={diary} today={today} language={settings.language} onSave={saveDiary} onError={setAppError}
@@ -570,11 +593,12 @@ function App() {
         {screen === 'settings' && renderSettings()}
         {screen === 'goal' && renderGoalSettings()}
         {screen === 'privacy' && renderPrivacy()}
+        </>}
       </div>
       <nav className="bottom-nav" aria-label={t('navigation')}>
-        <button className={screen === 'chat' ? 'active' : ''} onClick={() => setScreen('chat')}><MessageSquare size={19} />{t('chat')}</button>
-        <button className={screen === 'analytics' ? 'active' : ''} onClick={() => setScreen('analytics')}><LineChart size={19} />{t('analytics')}</button>
-        <button className={screen === 'diary' ? 'active' : ''} onClick={() => setScreen('diary')}><NotebookPen size={19} />{t('diary')}</button>
+        <button className={screen === 'chat' ? 'active' : ''} onClick={() => openTab('chat')}><MessageSquare size={19} />{t('chat')}</button>
+        <button className={screen === 'analytics' ? 'active' : ''} onClick={() => openTab('analytics')}><LineChart size={19} />{t('analytics')}</button>
+        <button className={screen === 'diary' ? 'active' : ''} onClick={() => openTab('diary')}><NotebookPen size={19} />{t('diary')}</button>
       </nav>
       {newTagDialog && <div className="welcome-backdrop"><form className="edit-card tag-dialog" role="dialog" aria-modal="true" aria-labelledby="create-tag-title" onSubmit={(event) => void submitNewTag(event)}>
         <button type="button" className="modal-close" onClick={() => setNewTagDialog(false)} aria-label={t('cancel')}><X size={18} /></button>

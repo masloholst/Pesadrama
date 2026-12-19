@@ -7,6 +7,7 @@ import { dayKey, dayLabel, periodBounds, type Period } from './period'
 import { PeriodPicker } from './PeriodPicker'
 import { PastYears, PastYearsSetting } from './PastYears'
 import { TagCloud } from './TagCloud'
+import { useSavedView } from './viewMemory'
 import type { DiaryEntry, DiaryYears, Tag } from './types'
 
 const LINE_LIMIT = 1000
@@ -28,7 +29,7 @@ interface Props {
 
 export function DiaryPage({ entries, today, language, openYears, onOpenYears, onSave, onError, tags, onAddTag, onTagOptions, onDeleteTag, onReorderTags }: Props) {
   const { t } = useTranslation()
-  const [period, setPeriod] = useState<Period>({ kind: 'week' })
+  const [period, setPeriod] = useSavedView<Period>('diary-period', { kind: 'week' })
   const scroller = useRef<HTMLDivElement>(null)
   const days = diaryDays(entries, today, period)
   const bounds = periodBounds(period, today)
@@ -58,7 +59,7 @@ export function DiaryPage({ entries, today, language, openYears, onOpenYears, on
   }
 
   return <><div ref={scroller} className="diary-scroll"><section className="page-section diary-page" aria-label={t('diary')}>
-    <PeriodPicker period={period} today={today} language={language} onChange={setPeriod} />
+    <PeriodPicker name="diary" period={period} today={today} language={language} onChange={setPeriod} />
     <button className="safety-button primary diary-download" disabled={!downloadable.length}
       onClick={() => { downloadDiary(downloadable, `pesadrama-diary-${dayKey(today)}.xlsx`).catch(() => onError(t('excelFailed'))) }}>
       <FileSpreadsheet aria-hidden="true" />{t(period.kind === 'custom' ? 'downloadDates' : 'downloadAll')}</button>

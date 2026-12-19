@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { CategoryScale, Chart as ChartJS, LinearScale, LineElement, PointElement, Tooltip, type ChartDataset } from 'chart.js'
 import { FileSpreadsheet, LineChart } from 'lucide-react'
 import { Line } from 'react-chartjs-2'
@@ -8,6 +8,7 @@ import { downloadExcel } from './excelReport'
 import { formatWeight, getDayStart } from './logic'
 import { dayKey, periodBounds, type Period } from './period'
 import { PeriodPicker } from './PeriodPicker'
+import { useSavedView } from './viewMemory'
 import type { AppSettings, Measurement, Message } from './types'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip)
@@ -33,9 +34,9 @@ interface Props {
 
 export function Analytics({ messages, measurements, settings, now, onError }: Props) {
   const { t } = useTranslation()
-  const [period, setPeriod] = useState<ReportPeriod>('week')
+  const [period, setPeriod] = useSavedView<ReportPeriod>('chart-period', 'week')
   // The tabs set the period of the chart, the buttons under the title that of the reports.
-  const [reportPeriod, setReportPeriod] = useState<Period>({ kind: 'week' })
+  const [reportPeriod, setReportPeriod] = useSavedView<Period>('reports-period', { kind: 'week' })
   const reports = useMemo(() => buildDailyReports({ messages, measurements, settings, period: 'all', now }), [messages, measurements, settings, now])
   const chartReports = useMemo(() => buildDailyReports({ messages, measurements, settings, period, now }), [messages, measurements, settings, period, now])
   const today = new Date(getDayStart(now, settings.dayStart))
@@ -62,7 +63,7 @@ export function Analytics({ messages, measurements, settings, now, onError }: Pr
       <button key={value} className={period === value ? 'active' : ''} aria-pressed={period === value} onClick={() => setPeriod(value)}>{t(value)}</button>)}</div>
     <WeightChart reports={chartReports} unit={settings.unit} dailyStep={settings.goal.dailyStepGrams ?? 50} dayLabel={dayLabel} />
     <h2 className="reports-title">{t('dailyReports')}</h2>
-    <PeriodPicker period={reportPeriod} today={today} language={settings.language} onChange={setReportPeriod} />
+    <PeriodPicker name="reports" period={reportPeriod} today={today} language={settings.language} onChange={setReportPeriod} />
     {visibleReports.length === 0 && <p className="reports-empty">{t(reports.length ? 'noReportsInPeriod' : 'noReports')}</p>}
     {visibleReports.map((report) => <article className="daily-report" key={report.day}>
       <header><h3>{dayLabel(report.day)}</h3>{report.goal !== null && <span>{t('goal')}: {weight(report.goal)}</span>}</header>
@@ -79,7 +80,7 @@ export function Analytics({ messages, measurements, settings, now, onError }: Pr
 
 function WeightChart({ reports, unit, dailyStep, dayLabel }: { reports: DailyReport[]; unit: AppSettings['unit']; dailyStep: number; dayLabel: (day: number) => string }) {
   const { t } = useTranslation()
-  const [hidden, setHidden] = useState<LineKey[]>([])
+  const [hidden, setHidden] = useSavedView<LineKey[]>('chart-hidden', [])
   const days = reports.filter((report): report is DailyReport & { weight: DayWeight } => report.weight !== null).reverse()
   if (!days.length) return <div className="chart-card"><div className="chart-empty"><LineChart size={28} /><p>{t('emptyWeight')}</p></div></div>
 

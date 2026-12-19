@@ -18,6 +18,7 @@ export async function togglePreview() {
     const { default: Dexie } = await import('dexie')
     await Dexie.delete('pesadrama-preview')
     for (const key of ['pesadrama-last-backup-preview', 'pesadrama-backup-snoozed-preview']) window.localStorage.removeItem(key)
+    for (const key of Object.keys(window.localStorage)) if (/^pesadrama-view-.*-preview$/.test(key)) window.localStorage.removeItem(key)
     window.sessionStorage.setItem(PREVIEW_KEY, '1')
   }
   // The database and the cloud client are chosen at startup.
