@@ -8,6 +8,7 @@ import { db, DEFAULT_SETTINGS, initializeDatabase } from './database'
 import { parseBackup } from './backup'
 import { applyMessage, calculateSummary, createMessage, formatWeight, getDayStart, getGoalGrams, inferEntry, parseWeight } from './logic'
 import { syncBackend } from './sync'
+import { revealAccount } from './sync/accountAccess'
 import { AccountCard } from './sync/AccountCard'
 import { markChanged, rebuildLocalDerived } from './sync/engine'
 import { BackupReminder } from './BackupReminder'
@@ -72,6 +73,7 @@ type StatsView = typeof STATS_PERIODS[number]
 function App() {
   const { t } = useTranslation()
   const install = useInstall()
+  const versionTaps = useRef(0)
   const [screen, setScreen] = useState<Screen>(() => window.location.hash === '#account' ? 'settings' : 'chat')
   const [messages, setMessages] = useState<Message[]>([])
   const [measurements, setMeasurements] = useState<Measurement[]>([])
@@ -383,6 +385,15 @@ function App() {
     if (!window.confirm(t('deleteAccountConfirm'))) return
     await sync.deleteAccount()
     setToast(t('accountDeleted'))
+  }
+
+  const handleVersionTap = () => {
+    versionTaps.current += 1
+    if (versionTaps.current < 5) return
+    versionTaps.current = 0
+    revealAccount()
+    setToast(t('accountRevealed'))
+    window.setTimeout(() => document.querySelector('.account-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
   }
 
   const handleSignOut = async () => {
@@ -723,7 +734,7 @@ function App() {
       </div>
       {install.mode === 'button' && <button className="safety-button install-button" onClick={() => void install.install()}><Smartphone aria-hidden="true" />{t('install')}</button>}
       {install.mode === 'ios' && <div className="setting-card"><h2>{t('install')}</h2><p className="install-hint">{t('installIos')}</p></div>}
-      <div className="setting-card"><button className="text-button" onClick={() => setScreen('privacy')}>{t('privacy')} <ChevronRight size={14} /></button><p className="app-version">PesaDrama · v1.0.0</p></div>
+      <div className="setting-card"><button className="text-button" onClick={() => setScreen('privacy')}>{t('privacy')} <ChevronRight size={14} /></button><p className="app-version" onClick={handleVersionTap}>PesaDrama · v1.0.0</p></div>
     </section>
   )
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Cloud, KeyRound, LogOut, RefreshCw, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { isAccountRevealed } from './accountAccess'
 import { AuthFailure } from './types'
 import type { useSync } from './useSync'
 
@@ -9,18 +10,6 @@ interface Props {
   language: string
   onSignOut: () => Promise<void>
   onDeleteAccount: () => Promise<void>
-}
-
-const REVEAL_KEY = 'pesadrama-account'
-
-/**
- * Cloud sync is private: everyone else uses the app without an account, on one device.
- * Opening the site with #account reveals the sign-in form in that browser. This only
- * hides the form; access is enforced by the server, where registration is closed.
- */
-function isRevealed() {
-  if (window.location.hash === '#account') localStorage.setItem(REVEAL_KEY, '1')
-  return localStorage.getItem(REVEAL_KEY) === '1'
 }
 
 /** Settings card: email sign-in and sync status. */
@@ -33,7 +22,7 @@ export function AccountCard({ sync, language, onSignOut, onDeleteAccount }: Prop
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  if (!sync.enabled || (!sync.user && !isRevealed())) return null
+  if (!sync.enabled || (!sync.user && !isAccountRevealed())) return null
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true)
