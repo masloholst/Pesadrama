@@ -18,6 +18,7 @@ const LINES = [
   { key: 'min', color: '#7fb6ea', dash: [] },
   { key: 'max', color: '#f08fa6', dash: [] },
   { key: 'change', color: '#efbb45', dash: [2, 4] },
+  { key: 'range', color: '#6fcf97', dash: [2, 4] },
 ] as const
 type LineKey = typeof LINES[number]['key']
 
@@ -82,15 +83,16 @@ function WeightChart({ reports, unit, dailyStep, dayLabel }: { reports: DailyRep
     min: days.map((day) => inUnit(day.weight.min)),
     max: days.map((day) => inUnit(day.weight.max)),
     change: days.map((day) => day.weight.change),
+    range: days.map((day) => day.weight.range),
   }
   // Symmetric, so that "0 g" is always in the middle of the right axis.
-  const changeLimit = Math.max(100, Math.ceil(Math.max(...days.map((day) => Math.abs(day.weight.change))) / 100) * 100)
+  const gramsLimit = Math.max(100, Math.ceil(Math.max(...days.map((day) => Math.max(Math.abs(day.weight.change), day.weight.range))) / 100) * 100)
   // The goal must stay visible; hiding its line zooms in on the weights alone.
   const shownGoals = hidden.includes('goal') ? [] : days.map((day) => day.goal)
   const bounds = weightAxis([...days.flatMap((day) => [day.weight.min, day.weight.max]), ...shownGoals].filter((grams) => grams !== null), dailyStep)
   const lines = LINES.filter(({ key }) => values[key].some((value) => value !== null))
   const datasets: ChartDataset<'line', (number | null)[]>[] = lines.map(({ key, color, dash }) => ({
-    label: t(key), data: values[key], yAxisID: key === 'change' ? 'change' : 'y', hidden: hidden.includes(key),
+    label: t(key), data: values[key], yAxisID: key === 'change' || key === 'range' ? 'grams' : 'y', hidden: hidden.includes(key),
     borderColor: color, backgroundColor: color, borderWidth: 2, borderDash: [...dash], tension: 0, spanGaps: true, clip: false,
     pointRadius: days.length > 40 ? 0 : 4, pointHitRadius: 14,
   }))
@@ -106,11 +108,11 @@ function WeightChart({ reports, unit, dailyStep, dayLabel }: { reports: DailyRep
     <div className="chart-canvas" style={{ height: Math.max(290, 50 + bounds.steps * 28) }}><Line data={{ labels: days.map(({ day }) => dayLabel(day)), datasets }} options={{
       responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' },
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ({ dataset, parsed }) =>
-        `${dataset.label}: ${dataset.yAxisID === 'change' ? signedGrams(parsed.y ?? 0) : `${(parsed.y ?? 0).toFixed(2)} ${unit}`}` } } },
+        `${dataset.label}: ${dataset.label === t('range') ? `${parsed.y ?? 0} g` : dataset.yAxisID === 'grams' ? signedGrams(parsed.y ?? 0) : `${(parsed.y ?? 0).toFixed(2)} ${unit}`}` } } },
       scales: {
         x: { offset: true, grid: { display: false }, ticks: { ...axis, maxRotation: 0, autoSkipPadding: 12 } },
         y: { min: inUnit(bounds.min), max: inUnit(bounds.max), grid: { color: 'rgba(125,125,125,.18)' }, ticks: { ...axis, stepSize: inUnit(bounds.step), autoSkip: false, callback: (value) => Number(value).toFixed(2) } },
-        change: { position: 'right', min: -changeLimit, max: changeLimit, grid: { display: false }, ticks: { ...axis, stepSize: changeLimit / 2, callback: (value) => signedGrams(Number(value)) } },
+        grams: { position: 'right', min: -gramsLimit, max: gramsLimit, grid: { display: false }, ticks: { ...axis, stepSize: gramsLimit / 2, callback: (value) => signedGrams(Number(value)) } },
       },
     }} /></div>
   </div>
