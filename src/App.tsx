@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, Copy, Download, Ellipsis, Eye, Globe, LineChart, MessageSquare, Moon, Pencil, Send, Settings2, Settings, Smartphone, Tag as TagIcon, Target, Trash2, TrendingDown, TrendingUp, X } from 'lucide-react'
+import { Activity, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, Copy, Download, Ellipsis, Globe, LineChart, MessageSquare, Moon, Pencil, Send, Settings2, Settings, Smartphone, Tag as TagIcon, Target, Trash2, TrendingDown, TrendingUp, X } from 'lucide-react'
 import { Line } from 'react-chartjs-2'
 import { BarElement, CategoryScale, Chart as ChartJS, Filler, Legend, LinearScale, LineElement, PointElement, Tooltip, type ChartDataset } from 'chart.js'
 import { useTranslation } from 'react-i18next'
@@ -502,7 +502,7 @@ function App() {
     <header className="topbar">
       <button className="brand" onClick={() => setScreen('chat')} aria-label="PesaDrama home"><span>pesa</span><i>drama</i></button>
       <div className="header-actions">
-        {(sync.user || isPreview) && <button className={`preview-toggle ${isPreview ? 'active' : ''}`} aria-pressed={isPreview} aria-label={t('visitorPreview')} title={t('visitorPreview')} onClick={() => void togglePreview()}><Eye aria-hidden="true" /><Globe aria-hidden="true" /></button>}
+        {(sync.user || isPreview) && <button className={`preview-toggle ${isPreview ? 'active' : ''}`} aria-pressed={isPreview} aria-label={t('visitorPreview')} title={t('visitorPreview')} onClick={() => void togglePreview()}><Globe aria-hidden="true" /></button>}
         <button className="icon-button" aria-label={t(screen === 'settings' ? 'closeSettings' : 'settings')} onClick={() => setScreen(screen === 'settings' ? 'chat' : 'settings')}><Settings size={19} /></button>
       </div>
     </header>

@@ -304,7 +304,7 @@
   .account-card .button { min-height: 48px; font-size: 15px; }
   .account-card .privacy-note, .account-notice, .account-error, .account-link { font-size: 14px; }
 }
-.preview-toggle { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; }
+.preview-toggle { width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
 .preview-toggle svg { width: 19px; height: 19px; }
-.preview-toggle.active { border-color: transparent; background: #8f6bb8; color: #fff; }
-@media (max-width: 520px) { .preview-toggle { height: 42px; padding: 0 14px; } .preview-toggle svg { width: 22px; height: 22px; } }
+.preview-toggle.active { background: #8f6bb8; color: #fff; }
+@media (max-width: 520px) { .preview-toggle { width: 44px; height: 44px; color: var(--text); } .preview-toggle svg { width: 25px; height: 25px; } }
