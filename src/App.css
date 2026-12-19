@@ -376,3 +376,11 @@
   .modal-close svg { width: 24px; height: 24px; }
   .toast { width: max-content; max-width: calc(100vw - 28px); bottom: calc(96px + env(safe-area-inset-bottom)); font-size: 17px; }
 }
+
+.confirm-dialog p { margin: 0; font-size: 16px; line-height: 1.5; white-space: pre-line; }
+.confirm-dialog .button.danger, .tag-options .button.danger { border-color: var(--danger); }
+.tag-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+@media (max-width: 520px) {
+  .confirm-dialog p { font-size: 20px; }
+  .confirm-dialog .edit-actions .button, .tag-options .button { flex: 1; min-height: 54px; font-size: 18px; }
+}

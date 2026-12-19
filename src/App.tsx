@@ -21,6 +21,9 @@ import type { AppSettings, EntryKind, GoalDirection, Measurement, Message, Sleep
 import { DataSafety } from './DataSafety'
 import { useInstall } from './install'
 import { isPreview, togglePreview } from './preview'
+import { askConfirm, askTagAction } from './dialogStore'
+import { DialogHost } from './DialogHost'
+import { TimeInput } from './TimeInput'
 import { TagCloud } from './TagCloud'
 import './App.css'
 
@@ -265,7 +268,7 @@ function App() {
   }
 
   const deleteMessage = async (message: Message) => {
-    if (!window.confirm(`${t('delete')}?`)) return
+    if (!await askConfirm(t('deleteEntryConfirm'), t('delete'))) return
     await db.messages.delete(message.id)
     await recordChange('messages', [message.id])
     await rebuildLocalDerived()
@@ -320,19 +323,16 @@ function App() {
   }
 
   const handleTagContext = async (tag: Tag) => {
-    const action = window.prompt(`${tag.name}: type "pin", "edit", or "delete"`)
-    if (action === 'pin') await db.tags.update(tag.id, { pinned: !tag.pinned })
-    if (action === 'edit') {
-      const name = window.prompt('Tag name', tag.name)
-      if (name?.trim()) await db.tags.update(tag.id, { name: name.trim() })
-    }
-    if (action === 'delete' && window.confirm(`${t('delete')} ${tag.name}?`)) await db.tags.delete(tag.id)
-    if (action) await recordChange('tags', [tag.id])
+    const action = await askTagAction(tag)
+    if (!action) return
+    if (action.type === 'delete') return deleteTag(tag)
+    await db.tags.update(tag.id, action.type === 'pin' ? { pinned: !tag.pinned } : { name: action.name })
+    await recordChange('tags', [tag.id])
     await refresh()
   }
 
   const deleteTag = async (tag: Tag) => {
-    if (!window.confirm(`${t('delete')} ${tag.name}?`)) return
+    if (!await askConfirm(t('deleteTagConfirm', { name: tag.name }), t('delete'))) return
     await db.tags.delete(tag.id)
     await recordChange('tags', [tag.id])
     await refresh()
@@ -364,12 +364,12 @@ function App() {
       await refresh()
       setToast(t('backupImported'))
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'Import failed')
+      setAppError(error instanceof Error ? error.message : 'Import failed')
     }
   }
 
   const deleteAllData = async () => {
-    if (!window.confirm(`${t('deleteAll')}? ${t(sync.user ? 'deleteConfirmCloud' : 'deleteConfirm')}`)) return
+    if (!await askConfirm(`${t('deleteAll')}? ${t(sync.user ? 'deleteConfirmCloud' : 'deleteConfirm')}`, t('delete'))) return
     const messageIds = messages.map((item) => item.id)
     const tagIds = tags.map((item) => item.id)
     await db.transaction('rw', db.messages, db.measurements, db.sleepSessions, db.tags, db.settings, async () => {
@@ -383,7 +383,7 @@ function App() {
   }
 
   const handleDeleteAccount = async () => {
-    if (!window.confirm(t('deleteAccountConfirm'))) return
+    if (!await askConfirm(t('deleteAccountConfirm'), t('delete'))) return
     await sync.deleteAccount()
     setToast(t('accountDeleted'))
   }
@@ -400,7 +400,7 @@ function App() {
 
   const handleSignOut = async () => {
     const warning = sync.pendingCount ? `${t('signOutPending', { total: sync.pendingCount })}\n\n` : ''
-    if (!window.confirm(`${warning}${t('signOutConfirm')}`)) return
+    if (!await askConfirm(`${warning}${t('signOutConfirm')}`, t('signOut'))) return
     await sync.signOut()
   }
 
@@ -741,9 +741,10 @@ function App() {
       {editing && <div className="welcome-backdrop"><form className="edit-card" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); const textValue = String(data.get('text') || ''); const dateValue = String(data.get('date') || ''); const timeValue = String(data.get('time') || ''); const detected = inferEntry(textValue, tags); const timestamp = new Date(`${dateValue}T${timeValue}:00`).getTime(); void saveEditedMessage(editing, { ...editing, text: textValue, kind: detected.kind, timestamp: Number.isFinite(timestamp) ? timestamp : editing.timestamp, tagIds: detected.tagIds, updatedAt: timestampNow() }) }}>
         <button type="button" className="modal-close" onClick={() => setEditing(null)} aria-label={t('cancel')}><X size={18} /></button><h2>{t('edit')}</h2>
         <label>{t('text')}<input name="text" defaultValue={editing.text} required /></label>
-        <label>{t('date')}<div className="edit-date-time"><input name="date" type="date" aria-label={t('date')} defaultValue={dateTimeInput(editing.timestamp).slice(0, 10)} required /><input name="time" type="text" inputMode="numeric" aria-label={t('time24')} placeholder="HH:MM" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]" defaultValue={formatTime(editing.timestamp, settings.language)} required /></div></label>
+        <label>{t('date')}<div className="edit-date-time"><input name="date" type="date" aria-label={t('date')} defaultValue={dateTimeInput(editing.timestamp).slice(0, 10)} required /><TimeInput name="time" label={t('time24')} defaultValue={formatTime(editing.timestamp, settings.language)} /></div></label>
         <div className="edit-actions"><button type="button" className="button secondary" onClick={() => setEditing(null)}>{t('cancel')}</button><button className="button primary">{t('save')}</button></div>
       </form></div>}
+      <DialogHost />
       {(toast || appError) && <div className={`toast ${appError ? 'error-toast' : ''}`}>{appError ? <CircleAlert size={16} /> : <Check size={16} />}{appError || toast}<button onClick={() => { setToast(''); setAppError('') }}><X size={13} /></button></div>}
     </main>
   )

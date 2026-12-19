@@ -25,6 +25,7 @@ const resources = {
     messageOptions: 'Message options', previousDay: 'Previous day', nextDay: 'Next day',
     chooseSummaryDate: 'Choose summary date', navigation: 'Main navigation', text: 'Text',
     time24: 'Time (24-hour)',
+    deleteEntryConfirm: 'Delete this entry?', deleteTagConfirm: 'Delete the tag “{{name}}”?', editTag: 'Edit tag', pinTag: 'Pin', unpinTag: 'Unpin',
     deleteConfirm: 'This cannot be undone.', installIos: 'Tap Share, then “Add to Home Screen”. The installed app has its own journal: if you already have entries here, save a backup first and restore it there.',
     noEntries: 'A quiet moment. Add your first note.', emptyWeight: 'No measurements yet — and that’s okay.',
     min: 'MINIMUM', max: 'MAXIMUM', fluctuation: 'Range', sleep: 'Sleep', notes: 'Notes',
