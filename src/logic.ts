@@ -45,6 +45,11 @@ export function getDayStart(timestamp: number, dayStart: string): number {
   return date.getTime()
 }
 
+/** Makes `grams` the target for `day` (YYYY-MM-DD); the daily step is applied from the next day on. */
+export function anchorGoal(goal: AppSettings['goal'], grams: number, day: string): AppSettings['goal'] {
+  return { ...goal, startGrams: grams, endGrams: grams, startDate: grams > 0 ? day : '', enabled: true, visible: true, paused: false }
+}
+
 export function getGoalGrams(date: Date, settings: AppSettings): number | null {
   const goal = settings.goal
   if (!goal.enabled || goal.endGrams <= 0) return null
@@ -60,9 +65,9 @@ export function getGoalGrams(date: Date, settings: AppSettings): number | null {
     if (days < 0) return null
     const dailyStep = Math.max(1, Math.round(goal.dailyStepGrams ?? 50))
     const change = dailyStep * days
-    return goal.direction === 'lose'
-      ? Math.max(goal.endGrams, goal.startGrams - change)
-      : Math.min(goal.endGrams, goal.startGrams + change)
+    // A separate final weight exists only in older goals; otherwise the target keeps moving daily.
+    if (goal.direction === 'lose') return Math.max(goal.endGrams < goal.startGrams ? goal.endGrams : 1, goal.startGrams - change)
+    return goal.endGrams > goal.startGrams ? Math.min(goal.endGrams, goal.startGrams + change) : goal.startGrams + change
   }
   if (!goal.startDate || !goal.endDate) return null
   const start = new Date(`${goal.startDate}T00:00:00`).getTime()

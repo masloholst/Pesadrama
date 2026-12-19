@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import './i18n'
 import { db, DEFAULT_SETTINGS, initializeDatabase } from './database'
 import { parseBackup } from './backup'
-import { applyMessage, calculateSummary, createMessage, formatWeight, getDayStart, getGoalGrams, inferEntry, parseWeight } from './logic'
+import { anchorGoal, applyMessage, calculateSummary, createMessage, formatWeight, getDayStart, getGoalGrams, inferEntry, parseWeight } from './logic'
 import { syncBackend } from './sync'
 import { revealAccount } from './sync/accountAccess'
 import { AccountCard } from './sync/AccountCard'
@@ -109,7 +109,15 @@ function App() {
     setTags(allTags.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER) || b.usageCount - a.usageCount))
     if (savedSettings) {
       // The interface is English only; older journals may still have another language saved.
-      setSettings({ ...savedSettings.value, language: 'en' })
+      const { goal } = savedSettings.value
+      // A target typed in an earlier version waited for the first weigh-in; start it today instead.
+      const needsStart = Boolean(goal.direction) && goal.endGrams > 0 && (goal.startGrams <= 0 || !goal.startDate)
+      const next: AppSettings = { ...savedSettings.value, language: 'en', goal: needsStart ? anchorGoal(goal, goal.endGrams, dateKey(timestampNow())) : goal }
+      if (needsStart) {
+        await db.settings.put({ id: 'main', value: next })
+        if (syncBackend) await markChanged('settings', ['main'])
+      }
+      setSettings(next)
     }
   }
 
@@ -163,6 +171,7 @@ function App() {
     return () => window.clearTimeout(timer)
   }, [toast])
 
+  const todayGoalGrams = getGoalGrams(new Date(clock), settings)
   const summaryReference = selectedDate ? new Date(`${selectedDate}T${settings.dayStart}:00`).getTime() : clock
   const summary = useMemo(() => calculateSummary(messages, measurements, sleep, settings.dayStart, summaryReference), [messages, measurements, sleep, settings.dayStart, summaryReference])
   const periodStats = useMemo(() => statsPeriod === '1' ? null : calculatePeriodStats({
@@ -213,30 +222,18 @@ function App() {
     const kind = chosenKind || detected.kind
     const message = createMessage(content, timestamp, kind, detected.tagIds)
     const result = applyMessage(message, measurements, sleep)
-    let updatedGoalSettings: AppSettings | null = null
-    await db.transaction('rw', db.messages, db.measurements, db.sleepSessions, db.tags, db.settings, async () => {
+    await db.transaction('rw', db.messages, db.measurements, db.sleepSessions, db.tags, async () => {
       await db.messages.add(message)
       await db.measurements.clear()
       if (result.measurements.length) await db.measurements.bulkPut(result.measurements)
       await db.sleepSessions.clear()
       if (result.sleep.length) await db.sleepSessions.bulkPut(result.sleep)
-      if (kind === 'weight' && settings.goal.enabled && settings.goal.endGrams > 0 && settings.goal.startGrams <= 0 && detected.grams) {
-        updatedGoalSettings = {
-          ...settings,
-          goal: { ...settings.goal, startGrams: detected.grams, startDate: dateKey(timestamp) },
-        }
-        await db.settings.put({ id: 'main', value: updatedGoalSettings })
-      }
       for (const tagId of detected.tagIds) {
         const tag = await db.tags.get(tagId)
         if (tag) await db.tags.update(tagId, { usageCount: tag.usageCount + 1 })
       }
     })
     await recordChange('messages', [message.id])
-    if (updatedGoalSettings) {
-      setSettings(updatedGoalSettings)
-      await recordChange('settings', ['main'])
-    }
     if (clearComposer) {
       setText('')
       if (inputRef.current) inputRef.current.style.height = '42px'
@@ -449,41 +446,15 @@ function App() {
     await shareReport(lines)
   }
 
-  const openGoalSettings = async () => {
-    const latestMeasurement = measurements.reduce<Measurement | null>((latest, item) =>
-      !latest || item.timestamp > latest.timestamp ? item : latest, null)
-    const startGrams = settings.goal.startGrams || latestMeasurement?.grams || 0
-    const startDate = settings.goal.startDate
-      || (latestMeasurement ? dateKey(latestMeasurement.timestamp) : startGrams ? dateKey(clock) : '')
-    const dailyStepGrams = Math.max(1, settings.goal.dailyStepGrams ?? 50)
-    setGoalTargetDraft(weightInputValue(settings.goal.endGrams, settings.unit))
-    setDailyStepDraft(String(dailyStepGrams))
-    await saveSettings({
-      ...settings,
-      goal: {
-        ...settings.goal,
-        enabled: true,
-        visible: true,
-        paused: false,
-        startGrams,
-        startDate,
-        direction: settings.goal.direction ?? 'lose',
-        dailyStepGrams,
-      },
-    })
+  const openGoalSettings = () => {
+    setGoalTargetDraft(weightInputValue(todayGoalGrams ?? settings.goal.endGrams, settings.unit))
+    setDailyStepDraft(String(Math.max(1, settings.goal.dailyStepGrams ?? 50)))
     setScreen('goal')
   }
 
-  const changeGoalDirection = async (direction: GoalDirection) => {
-    const latestMeasurement = measurements.reduce<Measurement | null>((latest, item) =>
-      !latest || item.timestamp > latest.timestamp ? item : latest, null)
-    const startGrams = latestMeasurement?.grams ?? settings.goal.startGrams
-    const startDate = latestMeasurement ? dateKey(latestMeasurement.timestamp) : settings.goal.startDate || (startGrams ? dateKey(clock) : '')
-    await saveSettings({
-      ...settings,
-      goal: { ...settings.goal, direction, startGrams, startDate, enabled: true, visible: true, paused: false },
-    })
-  }
+  /** Changes to the plan count from today, so today's target never jumps. */
+  const updateGoal = (change: Partial<AppSettings['goal']>, todayGrams = todayGoalGrams ?? settings.goal.endGrams) =>
+    saveSettings({ ...settings, goal: { ...anchorGoal({ ...settings.goal, direction: settings.goal.direction ?? 'lose' }, todayGrams, dateKey(clock)), ...change } })
 
   const weightSeries = useMemo(() => {
     const groups = new Map<string, { values: number[]; timestamp: number }>()
@@ -514,9 +485,9 @@ function App() {
   const renderChat = () => (
     <>
       <section className="hero">
-        <button className="goal-display" onClick={() => void openGoalSettings()} aria-label={t('setGoal')}>
-          <span className="goal-value">{settings.goal.enabled && getGoalGrams(new Date(clock), settings) !== null
-            ? formatWeight(getGoalGrams(new Date(clock), settings)!, settings.unit).replace(',', '.')
+        <button className="goal-display" onClick={openGoalSettings} aria-label={t('setGoal')}>
+          <span className="goal-value">{todayGoalGrams !== null
+            ? formatWeight(todayGoalGrams, settings.unit).replace(',', '.')
             : '00.00'}</span>
           <span className="goal-caption">
             <Pencil className="goal-edit-icon" size={16} aria-hidden="true" />
@@ -698,14 +669,14 @@ function App() {
             const value = event.currentTarget.value
             setGoalTargetDraft(value)
             const endGrams = value ? parseWeight(`${value}${settings.unit}`) : 0
-            if (endGrams !== null) void saveSettings({ ...settings, goal: { ...settings.goal, endGrams } })
+            if (endGrams !== null) void updateGoal({}, endGrams)
           }}
           onBlur={() => {
             if (goalTargetDraft && parseWeight(`${goalTargetDraft}${settings.unit}`) === null) {
               setGoalTargetDraft(weightInputValue(settings.goal.endGrams, settings.unit))
             }
           }} /></label>
-        <label className="setting-row"><span>{t('goalDirection')}</span><select value={settings.goal.direction ?? 'lose'} onChange={(event) => void changeGoalDirection(event.target.value as GoalDirection)}>
+        <label className="setting-row"><span>{t('goalDirection')}</span><select value={settings.goal.direction ?? 'lose'} onChange={(event) => void updateGoal({ direction: event.target.value as GoalDirection })}>
           <option value="lose">{t('loseWeight')}</option><option value="gain">{t('gainWeight')}</option><option value="maintain">{t('maintainWeight')}</option>
         </select></label>
         <label className="setting-row"><span>{t('dailyStep')}</span><div className="goal-step-input">
@@ -714,7 +685,7 @@ function App() {
               const value = Number(event.currentTarget.value)
               setDailyStepDraft(event.currentTarget.value)
               if (Number.isFinite(value) && value >= 1) {
-                void saveSettings({ ...settings, goal: { ...settings.goal, dailyStepGrams: Math.round(value) } })
+                void updateGoal({ dailyStepGrams: Math.round(value) })
               }
             }}
             onBlur={(event) => {
@@ -722,7 +693,7 @@ function App() {
               const dailyStepGrams = Math.max(1, Number.isFinite(value) ? Math.round(value) : 1)
               event.currentTarget.value = String(dailyStepGrams)
               setDailyStepDraft(String(dailyStepGrams))
-              void saveSettings({ ...settings, goal: { ...settings.goal, dailyStepGrams } })
+              if (dailyStepGrams !== settings.goal.dailyStepGrams) void updateGoal({ dailyStepGrams })
             }} />
           <span>g</span>
         </div></label>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculateSummary, getDayStart, getGoalGrams, getSleepAction, inferEntry, parseWeight } from '../src/logic'
+import { anchorGoal, calculateSummary, getDayStart, getGoalGrams, getSleepAction, inferEntry, parseWeight } from '../src/logic'
 import { measurementsFromMessages, parseBackup } from '../src/backup'
 import type { AppSettings, Message, Measurement, SleepSession, Tag } from '../src/types'
 
@@ -72,6 +72,17 @@ describe('daily summary and goal', () => {
       },
     }
     expect(getGoalGrams(new Date(2026, 11, 3), settings)).toBe(expected)
+  })
+
+  it('starts from the weight set today and moves by the step every following day', () => {
+    const base = { enabled: true, visible: true, startDate: '', endDate: '', startGrams: 0, endGrams: 0, paused: false, dailyStepGrams: 50 }
+    const on = (day: number, direction: 'lose' | 'gain' | 'maintain') => getGoalGrams(new Date(2026, 11, day, 9), {
+      language: 'en', theme: 'dark', dayStart: '00:00', unit: 'kg', onboardingComplete: true,
+      goal: anchorGoal({ ...base, direction }, 56750, '2026-12-18'),
+    })
+    expect([18, 19, 20, 28].map((day) => on(day, 'lose'))).toEqual([56750, 56700, 56650, 56250])
+    expect([18, 19].map((day) => on(day, 'gain'))).toEqual([56750, 56800])
+    expect([18, 28].map((day) => on(day, 'maintain'))).toEqual([56750, 56750])
   })
 
   it('clamps a daily target at the goal weight and maintains a fixed target', () => {
