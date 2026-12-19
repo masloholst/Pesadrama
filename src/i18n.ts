@@ -4,7 +4,7 @@ const resources = {
   en: { translation: {
     chat: 'Journal', analytics: 'Analytics', dailyReports: 'Daily reports', range: 'Range',
     noReports: 'Reports appear after your first entry.', noWeight: 'No weight recorded',
-    showMore: 'Show more ({{total}})', showLess: 'Show less', downloadExcel: 'Download Excel', excelFailed: 'Could not create the Excel file.', settings: 'Settings', closeSettings: 'Close settings', closeGoal: 'Close goal settings', 
+    noReportsInPeriod: 'No reports for these days.', excelFailed: 'Could not create the Excel file.', settings: 'Settings', closeSettings: 'Close settings', closeGoal: 'Close goal settings', 
     placeholder: 'Weight, food or sleep', send: 'Send', search: 'Search your journal',
     goalFor: 'Goal for {{date}}', addTag: '+ Tag', createTag: 'Create tag', tagName: 'Tag name',
     goalDirection: 'Direction', loseWeight: 'Lose weight daily', gainWeight: 'Gain weight daily',

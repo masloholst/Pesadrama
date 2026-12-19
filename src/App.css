@@ -344,7 +344,7 @@
 .chart-legend button.muted { opacity: .4; }
 .chart-units { display: flex; justify-content: space-between; padding: 0 12px; color: var(--muted); font-size: 15px; }
 .chart-canvas { position: relative; height: 270px; }
-.reports-title { margin: 30px 0 6px; font-size: 27px; font-weight: 600; letter-spacing: -.4px; }
+.reports-title { margin: 30px 0 14px; font-size: 27px; font-weight: 600; letter-spacing: -.4px; }
 .reports-empty { color: var(--muted); font-size: 18px; }
 .daily-report { padding: 18px 0 20px; border-bottom: 1px solid var(--border); }
 .daily-report:last-child { border-bottom: 0; }
@@ -360,7 +360,6 @@
 
 /* The system arrow sticks to the edge of the field, so it is replaced with our own. */
 .goal-page .setting-row select { appearance: none; padding-right: 56px; background: var(--app-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f5f4f6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 18px center / 24px; }
-.reports-more { margin-top: 18px; }
 .reports-excel { margin-top: 14px; }
 .safety-button.primary { border-color: transparent; background: #8f6bb8; color: #fff; }
 

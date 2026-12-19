@@ -5,12 +5,13 @@ import { Line } from 'react-chartjs-2'
 import { useTranslation } from 'react-i18next'
 import { buildDailyReports, entriesSentence, signedGrams, weightAxis, type DailyReport, type DayWeight, type ReportPeriod } from './dailyReports'
 import { downloadExcel } from './excelReport'
-import { formatWeight } from './logic'
+import { formatWeight, getDayStart } from './logic'
+import { dayKey, periodBounds, type Period } from './period'
+import { PeriodPicker } from './PeriodPicker'
 import type { AppSettings, Measurement, Message } from './types'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip)
 
-const LATEST_REPORTS = 7
 const PERIODS: ReportPeriod[] = ['week', 'month', 'all']
 const LINES = [
   { key: 'weight', color: '#cdb0ea', dash: [] },
@@ -33,11 +34,18 @@ interface Props {
 export function Analytics({ messages, measurements, settings, now, onError }: Props) {
   const { t } = useTranslation()
   const [period, setPeriod] = useState<ReportPeriod>('week')
-  const [showAll, setShowAll] = useState(false)
-  // The period applies to the chart; the reports below are the whole journal.
+  // The tabs set the period of the chart, the buttons under the title that of the reports.
+  const [reportPeriod, setReportPeriod] = useState<Period>({ kind: 'week' })
   const reports = useMemo(() => buildDailyReports({ messages, measurements, settings, period: 'all', now }), [messages, measurements, settings, now])
   const chartReports = useMemo(() => buildDailyReports({ messages, measurements, settings, period, now }), [messages, measurements, settings, period, now])
-  const visibleReports = showAll ? reports : reports.slice(0, LATEST_REPORTS)
+  const today = new Date(getDayStart(now, settings.dayStart))
+  const bounds = periodBounds(reportPeriod, today)
+  const visibleReports = reports.filter(({ day }) => {
+    const key = dayKey(new Date(day))
+    return key >= bounds.from && key <= bounds.to
+  })
+  const custom = reportPeriod.kind === 'custom'
+  const downloadable = custom ? visibleReports : reports
   const thisYear = new Date(now).getFullYear()
   const dayLabel = (day: number) => new Date(day).toLocaleDateString(settings.language, {
     month: 'short', day: 'numeric', year: new Date(day).getFullYear() === thisYear ? undefined : 'numeric',
@@ -46,7 +54,7 @@ export function Analytics({ messages, measurements, settings, now, onError }: Pr
 
   const saveExcel = () => {
     const date = new Date(now).toLocaleDateString('en-CA')
-    downloadExcel(reports, settings.unit, `pesadrama-reports-${date}.xlsx`).catch(() => onError(t('excelFailed')))
+    downloadExcel(downloadable, settings.unit, `pesadrama-reports-${date}.xlsx`).catch(() => onError(t('excelFailed')))
   }
 
   return <section className="page-section analytics-page" aria-label={t('analytics')}>
@@ -54,7 +62,8 @@ export function Analytics({ messages, measurements, settings, now, onError }: Pr
       <button key={value} className={period === value ? 'active' : ''} aria-pressed={period === value} onClick={() => setPeriod(value)}>{t(value)}</button>)}</div>
     <WeightChart reports={chartReports} unit={settings.unit} dailyStep={settings.goal.dailyStepGrams ?? 50} dayLabel={dayLabel} />
     <h2 className="reports-title">{t('dailyReports')}</h2>
-    {reports.length === 0 && <p className="reports-empty">{t('noReports')}</p>}
+    <PeriodPicker period={reportPeriod} today={today} language={settings.language} onChange={setReportPeriod} />
+    {visibleReports.length === 0 && <p className="reports-empty">{t(reports.length ? 'noReportsInPeriod' : 'noReports')}</p>}
     {visibleReports.map((report) => <article className="daily-report" key={report.day}>
       <header><h3>{dayLabel(report.day)}</h3>{report.goal !== null && <span>{t('goal')}: {weight(report.goal)}</span>}</header>
       {report.weight ? <>
@@ -64,9 +73,7 @@ export function Analytics({ messages, measurements, settings, now, onError }: Pr
       </> : <p>{t('noWeight')}</p>}
       {report.entries.length > 0 && <p>{entriesSentence(report.entries)}</p>}
     </article>)}
-    {reports.length > LATEST_REPORTS && <button className="safety-button reports-more" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
-      {showAll ? t('showLess') : t('showMore', { total: reports.length - LATEST_REPORTS })}</button>}
-    {reports.length > 0 && <button className="safety-button primary reports-excel" onClick={saveExcel}><FileSpreadsheet aria-hidden="true" />{t('downloadExcel')}</button>}
+    {downloadable.length > 0 && <button className="safety-button primary reports-excel" onClick={saveExcel}><FileSpreadsheet aria-hidden="true" />{t(custom ? 'downloadDates' : 'downloadAll')}</button>}
   </section>
 }
 
