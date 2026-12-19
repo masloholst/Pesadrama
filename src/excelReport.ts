@@ -9,7 +9,7 @@ export function buildReportSheet(reports: DailyReport[], unit: AppSettings['unit
   const weight = (grams: number | null | undefined) => grams == null ? null
     : { type: Number, value: Math.round((unit === 'kg' ? grams / 1000 : grams / 453.59237) * 100) / 100, format: '0.00' }
   const grams = (value: number | undefined) => value === undefined ? null : { type: Number, value, format: '0' }
-  const header = ['Date', `First weight, ${unit}`, `Last weight, ${unit}`, 'Change, g', `Min, ${unit}`, `Max, ${unit}`, 'Range, g', `Goal, ${unit}`, 'Food, drinks and notes']
+  const header = ['Date', `Previous weight, ${unit}`, `Last weight, ${unit}`, 'Change, g', `Min, ${unit}`, `Max, ${unit}`, 'Range, g', `Goal, ${unit}`, 'Food, drinks and notes']
     .map((title) => text(title, { fontWeight: 'bold' as const, wrap: true }))
   const rows = reports.map(({ day, weight: w, goal, entries }) => {
     const date = new Date(day)

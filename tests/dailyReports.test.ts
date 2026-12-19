@@ -19,8 +19,8 @@ const data = {
 describe('daily reports', () => {
   it('summarises each day, newest first', () => {
     const [today, yesterday, foodOnly, ...rest] = buildDailyReports({ ...data, period: 'week' })
-    expect(today).toMatchObject({ goal: 56750, entries: [], weight: { first: 56300, last: 56300, change: 0, range: 0 } })
-    expect(yesterday).toMatchObject({ goal: 56800, entries: ['Coffee', 'nuggets'], weight: { first: 56950, last: 56900, min: 56650, max: 57450, change: -50, range: 800 } })
+    expect(today).toMatchObject({ goal: 56750, entries: [], weight: { first: 56900, last: 56300, change: -600, range: 0 } })
+    expect(yesterday).toMatchObject({ goal: 56800, entries: ['Coffee', 'nuggets'], weight: { first: 58000, last: 56900, min: 56650, max: 57450, change: -1100, range: 800 } })
     expect(foodOnly).toMatchObject({ day: at(16, 0), weight: null, goal: null, entries: ['Pasta'] })
     expect(rest).toEqual([])
   })
@@ -48,7 +48,7 @@ describe('daily reports', () => {
     const { data: rows } = buildReportSheet(buildDailyReports({ ...data, period: 'all' }), 'kg')
     expect(rows).toHaveLength(5)
     expect(rows[2].map((cell) => cell && (cell.value instanceof Date ? cell.value.toISOString().slice(0, 10) : cell.value)))
-      .toEqual(['2026-12-17', 56.95, 56.9, -50, 56.65, 57.45, 800, 56.8, 'Coffee, nuggets.'])
+      .toEqual(['2026-12-17', 58, 56.9, -1100, 56.65, 57.45, 800, 56.8, 'Coffee, nuggets.'])
   })
 
   it('keeps the goals of past days when the goal changes', () => {

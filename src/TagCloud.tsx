@@ -31,10 +31,10 @@ interface Press {
 
 const HOLD_MS = 280
 const MOVE_TOLERANCE = 8
-const EDGE = 44
+const EDGE = 24
 
 /**
- * Row of quick tags. Tap adds an entry. Hold and drag (or just drag with a mouse)
+ * Rows of quick tags. Tap adds an entry. Hold and drag (or just drag with a mouse)
  * moves a tag, which follows the finger; hold and release opens its options.
  */
 export function TagCloud({ tags, onTap, onOptions, onDelete, onReorder }: Props) {
@@ -62,11 +62,9 @@ export function TagCloud({ tags, onTap, onOptions, onDelete, onReorder }: Props)
     const cloud = cloudRef.current
     if (!current?.active || !cloud) return
     setGhost({ tag: current.tag, left: current.x - current.offsetX, top: current.y - current.offsetY - (current.touch ? 14 : 0) })
-    const centers = current.order.filter((id) => id !== current.tag.id).map((id) => {
-      const bounds = cloud.querySelector(`[data-tag-id="${CSS.escape(id)}"]`)!.getBoundingClientRect()
-      return bounds.left + bounds.width / 2
-    })
-    current.order = moveId(current.order, current.tag.id, insertionIndex(centers, current.x))
+    const boxes = current.order.filter((id) => id !== current.tag.id).map((id) =>
+      cloud.querySelector(`[data-tag-id="${CSS.escape(id)}"]`)!.getBoundingClientRect())
+    current.order = moveId(current.order, current.tag.id, insertionIndex(boxes, current.x, current.y))
     setOrder(current.order)
   }
 
@@ -120,15 +118,15 @@ export function TagCloud({ tags, onTap, onOptions, onDelete, onReorder }: Props)
     }
     const onUp = (up: PointerEvent) => { if (up.pointerId === press.current?.pointerId) finish(false) }
     const onCancel = (cancel: PointerEvent) => { if (cancel.pointerId === press.current?.pointerId) finish(true) }
-    // Scroll the row while the tag is held near its edge.
+    // Scroll the tags while the tag is held near the top or bottom edge.
     const scrollTimer = window.setInterval(() => {
       const current = press.current
       const cloud = cloudRef.current
       if (!current?.active || !current.moved || !cloud) return
       const bounds = cloud.getBoundingClientRect()
-      const step = current.x < bounds.left + EDGE ? -7 : current.x > bounds.right - EDGE ? 7 : 0
+      const step = current.y < bounds.top + EDGE ? -5 : current.y > bounds.bottom - EDGE ? 5 : 0
       if (step) {
-        cloud.scrollLeft += step
+        cloud.scrollTop += step
         updateDrag()
       }
     }, 16)

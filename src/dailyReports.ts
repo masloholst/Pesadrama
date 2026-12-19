@@ -4,6 +4,7 @@ import type { AppSettings, Measurement, Message } from './types'
 export type ReportPeriod = 'week' | 'month' | 'all'
 const PERIOD_DAYS = { week: 7, month: 30 }
 
+/** `first` is the last weight of the previous measured day; min, max and range cover the day itself. */
 export interface DayWeight { first: number; last: number; min: number; max: number; change: number; range: number }
 export interface DailyReport {
   /** Start of the day, in milliseconds. */
@@ -27,26 +28,29 @@ export function buildDailyReports({ messages, measurements, settings, period, no
   const days = new Map<number, { grams: number[]; entries: string[] }>()
   const dayOf = (timestamp: number) => {
     const day = getDayStart(timestamp, settings.dayStart)
-    if (period !== 'all' && day < from.getTime()) return null
     if (!days.has(day)) days.set(day, { grams: [], entries: [] })
     return days.get(day)!
   }
   const byTime = (a: { timestamp: number }, b: { timestamp: number }) => a.timestamp - b.timestamp
-  for (const item of [...measurements].sort(byTime)) dayOf(item.timestamp)?.grams.push(item.grams)
+  for (const item of [...measurements].sort(byTime)) dayOf(item.timestamp).grams.push(item.grams)
   for (const item of [...messages].sort(byTime)) {
-    if (item.kind !== 'weight' && item.kind !== 'sleep') dayOf(item.timestamp)?.entries.push(item.text.trim())
+    if (item.kind !== 'weight' && item.kind !== 'sleep') dayOf(item.timestamp).entries.push(item.text.trim())
   }
-  return [...days.entries()].sort(([a], [b]) => b - a).map(([day, { grams, entries }]) => {
+  let previous: number | null = null
+  const reports = [...days.entries()].sort(([a], [b]) => a - b).map(([day, { grams, entries }]) => {
     const min = Math.min(...grams)
     const max = Math.max(...grams)
     const last = grams[grams.length - 1]
+    const first = previous ?? grams[0]
+    if (grams.length) previous = last
     return {
       day,
-      weight: grams.length ? { first: grams[0], last, min, max, change: last - grams[0], range: max - min } : null,
+      weight: grams.length ? { first, last, min, max, change: last - first, range: max - min } : null,
       goal: getGoalGrams(new Date(day), settings),
       entries,
     }
   })
+  return reports.filter(({ day }) => period === 'all' || day >= from.getTime()).reverse()
 }
 
 /** "Coffee", "Nuggets", "2 cookies" → "Coffee, nuggets, 2 cookies." */

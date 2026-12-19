@@ -1,6 +1,8 @@
-/** Where a dragged item lands among the others, given their horizontal centers in display order. */
-export function insertionIndex(centers: number[], x: number) {
-  return centers.filter((center) => center < x).length
+export interface Box { left: number; top: number; width: number; height: number }
+
+/** Where a dragged item lands among the others, which flow in rows from left to right. */
+export function insertionIndex(boxes: Box[], x: number, y: number) {
+  return boxes.filter(({ left, top, width, height }) => top + height < y || (top <= y && left + width / 2 < x)).length
 }
 
 /** Moves `id` to `index` (counted without the moved item itself). */

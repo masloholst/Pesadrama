@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { CalendarDays, ChevronLeft, FileSpreadsheet } from 'lucide-react'
+import { CalendarDays, FileSpreadsheet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { dayKey, diaryDays, diaryLines, filledDiary, tagInsertion } from './diary'
+import { dayKey, diaryDays, diaryLines, filledDiary, rangeBounds, tagInsertion, type DiaryRange } from './diary'
 import { downloadDiary } from './excelReport'
 import { TagCloud } from './TagCloud'
 import type { DiaryEntry, Tag } from './types'
@@ -21,40 +21,37 @@ interface Props {
   onReorderTags: (ids: string[]) => Promise<void>
 }
 
+/** Opens the calendar from anywhere in the field, not only from its small icon. */
+function openCalendar(event: React.MouseEvent<HTMLInputElement>) {
+  try { event.currentTarget.showPicker() } catch { /* The field still works as usual. */ }
+}
+
 export function DiaryPage({ entries, today, language, onSave, onError, tags, onAddTag, onTagOptions, onDeleteTag, onReorderTags }: Props) {
   const { t } = useTranslation()
-  const [showArchive, setShowArchive] = useState(false)
-  const [showAll, setShowAll] = useState(false)
+  const [range, setRange] = useState<DiaryRange>({ kind: 'week' })
   const scroller = useRef<HTMLDivElement>(null)
-  /** Distance from the bottom to keep when older days appear above. */
-  const fromBottom = useRef(0)
+  const days = diaryDays(entries, today, range)
+  const bounds = rangeBounds(range, today)
   const filled = filledDiary(entries)
-  const { recent, archive } = diaryDays(entries, today)
+  const downloadable = range.kind === 'custom' ? filled.filter((entry) => entry.id >= bounds.from && entry.id <= bounds.to) : filled
   const byDay = new Map(entries.map((entry) => [entry.id, entry]))
   const label = (day: string) => {
     const date = new Date(`${day}T12:00:00`)
     return date.toLocaleDateString(language, { weekday: 'short', month: 'short', day: 'numeric', year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric' })
   }
 
-  // The newest day is at the bottom, so every view opens there.
-  useLayoutEffect(() => {
-    const element = scroller.current
-    if (element) element.scrollTop = element.scrollHeight - fromBottom.current
-    fromBottom.current = 0
-  }, [showAll, showArchive])
+  // The newest day is at the bottom, so the diary opens there.
+  useLayoutEffect(() => { scroller.current?.scrollTo(0, scroller.current.scrollHeight) }, [])
 
-  const toggleArchive = () => {
-    const element = scroller.current
-    if (element) fromBottom.current = element.scrollHeight - element.scrollTop
-    setShowArchive(!showArchive)
-  }
+  const toggleDates = () => setRange(range.kind === 'custom' ? { kind: 'week' } : { kind: 'custom', ...bounds })
+  const setDate = (edge: 'from' | 'to', value: string) => { if (value && range.kind === 'custom') setRange({ ...range, [edge]: value }) }
 
-  /** Into the line being edited, otherwise into the first empty line of today. */
+  /** Into the line being edited, otherwise into the first empty line of the newest shown day. */
   const insertTag = (tag: Tag) => {
     const active = document.activeElement
     const editing = active instanceof HTMLTextAreaElement && scroller.current?.contains(active) ? active : null
-    const todayLines = [...scroller.current?.querySelectorAll<HTMLTextAreaElement>('.diary-day:last-of-type .diary-line') ?? []]
-    const line = editing ?? todayLines.find((item) => !item.value.trim()) ?? todayLines[todayLines.length - 1]
+    const newestLines = [...scroller.current?.querySelectorAll<HTMLTextAreaElement>('.diary-day:last-of-type .diary-line') ?? []]
+    const line = editing ?? newestLines.find((item) => !item.value.trim()) ?? newestLines[newestLines.length - 1]
     if (!line) return
     const start = editing ? line.selectionStart : line.value.length
     const end = editing ? line.selectionEnd : line.value.length
@@ -66,26 +63,20 @@ export function DiaryPage({ entries, today, language, onSave, onError, tags, onA
     if (!editing) line.scrollIntoView({ block: 'nearest' })
   }
 
-  const download = <button className="safety-button primary diary-download" disabled={!filled.length}
-    onClick={() => { downloadDiary(entries, `pesadrama-diary-${dayKey(today)}.xlsx`).catch(() => onError(t('excelFailed'))) }}>
-    <FileSpreadsheet aria-hidden="true" />{t('downloadAll')}</button>
-
-  if (showAll) return <div ref={scroller} className="diary-scroll"><section className="page-section diary-page" aria-label={t('allByDate')}>
-    <button className="diary-link diary-back" onClick={() => setShowAll(false)}><ChevronLeft aria-hidden="true" />{t('backToDiary')}</button>
-    {!filled.length && <p className="reports-empty">{t('diaryEmpty')}</p>}
-    {[...filled].reverse().map((entry) => <article className="diary-entry" key={entry.id}>
-      <h2>{label(entry.id)}</h2>
-      {entry.lines.filter((line) => line.trim()).map((line, index) => <p key={index}>{line}</p>)}
-    </article>)}
-    {download}
-  </section></div>
-
   return <><div ref={scroller} className="diary-scroll"><section className="page-section diary-page" aria-label={t('diary')}>
-    <button className="diary-link" onClick={() => setShowAll(true)}><CalendarDays aria-hidden="true" />{t('viewAllByDate')}</button>
-    {download}
-    {archive.length > 0 && <button className="safety-button diary-more" aria-expanded={showArchive} onClick={toggleArchive}>
-      {showArchive ? t('showLess') : t('showMore', { total: archive.length })}</button>}
-    {[...(showArchive ? archive : []), ...recent].map((day) =>
+    <button className="safety-button" aria-expanded={range.kind === 'custom'} onClick={toggleDates}>
+      <CalendarDays aria-hidden="true" />{t(range.kind === 'custom' ? 'closeDates' : 'chooseDates')}</button>
+    {range.kind === 'custom' && <div className="diary-dates">
+      <label>{t('dateFrom')}<input type="date" onClick={openCalendar} max={dayKey(today)} value={range.from} onChange={(event) => setDate('from', event.target.value)} /></label>
+      <label>{t('dateTo')}<input type="date" onClick={openCalendar} max={dayKey(today)} value={range.to} onChange={(event) => setDate('to', event.target.value)} /></label>
+    </div>}
+    <button className="safety-button primary diary-download" disabled={!downloadable.length}
+      onClick={() => { downloadDiary(downloadable, `pesadrama-diary-${dayKey(today)}.xlsx`).catch(() => onError(t('excelFailed'))) }}>
+      <FileSpreadsheet aria-hidden="true" />{t(range.kind === 'custom' ? 'downloadDates' : 'downloadAll')}</button>
+    {range.kind !== 'custom' && <button className="safety-button diary-month" aria-pressed={range.kind === 'month'} onClick={() => setRange({ kind: range.kind === 'month' ? 'week' : 'month' })}>
+      {t(range.kind === 'month' ? 'showWeek' : 'showMonth')}</button>}
+    {!days.length && <p className="reports-empty">{t('diaryEmpty')}</p>}
+    {days.map((day) =>
       <DiaryDay key={day} title={day === dayKey(today) ? `${t('today')} · ${label(day)}` : label(day)} lines={diaryLines(byDay.get(day))} onSave={(lines) => onSave(day, lines)} />)}
   </section></div>
   {/* Keeps the cursor in the line while a tag is tapped. */}

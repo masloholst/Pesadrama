@@ -15,12 +15,29 @@ export const isEmptyDiary = (lines: string[]) => lines.every((line) => !line.tri
 export const filledDiary = (entries: DiaryEntry[]) =>
   entries.filter((entry) => !isEmptyDiary(entry.lines)).sort((a, b) => b.id.localeCompare(a.id))
 
-/** The last seven days, filled or not, and the older days that have something written; oldest first. */
-export function diaryDays(entries: DiaryEntry[], today: Date) {
-  const recent = Array.from({ length: RECENT_DAYS }, (_, index) =>
-    dayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - RECENT_DAYS + 1 + index)))
-  const archive = filledDiary(entries).map((entry) => entry.id).filter((id) => id < recent[0]).reverse()
-  return { recent, archive }
+export type DiaryRange = { kind: 'week' | 'month' } | { kind: 'custom'; from: string; to: string }
+
+/** Longer periods would be mostly empty lines, so they list only the filled days. */
+const MAX_EMPTY_RANGE = 31
+
+const daysBefore = (date: Date, days: number) => dayKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() - days))
+
+export function rangeBounds(range: DiaryRange, today: Date) {
+  if (range.kind === 'custom') return range.from <= range.to ? { from: range.from, to: range.to } : { from: range.to, to: range.from }
+  return { from: daysBefore(today, range.kind === 'week' ? RECENT_DAYS - 1 : 29), to: dayKey(today) }
+}
+
+/** Days to show, oldest first: the last seven days and short chosen periods in full, otherwise only filled days. */
+export function diaryDays(entries: DiaryEntry[], today: Date, range: DiaryRange) {
+  const { from, to } = rangeBounds(range, today)
+  const days = new Set(filledDiary(entries).map((entry) => entry.id))
+  for (let index = 0; index < RECENT_DAYS; index += 1) days.add(daysBefore(today, index))
+  if (range.kind === 'custom') {
+    const start = new Date(`${from}T12:00:00`)
+    const chosen = Array.from({ length: MAX_EMPTY_RANGE }, (_, index) => daysBefore(start, -index))
+    if (to <= chosen[chosen.length - 1]) chosen.forEach((day) => days.add(day))
+  }
+  return [...days].filter((day) => day >= from && day <= to).sort()
 }
 
 /** The tag with the separators it needs between the text before and after the cursor. */

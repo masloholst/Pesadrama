@@ -1,15 +1,23 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { parseBackup } from '../src/backup'
 import { diaryDays, diaryLines, tagInsertion } from '../src/diary'
 import { buildDiarySheet } from '../src/excelReport'
 
 const entry = (id: string, ...lines: string[]) => ({ id, lines })
 
-it('shows the last seven days and archives older filled days', () => {
+describe('diary period', () => {
   const entries = [entry('2026-12-25', 'x'), entry('2026-12-26', 'recent'), entry('2025-01-05', 'old'), entry('2026-12-01', ' ')]
-  expect(diaryDays(entries, new Date(2027, 0, 1, 23))).toEqual({
-    recent: ['2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01'],
-    archive: ['2025-01-05', '2026-12-25'],
+  const today = new Date(2027, 0, 1, 23)
+  const week = ['2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01']
+
+  it('shows seven full days, or older filled days too', () => {
+    expect(diaryDays(entries, today, { kind: 'week' })).toEqual(week)
+    expect(diaryDays(entries, today, { kind: 'month' })).toEqual(['2026-12-25', ...week])
+  })
+
+  it('shows every day of a short chosen period, in either order, and only filled days of a long one', () => {
+    expect(diaryDays(entries, today, { kind: 'custom', from: '2026-12-02', to: '2026-11-30' })).toEqual(['2026-11-30', '2026-12-01', '2026-12-02'])
+    expect(diaryDays(entries, today, { kind: 'custom', from: '2025-01-01', to: '2026-12-25' })).toEqual(['2025-01-05', '2026-12-25'])
   })
 })
 
