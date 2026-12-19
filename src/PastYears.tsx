@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronDown, History } from 'lucide-react'
+import { ChevronDown, ChevronRight, History } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { isYearOpen } from './diary'
 import type { DiaryEntry, DiaryYears } from './types'
@@ -22,7 +22,7 @@ export function PastYearsSetting({ years, open, onChange }: { years: number[]; o
 }
 
 /** The same date in earlier years: a button, then a list of years that open one by one. */
-export function PastYears({ entries, open }: { entries: DiaryEntry[]; open: DiaryYears }) {
+export function PastYears({ entries, open, onOpenDay }: { entries: DiaryEntry[]; open: DiaryYears; onOpenDay: (day: string) => void }) {
   const { t } = useTranslation()
   const [listOpen, setListOpen] = useState(() => entries.some((entry) => isYearOpen(open, yearOf(entry))))
   const [toggled, setToggled] = useState<number[]>([])
@@ -39,8 +39,9 @@ export function PastYears({ entries, open }: { entries: DiaryEntry[]; open: Diar
         return <div key={year}>
           <button type="button" className="past-year" aria-expanded={shown}
             onClick={() => setToggled(toggled.includes(year) ? toggled.filter((item) => item !== year) : [...toggled, year])}>{year}<ChevronDown aria-hidden="true" /></button>
-          {shown && <div className="past-text">{entry.lines.filter((line) => line.trim()).map((line, index) => <p key={index}>{line}</p>)}
-            {entry.tasks?.map((task) => <p key={task.id}>✓ {task.name}</p>)}</div>}
+          {shown && <button type="button" className="past-text" onClick={() => onOpenDay(entry.id)}>{entry.lines.filter((line) => line.trim()).map((line, index) => <span key={index}>{line}</span>)}
+            {entry.tasks?.map((task) => <span key={task.id}>✓ {task.name}</span>)}
+            <small>{t('openPastDay')}<ChevronRight aria-hidden="true" /></small></button>}
         </div>
       })}
     </div>}

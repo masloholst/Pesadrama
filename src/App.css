@@ -428,8 +428,8 @@
 .past-year { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: #cdb0ea; font: inherit; font-size: 19px; font-weight: 600; cursor: pointer; }
 .past-year svg { width: 22px; height: 22px; }
 .past-year[aria-expanded='true'] svg { transform: rotate(180deg); }
-.past-text { padding-bottom: 12px; }
-.past-text p { margin: 0 0 6px; font-size: 18px; line-height: 1.4; overflow-wrap: anywhere; }
+.past-text { display: block; width: 100%; padding: 0 0 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.past-text span { display: block; margin: 0 0 6px; font-size: 18px; line-height: 1.4; overflow-wrap: anywhere; }
 .past-setting { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 26px; }
 .past-setting p { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 17px; }
 .past-setting button { min-height: 44px; padding: 0 16px; border: 1px solid var(--border); border-radius: 22px; background: none; color: var(--text); font: inherit; font-size: 17px; cursor: pointer; }
@@ -477,3 +477,5 @@ body:has(.period-picker.open) .diary-tags, body:has(.period-picker.open) .compos
 .import-found .import-skipped { color: #ffb02e; }
 .import-found div { display: flex; flex-direction: column; padding: 8px 0; border-top: 1px solid var(--border); }
 .import-found strong { color: #cdb0ea; font-weight: 600; }
+.past-text small { display: flex; align-items: center; gap: 2px; color: #cdb0ea; font-size: 16px; }
+.past-text small svg { width: 18px; height: 18px; }

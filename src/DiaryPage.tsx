@@ -5,13 +5,16 @@ import { diaryDays, diaryLines, filledDiary, groupByDate, pastDiaryYears, tagIns
 import { LINE_LIMIT, type ImportedDay } from './diaryImport'
 import { DiaryImportDialog } from './DiaryImportDialog'
 import { downloadDiary } from './excelReport'
-import { dayKey, dayLabel, periodBounds, type Period } from './period'
+import { dayKey, dayLabel, daysBefore, periodBounds, type Period } from './period'
 import { PeriodPicker } from './PeriodPicker'
 import { PastYears, PastYearsSetting } from './PastYears'
 import { isDue } from './tasks'
 import { TagCloud } from './TagCloud'
 import { useSavedView } from './viewMemory'
 import type { DiaryEntry, DiaryYears, DoneTask, Tag } from './types'
+
+/** Days shown before and after a day opened from past years. */
+const NEIGHBOUR_DAYS = 3
 
 interface Props {
   entries: DiaryEntry[]
@@ -47,6 +50,20 @@ export function DiaryPage({ entries, today, language, openYears, onOpenYears, on
   const byDay = new Map(entries.map((entry) => [entry.id, entry]))
   // The newest day is at the bottom, so the diary opens there.
   useLayoutEffect(() => { scroller.current?.scrollTo(0, scroller.current.scrollHeight) }, [])
+
+  // The chosen day opens with its neighbours and is scrolled to once they are on the page.
+  const dayToShow = useRef<string | null>(null)
+  const openDay = (day: string) => {
+    const date = new Date(`${day}T12:00:00`)
+    const end = daysBefore(date, -NEIGHBOUR_DAYS)
+    const last = dayKey(today)
+    dayToShow.current = day
+    setPeriod({ kind: 'custom', from: daysBefore(date, NEIGHBOUR_DAYS), to: end < last ? end : last })
+  }
+  useLayoutEffect(() => {
+    if (dayToShow.current) scroller.current?.querySelector(`[data-day="${dayToShow.current}"].diary-day`)?.scrollIntoView({ block: 'start' })
+    dayToShow.current = null
+  }, [period])
 
   const importDays = async (imported: ImportedDay[]) => {
     if (!await onImport(imported)) return
@@ -91,11 +108,11 @@ export function DiaryPage({ entries, today, language, openYears, onOpenYears, on
     {!days.length && <p className="reports-empty">{t('diaryEmpty')}</p>}
     {days.map((day) => {
       const past = (sameDate.get(day.slice(5)) ?? []).filter((entry) => entry.id < day)
-      return <DiaryDay key={day} title={day === dayKey(today) ? `${t('today')} · ${dayLabel(day, language, today)}` : dayLabel(day, language, today)}
+      return <DiaryDay key={day} day={day} title={day === dayKey(today) ? `${t('today')} · ${dayLabel(day, language, today)}` : dayLabel(day, language, today)}
         lines={diaryLines(byDay.get(day))} onSave={(lines) => onSave(day, { lines })}
         tasks={doneTasks(day)} onRemoveTask={(id) => void onSave(day, { tasks: doneTasks(day).filter((task) => task.id !== id) })}>
         {/* The key starts the date afresh when the setting changes or more years arrive. */}
-        <PastYears key={`${openYears}-${past.length}`} entries={past} open={openYears} />
+        <PastYears key={`${openYears}-${past.length}`} entries={past} open={openYears} onOpenDay={openDay} />
       </DiaryDay>
     })}
   </section></div>
@@ -121,7 +138,7 @@ export function DiaryPage({ entries, today, language, openYears, onOpenYears, on
 /** Hints in empty lines. */
 const LINE_HINTS = ['hintDid', 'hintHappened', 'hintIdeas', 'hintProblems', 'hintWishes']
 
-function DiaryDay({ title, children, lines, onSave, tasks, onRemoveTask }: { tasks: DoneTask[]; onRemoveTask: (id: string) => void; title: string; children: React.ReactNode; lines: string[]; onSave: (lines: string[]) => Promise<void> }) {
+function DiaryDay({ day, title, children, lines, onSave, tasks, onRemoveTask }: { day: string; tasks: DoneTask[]; onRemoveTask: (id: string) => void; title: string; children: React.ReactNode; lines: string[]; onSave: (lines: string[]) => Promise<void> }) {
   const { t } = useTranslation()
   // While the day is being edited the typed text is shown, so an arriving sync cannot disturb it.
   const [draft, setDraft] = useState<string[] | null>(null)
@@ -142,7 +159,7 @@ function DiaryDay({ title, children, lines, onSave, tasks, onRemoveTask }: { tas
     finish()
   }
 
-  return <article className="diary-day">
+  return <article className="diary-day" data-day={day}>
     <header><h2>{title}</h2>{children}</header>
     <ol ref={container} onBlur={finish}>
       {shown.map((line, index) => <li key={index}>
