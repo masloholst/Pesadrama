@@ -40,9 +40,9 @@ it('separates an inserted tag from the text around it', () => {
 })
 
 it('exports every filled day with one column per line', () => {
-  const { data } = buildDiarySheet([entry('2025-01-05', 'old'), entry('2026-12-01', ' '), entry('2026-12-18', 'a', '', 'c')])
+  const { data } = buildDiarySheet([entry('2025-01-05', 'old'), entry('2026-12-01', ' '), { ...entry('2026-12-18', 'a', '', 'c'), tasks: [{ id: 't', name: 'run' }, { id: 'u', name: 'read' }] }])
   expect(data.slice(1).map((row) => row.map((cell) => cell && (cell.value instanceof Date ? cell.value.toISOString().slice(0, 10) : cell.value))))
-    .toEqual([['2026-12-18', 'a', null, 'c', null, null], ['2025-01-05', 'old', null, null, null, null]])
+    .toEqual([['2026-12-18', 'a', null, 'c', null, null, 'run, read'], ['2025-01-05', 'old', null, null, null, null, null]])
 })
 
 it('finds the same date in past years', () => {

@@ -22,16 +22,32 @@ export function isValidMessage(item: unknown): item is Message {
     Array.isArray(value!.tagIds) && value!.tagIds.every((id) => typeof id === 'string')
 }
 
+function isValidTask(task: Tag['task']) {
+  const schedule = task?.schedule
+  const within = (value: unknown, min: number, max: number) => Number.isInteger(value) && (value as number) >= min && (value as number) <= max
+  if (!schedule || typeof task.since !== 'string') return false
+  switch (schedule.kind) {
+    case 'daily': return true
+    case 'weekly': return within(schedule.weekday, 0, 6)
+    case 'monthly': return within(schedule.day, 1, 31)
+    case 'yearly': return within(schedule.month, 0, 11) && within(schedule.day, 1, 31)
+    case 'once': return /^\d{4}-\d{2}-\d{2}$/.test(schedule.date)
+    default: return false
+  }
+}
+
 export function isValidTag(item: unknown): item is Tag {
   const value = item as Partial<Tag> | null
   return Boolean(value) && typeof value!.id === 'string' && typeof value!.name === 'string' && typeof value!.color === 'string' &&
-    typeof value!.category === 'string' && typeof value!.usageCount === 'number'
+    typeof value!.category === 'string' && typeof value!.usageCount === 'number' &&
+    (value!.category !== 'task' || isValidTask(value!.task))
 }
 
 export function isValidDiaryEntry(item: unknown): item is DiaryEntry {
   const value = item as Partial<DiaryEntry> | null
   return Boolean(value) && typeof value!.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value!.id) &&
-    Array.isArray(value!.lines) && value!.lines.every((line) => typeof line === 'string')
+    Array.isArray(value!.lines) && value!.lines.every((line) => typeof line === 'string') &&
+    (value!.tasks === undefined || (Array.isArray(value!.tasks) && value!.tasks.every((task) => typeof task?.id === 'string' && typeof task.name === 'string')))
 }
 
 export function isValidSleepSession(item: unknown): item is SleepSession {

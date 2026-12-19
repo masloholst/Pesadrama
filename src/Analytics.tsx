@@ -102,7 +102,8 @@ function WeightChart({ reports, unit, dailyStep, dayLabel }: { reports: DailyRep
   const datasets: ChartDataset<'line', (number | null)[]>[] = lines.map(({ key, color, dash }) => ({
     label: t(key), data: values[key], yAxisID: key === 'change' || key === 'range' ? 'grams' : 'y', hidden: hidden.includes(key),
     borderColor: color, backgroundColor: color, borderWidth: 2, borderDash: [...dash], tension: 0, spanGaps: true, clip: false,
-    pointRadius: days.length > 40 ? 0 : 4, pointHitRadius: 14,
+    // Lines only; a single day has no line, so it keeps its point.
+    pointRadius: days.length === 1 ? 4 : 0, pointHoverRadius: 4, pointHitRadius: 14,
   }))
   const axis = { color: '#b5b2b9', font: { size: 14 } }
 
@@ -110,7 +111,7 @@ function WeightChart({ reports, unit, dailyStep, dayLabel }: { reports: DailyRep
     <div className="chart-legend">{lines.map(({ key, color, dash }) =>
       <button key={key} className={hidden.includes(key) ? 'muted' : ''} aria-pressed={!hidden.includes(key)}
         onClick={() => setHidden(hidden.includes(key) ? hidden.filter((item) => item !== key) : [...hidden, key])}>
-        <svg width="30" height="10" aria-hidden="true"><line x1="0" y1="5" x2="30" y2="5" stroke={color} strokeWidth="2" strokeDasharray={dash.join(' ')} /><circle cx="15" cy="5" r="3.5" fill={color} /></svg>{t(key)}
+        <svg width="30" height="10" aria-hidden="true"><line x1="0" y1="5" x2="30" y2="5" stroke={color} strokeWidth="2" strokeDasharray={dash.join(' ')} /></svg>{t(key)}
       </button>)}</div>
     <div className="chart-units" aria-hidden="true"><span>{unit}</span><span>g</span></div>
     <div className="chart-canvas" style={{ height: Math.max(290, 50 + bounds.steps * 28) }}><Line data={{ labels: days.map(({ day }) => dayLabel(day)), datasets }} options={{

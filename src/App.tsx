@@ -14,9 +14,9 @@ import { LAST_BACKUP_KEY } from './backupSchedule'
 import { POLICY_DATE, PRIVACY_POLICY } from './privacyPolicy'
 import type { SyncCollection } from './sync/types'
 import { useSync } from './sync/useSync'
-import type { AppSettings, DiaryEntry, EntryKind, GoalDirection, Measurement, Message, SleepSession, Tag } from './types'
+import type { AppSettings, DiaryEntry, EntryKind, GoalDirection, Measurement, Message, SleepSession, Tag, TaskSchedule } from './types'
 import { Analytics } from './Analytics'
-import { isEmptyDiary } from './diary'
+import { diaryLines, isEmptyDiary } from './diary'
 import { DiaryPage } from './DiaryPage'
 import { DataSafety } from './DataSafety'
 import { useInstall } from './install'
@@ -26,6 +26,7 @@ import { DialogHost } from './DialogHost'
 import { TimeInput } from './TimeInput'
 import { dayKey, dayLabel, periodBounds, type Period } from './period'
 import { PeriodPicker } from './PeriodPicker'
+import { TasksDialog } from './TasksDialog'
 import { TagCloud } from './TagCloud'
 import { useSavedScroll, useSavedView } from './viewMemory'
 import './App.css'
@@ -84,6 +85,7 @@ function App() {
   const [chatPeriod, setChatPeriod] = useSavedView<Period>('chat-period', { kind: 'week' })
   const [editing, setEditing] = useState<Message | null>(null)
   const [newTagDialog, setNewTagDialog] = useState(false)
+  const [taskSettings, setTaskSettings] = useState(false)
   const [tagNameDraft, setTagNameDraft] = useState('')
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const [toast, setToast] = useState('')
@@ -207,14 +209,17 @@ function App() {
     cookies: ['Печенье', 'Galletas', 'Cookies'],
     nuts: ['Орешки', 'Frutos secos', 'Nuts'],
   }
-  const visibleTags = tags
-    .filter((tag) => tag.category !== 'diary' && !legacyDefaults[tag.id]?.includes(tag.name))
-  const journalTags = tags.filter((tag) => tag.category !== 'diary')
+  const journalTags = tags.filter((tag) => tag.category !== 'diary' && tag.category !== 'task')
+  const visibleTags = journalTags
+    .filter((tag) => !legacyDefaults[tag.id]?.includes(tag.name))
   const diaryTags = tags.filter((tag) => tag.category === 'diary')
+  const tasks = tags.filter((tag) => tag.category === 'task' && tag.task)
 
-  const saveDiary = async (day: string, lines: string[]) => {
-    const entry: DiaryEntry = { id: day, lines }
-    const empty = isEmptyDiary(lines)
+  const saveDiary = async (day: string, change: Partial<Omit<DiaryEntry, 'id'>>) => {
+    const current = diary.find((item) => item.id === day)
+    const entry: DiaryEntry = { ...current, id: day, lines: diaryLines(current), ...change }
+    if (!entry.tasks?.length) delete entry.tasks
+    const empty = isEmptyDiary(entry)
     setDiary((current) => [...current.filter((item) => item.id !== day), ...(empty ? [] : [entry])])
     try {
       if (empty) await db.diary.delete(day)
@@ -223,6 +228,17 @@ function App() {
     } catch (error) {
       setAppError(error instanceof Error ? error.message : 'Unable to save the diary')
     }
+  }
+
+  const saveTask = async (task: Tag | null, name: string, schedule: TaskSchedule) => {
+    const unchanged = task?.task && JSON.stringify(task.task.schedule) === JSON.stringify(schedule)
+    const next: Tag = {
+      ...(task ?? { id: crypto.randomUUID(), color: '#FFB02E', category: 'task', sortOrder: Math.max(-1, ...tags.map((tag) => tag.sortOrder ?? -1)) + 1, usageCount: 0 }),
+      name, task: unchanged ? task.task : { schedule, since: dayKey(today) },
+    }
+    await db.tags.put(next)
+    await recordChange('tags', [next.id])
+    await refresh()
   }
 
   const reorderTags = async (ids: string[]) => {
@@ -283,7 +299,7 @@ function App() {
   }
 
   const handleTagClick = async (tag: Tag) => {
-    const kind = tag.category === 'custom' || tag.category === 'diary' ? undefined : tag.category
+    const kind = tag.category === 'custom' || tag.category === 'diary' || tag.category === 'task' ? undefined : tag.category
     await addEntry(tag.name, timestampNow(), kind, false)
   }
 
@@ -363,7 +379,7 @@ function App() {
   }
 
   const deleteTag = async (tag: Tag) => {
-    if (!await askConfirm(t('deleteTagConfirm', { name: tag.name }), t('delete'))) return
+    if (!await askConfirm(t(tag.category === 'task' ? 'deleteTaskConfirm' : 'deleteTagConfirm', { name: tag.name }), t('delete'))) return
     await db.tags.delete(tag.id)
     await recordChange('tags', [tag.id])
     await refresh()
@@ -589,7 +605,7 @@ function App() {
         {screen === 'chat' && renderChat()}
         {screen === 'analytics' && <Analytics messages={messages} measurements={measurements} settings={settings} now={clock} onError={setAppError} />}
         {screen === 'diary' && <DiaryPage openYears={settings.diaryYears ?? []} onOpenYears={(diaryYears) => void saveSettings({ ...settings, diaryYears })} entries={diary} today={today} language={settings.language} onSave={saveDiary} onError={setAppError}
-          tags={diaryTags} onAddTag={() => { setTagNameDraft(''); setNewTagDialog(true) }} onTagOptions={(tag) => void handleTagContext(tag)} onDeleteTag={(tag) => void deleteTag(tag)} onReorderTags={reorderTags} />}
+          tasks={tasks} onTaskSettings={() => setTaskSettings(true)} tags={diaryTags} onAddTag={() => { setTagNameDraft(''); setNewTagDialog(true) }} onTagOptions={(tag) => void handleTagContext(tag)} onDeleteTag={(tag) => void deleteTag(tag)} onReorderTags={reorderTags} />}
         {screen === 'settings' && renderSettings()}
         {screen === 'goal' && renderGoalSettings()}
         {screen === 'privacy' && renderPrivacy()}
@@ -600,6 +616,7 @@ function App() {
         <button className={screen === 'analytics' ? 'active' : ''} onClick={() => openTab('analytics')}><LineChart size={19} />{t('analytics')}</button>
         <button className={screen === 'diary' ? 'active' : ''} onClick={() => openTab('diary')}><NotebookPen size={19} />{t('diary')}</button>
       </nav>
+      {taskSettings && <TasksDialog tasks={tasks} entries={diary} today={dayKey(today)} language={settings.language} onSave={saveTask} onDelete={(task) => void deleteTag(task)} onClose={() => setTaskSettings(false)} />}
       {newTagDialog && <div className="welcome-backdrop"><form className="edit-card tag-dialog" role="dialog" aria-modal="true" aria-labelledby="create-tag-title" onSubmit={(event) => void submitNewTag(event)}>
         <button type="button" className="modal-close" onClick={() => setNewTagDialog(false)} aria-label={t('cancel')}><X size={18} /></button>
         <h2 id="create-tag-title">{t('createTag')}</h2>

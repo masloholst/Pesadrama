@@ -1,14 +1,15 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ChevronDown, FileSpreadsheet } from 'lucide-react'
+import { Check, ChevronDown, FileSpreadsheet, Settings, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { diaryDays, diaryLines, filledDiary, groupByDate, pastDiaryYears, tagInsertion } from './diary'
 import { downloadDiary } from './excelReport'
 import { dayKey, dayLabel, periodBounds, type Period } from './period'
 import { PeriodPicker } from './PeriodPicker'
 import { PastYears, PastYearsSetting } from './PastYears'
+import { isDue } from './tasks'
 import { TagCloud } from './TagCloud'
 import { useSavedView } from './viewMemory'
-import type { DiaryEntry, DiaryYears, Tag } from './types'
+import type { DiaryEntry, DiaryYears, DoneTask, Tag } from './types'
 
 const LINE_LIMIT = 1000
 
@@ -18,7 +19,9 @@ interface Props {
   language: string
   openYears: DiaryYears
   onOpenYears: (years: DiaryYears) => void
-  onSave: (day: string, lines: string[]) => Promise<void>
+  onSave: (day: string, change: { lines?: string[]; tasks?: DoneTask[] }) => Promise<void>
+  tasks: Tag[]
+  onTaskSettings: () => void
   onError: (message: string) => void
   tags: Tag[]
   onAddTag: () => void
@@ -27,10 +30,11 @@ interface Props {
   onReorderTags: (ids: string[]) => Promise<void>
 }
 
-export function DiaryPage({ entries, today, language, openYears, onOpenYears, onSave, onError, tags, onAddTag, onTagOptions, onDeleteTag, onReorderTags }: Props) {
+export function DiaryPage({ entries, today, language, openYears, onOpenYears, onSave, onError, tasks, onTaskSettings, tags, onAddTag, onTagOptions, onDeleteTag, onReorderTags }: Props) {
   const { t } = useTranslation()
   const [period, setPeriod] = useSavedView<Period>('diary-period', { kind: 'week' })
   const [tagsOpen, setTagsOpen] = useSavedView('diary-tags-open', true)
+  const [tasksOpen, setTasksOpen] = useSavedView('diary-tasks-open', true)
   const scroller = useRef<HTMLDivElement>(null)
   const days = diaryDays(entries, today, period)
   const bounds = periodBounds(period, today)
@@ -41,6 +45,15 @@ export function DiaryPage({ entries, today, language, openYears, onOpenYears, on
   const byDay = new Map(entries.map((entry) => [entry.id, entry]))
   // The newest day is at the bottom, so the diary opens there.
   useLayoutEffect(() => { scroller.current?.scrollTo(0, scroller.current.scrollHeight) }, [])
+
+  // Tasks go to the newest shown day, which is today unless other dates are chosen.
+  const taskDay = days[days.length - 1]
+  const dueTasks = taskDay ? tasks.filter((task) => isDue(task, entries, taskDay)) : []
+  const doneTasks = (day: string) => byDay.get(day)?.tasks ?? []
+  const addTask = async ({ id, name }: Tag) => {
+    await onSave(taskDay, { tasks: [...doneTasks(taskDay), { id, name }] })
+    scroller.current?.querySelector('.diary-day:last-of-type .done-tasks')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }
 
   /** Into the line being edited, otherwise into the first empty line of the newest shown day. */
   const insertTag = (tag: Tag) => {
@@ -69,7 +82,8 @@ export function DiaryPage({ entries, today, language, openYears, onOpenYears, on
     {days.map((day) => {
       const past = (sameDate.get(day.slice(5)) ?? []).filter((entry) => entry.id < day)
       return <DiaryDay key={day} title={day === dayKey(today) ? `${t('today')} · ${dayLabel(day, language, today)}` : dayLabel(day, language, today)}
-        lines={diaryLines(byDay.get(day))} onSave={(lines) => onSave(day, lines)}>
+        lines={diaryLines(byDay.get(day))} onSave={(lines) => onSave(day, { lines })}
+        tasks={doneTasks(day)} onRemoveTask={(id) => void onSave(day, { tasks: doneTasks(day).filter((task) => task.id !== id) })}>
         {/* The key starts the date afresh when the setting changes or more years arrive. */}
         <PastYears key={`${openYears}-${past.length}`} entries={past} open={openYears} />
       </DiaryDay>
@@ -77,6 +91,15 @@ export function DiaryPage({ entries, today, language, openYears, onOpenYears, on
   </section></div>
   {/* Keeps the cursor in the line while a tag is tapped. */}
   <div className="composer diary-tags" onMouseDown={(event) => event.preventDefault()}>
+    <div className="tasks-bar">
+      <button type="button" className="tags-toggle tasks-toggle" aria-expanded={tasksOpen} onClick={() => setTasksOpen(!tasksOpen)}>
+        {t('tasks')}{taskDay && taskDay !== dayKey(today) && ` · ${dayLabel(taskDay, language, today)}`}{dueTasks.length > 0 && ` (${dueTasks.length})`}<ChevronDown aria-hidden="true" /></button>
+      <button type="button" className="tasks-settings" aria-label={t('taskSettings')} onClick={onTaskSettings}><Settings aria-hidden="true" /></button>
+    </div>
+    {tasksOpen && <div className="tasks-list">
+      {dueTasks.map((task) => <button type="button" key={task.id} className="task-chip" onClick={() => void addTask(task)}>{task.name}</button>)}
+      {!dueTasks.length && <p className="tasks-empty">{t(tasks.length ? 'noDueTasks' : 'noTasks')}</p>}
+    </div>}
     <button type="button" className="tags-toggle" aria-expanded={tagsOpen} onClick={() => setTagsOpen(!tagsOpen)}>{t('diaryTags')}{tags.length > 0 && ` (${tags.length})`}<ChevronDown aria-hidden="true" /></button>
     {tagsOpen && <TagCloud tags={tags} onTap={insertTag} onOptions={onTagOptions} onDelete={onDeleteTag} onReorder={onReorderTags}>
       <button type="button" className="tag-add" onClick={onAddTag}>{t('addTag')}</button>
@@ -87,7 +110,7 @@ export function DiaryPage({ entries, today, language, openYears, onOpenYears, on
 /** Hints in empty lines. */
 const LINE_HINTS = ['hintDid', 'hintHappened', 'hintIdeas', 'hintProblems', 'hintWishes']
 
-function DiaryDay({ title, children, lines, onSave }: { title: string; children: React.ReactNode; lines: string[]; onSave: (lines: string[]) => Promise<void> }) {
+function DiaryDay({ title, children, lines, onSave, tasks, onRemoveTask }: { tasks: DoneTask[]; onRemoveTask: (id: string) => void; title: string; children: React.ReactNode; lines: string[]; onSave: (lines: string[]) => Promise<void> }) {
   const { t } = useTranslation()
   // While the day is being edited the typed text is shown, so an arriving sync cannot disturb it.
   const [draft, setDraft] = useState<string[] | null>(null)
@@ -127,5 +150,9 @@ function DiaryDay({ title, children, lines, onSave }: { title: string; children:
         </div>
       </li>)}
     </ol>
+    {tasks.length > 0 && <ul className="done-tasks" aria-label={t('doneTasks')}>{tasks.map((task) => <li key={task.id}>
+      <Check aria-hidden="true" /><span>{task.name}</span>
+      <button type="button" aria-label={t('returnTask', { name: task.name })} onClick={() => onRemoveTask(task.id)}><X aria-hidden="true" /></button>
+    </li>)}</ul>}
   </article>
 }

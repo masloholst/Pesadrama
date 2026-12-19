@@ -19,12 +19,22 @@ export interface Measurement {
   timestamp: number
 }
 
+/** Weekdays and months count from 0 (Sunday, January), as in Date. */
+export type TaskSchedule =
+  | { kind: 'daily' }
+  | { kind: 'weekly'; weekday: number }
+  | { kind: 'monthly'; day: number }
+  | { kind: 'yearly'; month: number; day: number }
+  | { kind: 'once'; date: string }
+
 export interface Tag {
   id: string
   name: string
   color: string
-  /** 'diary' tags are shown only in the diary, all others only in the journal. */
-  category: EntryKind | 'custom' | 'diary'
+  /** 'diary' tags and 'task's are shown only in the diary, all others only in the journal. */
+  category: EntryKind | 'custom' | 'diary' | 'task'
+  /** Only for tasks; `since` is the day the schedule was set, so that earlier dates do not count. */
+  task?: { schedule: TaskSchedule; since: string }
   unit?: string
   pinned?: boolean
   sortOrder?: number
@@ -39,10 +49,14 @@ export interface SleepSession {
   endMessageId?: string
 }
 
+export interface DoneTask { id: string; name: string }
+
 export interface DiaryEntry {
   /** The day, YYYY-MM-DD. */
   id: string
   lines: string[]
+  /** Tasks done that day, with the names they had then. */
+  tasks?: DoneTask[]
 }
 
 /** Past years shown under every diary date from the start. */

@@ -26,17 +26,18 @@ export function buildReportSheet(reports: DailyReport[], unit: AppSettings['unit
   }
 }
 
-/** One row per filled day, newest first, with a column for each of the five lines. */
+/** One row per filled day, newest first, with a column for each of the five lines and one for the tasks. */
 export function buildDiarySheet(entries: DiaryEntry[]) {
-  const header = ['Date', ...Array.from({ length: DIARY_LINES }, (_, index) => `Line ${index + 1}`)]
+  const header = ['Date', ...Array.from({ length: DIARY_LINES }, (_, index) => `Line ${index + 1}`), 'Tasks']
     .map((title) => text(title, { fontWeight: 'bold' as const }))
   const rows = filledDiary(entries).map((entry) => [
     { type: Date, value: new Date(`${entry.id}T00:00:00Z`), format: 'yyyy-mm-dd' },
     ...diaryLines(entry).map((line) => line.trim() ? text(line.trim(), { wrap: true }) : null),
+    entry.tasks?.length ? text(entry.tasks.map((task) => task.name).join(', '), { wrap: true }) : null,
   ])
   return {
     data: [header, ...rows],
-    options: { sheet: 'Diary', stickyRowsCount: 1, columns: [12, ...Array(DIARY_LINES).fill(40)].map((width: number) => ({ width })) },
+    options: { sheet: 'Diary', stickyRowsCount: 1, columns: [12, ...Array(DIARY_LINES + 1).fill(40)].map((width: number) => ({ width })) },
   }
 }
 

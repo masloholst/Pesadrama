@@ -441,3 +441,28 @@ body:has(.period-picker.open) .diary-tags, body:has(.period-picker.open) .compos
 .tags-toggle svg { width: 22px; height: 22px; }
 /* The field opens upwards, so the arrow points up while it is closed. */
 .tags-toggle[aria-expanded='false'] svg { transform: rotate(180deg); }
+
+/* Tasks: the field above the tags, done ones under the lines of the day, and their settings */
+.tasks-bar { display: flex; align-items: center; gap: 8px; }
+.tasks-toggle { flex: 1; width: auto; color: #ffb02e; }
+.tasks-settings { display: grid; flex: 0 0 44px; place-items: center; height: 44px; padding: 0; border: 0; background: none; color: #ffb02e; cursor: pointer; }
+.tasks-settings svg { width: 23px; height: 23px; }
+.tasks-list { display: flex; flex-wrap: wrap; gap: 8px; max-height: 150px; padding: 2px 0 8px; overflow-y: auto; }
+.task-chip { min-height: 42px; max-width: 100%; padding: 8px 16px; border: 0; border-radius: 22px; background: #ffb02e; color: #221500; font: inherit; font-size: 18px; font-weight: 600; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.tasks-empty { margin: 4px; color: var(--muted); font-size: 17px; line-height: 1.4; }
+.done-tasks { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.done-tasks li { display: flex; align-items: center; max-width: 100%; padding-left: 13px; border-radius: 22px; background: #ffb02e; color: #221500; font-size: 18px; font-weight: 600; animation: task-in .3s ease-out; }
+.done-tasks span { min-width: 0; padding: 8px 0 8px 7px; overflow-wrap: anywhere; }
+.done-tasks svg { flex: none; width: 19px; height: 19px; }
+.done-tasks button { display: grid; flex: none; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+@keyframes task-in { from { opacity: 0; transform: translateY(60px) scale(.8); } }
+@media (prefers-reduced-motion: reduce) { .done-tasks li { animation: none; } }
+.tasks-dialog { box-sizing: border-box; max-height: calc(100dvh - 40px); overflow-y: auto; }
+.tasks-dialog form > label { margin: 14px 0; }
+.tasks-dialog ul { margin: 0 0 18px; padding: 0; list-style: none; }
+.tasks-dialog li { display: flex; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); }
+.tasks-dialog li div { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; font-size: 17px; overflow-wrap: anywhere; }
+.tasks-dialog li strong { font-size: 19px; font-weight: 600; }
+.tasks-dialog li small { color: #ffb02e; font-size: 16px; }
+.tasks-dialog li button { display: grid; flex: 0 0 44px; place-items: center; height: 44px; padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; }
+.tasks-dialog li svg { width: 21px; height: 21px; }

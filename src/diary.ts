@@ -6,11 +6,11 @@ export const DIARY_LINES = 5
 /** Always five lines, whatever was stored. */
 export const diaryLines = (entry?: DiaryEntry) => Array.from({ length: DIARY_LINES }, (_, index) => entry?.lines[index] ?? '')
 
-export const isEmptyDiary = (lines: string[]) => lines.every((line) => !line.trim())
+export const isEmptyDiary = (entry: DiaryEntry) => entry.lines.every((line) => !line.trim()) && !entry.tasks?.length
 
 /** Every day with something written, newest first. */
 export const filledDiary = (entries: DiaryEntry[]) =>
-  entries.filter((entry) => !isEmptyDiary(entry.lines)).sort((a, b) => b.id.localeCompare(a.id))
+  entries.filter((entry) => !isEmptyDiary(entry)).sort((a, b) => b.id.localeCompare(a.id))
 
 /** Years before the current one that have entries, newest first. */
 export const pastDiaryYears = (entries: DiaryEntry[], today: Date) =>

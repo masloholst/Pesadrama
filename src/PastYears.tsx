@@ -39,7 +39,8 @@ export function PastYears({ entries, open }: { entries: DiaryEntry[]; open: Diar
         return <div key={year}>
           <button type="button" className="past-year" aria-expanded={shown}
             onClick={() => setToggled(toggled.includes(year) ? toggled.filter((item) => item !== year) : [...toggled, year])}>{year}<ChevronDown aria-hidden="true" /></button>
-          {shown && <div className="past-text">{entry.lines.filter((line) => line.trim()).map((line, index) => <p key={index}>{line}</p>)}</div>}
+          {shown && <div className="past-text">{entry.lines.filter((line) => line.trim()).map((line, index) => <p key={index}>{line}</p>)}
+            {entry.tasks?.map((task) => <p key={task.id}>✓ {task.name}</p>)}</div>}
         </div>
       })}
     </div>}

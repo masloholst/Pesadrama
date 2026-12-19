@@ -1,0 +1,101 @@
+import { useState } from 'react'
+import { Pencil, Plus, Trash2, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { isDue, nextOccurrence } from './tasks'
+import { dayLabel } from './period'
+import type { DiaryEntry, Tag, TaskSchedule } from './types'
+
+const KINDS = ['daily', 'weekly', 'monthly', 'yearly', 'once'] as const
+const NAME_LIMIT = 100
+// 2023-01-01 was a Sunday.
+const weekdayName = (weekday: number, language: string) => new Date(2023, 0, 1 + weekday).toLocaleDateString(language, { weekday: 'long' })
+const monthName = (month: number, language: string) => new Date(2023, month, 1).toLocaleDateString(language, { month: 'long' })
+const numbers = (count: number, first = 0) => Array.from({ length: count }, (_, index) => index + first)
+
+interface Props {
+  tasks: Tag[]
+  entries: DiaryEntry[]
+  /** The current day, YYYY-MM-DD. */
+  today: string
+  language: string
+  onSave: (task: Tag | null, name: string, schedule: TaskSchedule) => Promise<void>
+  onDelete: (task: Tag) => void
+  onClose: () => void
+}
+
+export function TasksDialog({ tasks, entries, today, language, onSave, onDelete, onClose }: Props) {
+  const { t } = useTranslation()
+  const [form, setForm] = useState<Tag | 'new' | null>(tasks.length ? null : 'new')
+  const label = (day: string) => dayLabel(day, language, new Date(`${today}T12:00:00`))
+
+  const scheduleText = (schedule: TaskSchedule) => {
+    switch (schedule.kind) {
+      case 'daily': return t('every_daily')
+      case 'weekly': return `${t('every_weekly')} · ${weekdayName(schedule.weekday, language)}`
+      case 'monthly': return `${t('every_monthly')} · ${t('dayNumber', { day: schedule.day })}`
+      case 'yearly': return `${t('every_yearly')} · ${monthName(schedule.month, language)} ${schedule.day}`
+      case 'once': return `${t('every_once')} · ${label(schedule.date)}`
+    }
+  }
+  const status = (tag: Tag) => {
+    if (isDue(tag, entries, today)) return t('taskNow')
+    const next = nextOccurrence(tag.task!.schedule, today)
+    return next ? t('taskNext', { date: label(next) }) : t('taskDone')
+  }
+
+  return <div className="welcome-backdrop"><div className="edit-card tasks-dialog" role="dialog" aria-modal="true" aria-labelledby="tasks-title">
+    <button type="button" className="modal-close" onClick={onClose} aria-label={t('closeTasks')}><X size={18} /></button>
+    <h2 id="tasks-title">{t(form === 'new' ? 'newTask' : form ? 'editTask' : 'tasks')}</h2>
+    {form ? <TaskForm task={form === 'new' ? null : form} today={today} language={language} onCancel={() => tasks.length ? setForm(null) : onClose()}
+      onSave={async (name, schedule) => { await onSave(form === 'new' ? null : form, name, schedule); setForm(null) }} /> : <>
+      {!tasks.length && <p className="tasks-empty">{t('noTasks')}</p>}
+      <ul>{tasks.map((tag) => <li key={tag.id}>
+        <div><strong>{tag.name}</strong><span>{scheduleText(tag.task!.schedule)}</span><small>{status(tag)}</small></div>
+        <button type="button" aria-label={`${t('edit')} ${tag.name}`} onClick={() => setForm(tag)}><Pencil /></button>
+        <button type="button" aria-label={`${t('delete')} ${tag.name}`} onClick={() => onDelete(tag)}><Trash2 /></button>
+      </li>)}</ul>
+      <button type="button" className="safety-button primary" onClick={() => setForm('new')}><Plus aria-hidden="true" />{t('newTask')}</button>
+    </>}
+  </div></div>
+}
+
+function TaskForm({ task, today, language, onSave, onCancel }: {
+  task: Tag | null; today: string; language: string; onSave: (name: string, schedule: TaskSchedule) => Promise<void>; onCancel: () => void
+}) {
+  const { t } = useTranslation()
+  const now = new Date(`${today}T12:00:00`)
+  const schedule = task?.task?.schedule
+  const [name, setName] = useState(task?.name ?? '')
+  const [kind, setKind] = useState<TaskSchedule['kind']>(schedule?.kind ?? 'daily')
+  const [weekday, setWeekday] = useState(schedule?.kind === 'weekly' ? schedule.weekday : now.getDay())
+  const [month, setMonth] = useState(schedule?.kind === 'yearly' ? schedule.month : now.getMonth())
+  const [day, setDay] = useState(schedule?.kind === 'monthly' || schedule?.kind === 'yearly' ? schedule.day : now.getDate())
+  const [date, setDate] = useState(schedule?.kind === 'once' ? schedule.date : today)
+  // A leap year, so that February 29 can be chosen.
+  const dayCount = kind === 'yearly' ? new Date(2024, month + 1, 0).getDate() : 31
+  const chosenDay = Math.min(day, dayCount)
+
+  const chosen = (): TaskSchedule => {
+    switch (kind) {
+      case 'daily': return { kind }
+      case 'weekly': return { kind, weekday }
+      case 'monthly': return { kind, day: chosenDay }
+      case 'yearly': return { kind, month, day: chosenDay }
+      case 'once': return { kind, date }
+    }
+  }
+  const select = (label: string, value: number, options: number[], text: (value: number) => string | number, onChange: (value: number) => void) =>
+    <label>{label}<select value={value} onChange={(event) => onChange(Number(event.target.value))}>{options.map((item) => <option key={item} value={item}>{text(item)}</option>)}</select></label>
+
+  return <form onSubmit={(event) => { event.preventDefault(); if (name.trim()) void onSave(name.trim(), chosen()) }}>
+    <label>{t('taskName')}<input autoFocus={!task} value={name} maxLength={NAME_LIMIT} onChange={(event) => setName(event.target.value)} required /></label>
+    <label>{t('howOften')}<select value={kind} onChange={(event) => setKind(event.target.value as TaskSchedule['kind'])}>
+      {KINDS.map((value) => <option key={value} value={value}>{t(`every_${value}`)}</option>)}</select></label>
+    {kind === 'weekly' && select(t('weekday'), weekday, numbers(7).map((index) => (index + 1) % 7), (value) => weekdayName(value, language), setWeekday)}
+    {kind === 'yearly' && select(t('monthOfYear'), month, numbers(12), (value) => monthName(value, language), setMonth)}
+    {(kind === 'monthly' || kind === 'yearly') && select(t('dayOfMonth'), chosenDay, numbers(dayCount, 1), (value) => value, setDay)}
+    {kind === 'monthly' && chosenDay > 28 && <p className="tasks-empty">{t('shortMonths')}</p>}
+    {kind === 'once' && <label>{t('date')}<input type="date" value={date} onChange={(event) => setDate(event.target.value)} required /></label>}
+    <div className="edit-actions"><button type="button" className="button secondary" onClick={onCancel}>{t('cancel')}</button><button className="button primary" disabled={!name.trim()}>{t('save')}</button></div>
+  </form>
+}
