@@ -307,3 +307,72 @@
 .preview-toggle svg { width: 19px; height: 19px; }
 .preview-toggle.active { background: #8f6bb8; color: #fff; }
 @media (max-width: 520px) { .preview-toggle { width: 44px; height: 44px; color: var(--text); } .preview-toggle svg { width: 25px; height: 25px; } }
+
+/* Large type on phones. Last in the file so that it overrides the compact desktop sizes. */
+@media (max-width: 520px) {
+  .brand { font-size: 22px; }
+  .bottom-nav button { font-size: 16px; }
+  .page-section { width: calc(100% - 28px); }
+  .page-heading h1 { font-size: 38px; }
+  .eyebrow, .section-label { font-size: 15px; letter-spacing: .6px; }
+  .page-heading .button, .settings-actions .button, .edit-actions .button, .backup-reminder .button, .account-card .button { min-height: 50px; padding-inline: 16px; font-size: 17px; }
+  .page-heading .icon-button { width: 48px; height: 48px; color: var(--text); }
+  .page-heading .icon-button svg { width: 28px; height: 28px; }
+  .summary-block h2, .setting-card h2 { font-size: 22px; }
+
+  /* Goal: the label goes above its field, so both can be large. */
+  .goal-page .setting-card { padding: 4px 18px; }
+  .goal-page .setting-row { flex-direction: column; align-items: stretch; gap: 12px; padding: 20px 0; font-size: 21px; line-height: 1.35; }
+  .goal-page .setting-row:first-child { border-top: 0; }
+  .goal-page .setting-row input, .goal-page .setting-row select { width: 100%; max-width: none; height: 62px; padding: 0 16px; border-radius: 14px; font-size: 26px; }
+  .goal-page .setting-row select { font-size: 22px; }
+  .goal-step-input { gap: 14px; font-size: 24px; }
+  .goal-step-input input { flex: 1; min-width: 0; }
+
+  .muted-copy, .clean-list li, .history-row, .chart-empty { font-size: 18px; line-height: 1.45; }
+  .clean-list time, .history-row span { font-size: 17px; }
+  .clean-list .tag-name { font-size: 18px; }
+  .summary-block > p { font-size: 22px; }
+  .summary-block > p.muted-copy { font-size: 18px; }
+  .summary-block small, .range-caption { font-size: 16px; line-height: 1.45; }
+  .period-tabs button { padding: 11px 16px; font-size: 18px; }
+  .stat-grid, .stat-grid.compact { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+  .stat-tile span, .range-card span { font-size: 16px; letter-spacing: 0; }
+  .stat-tile strong { font-size: 26px; }
+  .stat-tile small { font-size: 17px; }
+  .range-card strong { font-size: 32px; }
+  .range-amount { font-size: 24px; }
+  .weight-sequence { flex-wrap: wrap; }
+  .weight-sequence strong { font-size: 40px; }
+  .weight-sequence span, .weight-sequence small { font-size: 20px; }
+  .date-jump, .date-jump input { font-size: 19px; }
+  .date-jump input { width: 168px; }
+  .date-jump .small-icon { width: 46px; height: 46px; }
+  .date-jump svg { width: 24px; height: 24px; }
+  .goal-summary, .goal-summary span { font-size: 18px; }
+  .goal-summary strong { font-size: 24px; }
+  .chart-legend { flex-wrap: wrap; gap: 10px 22px; }
+  .chart-legend button { min-height: 36px; gap: 9px; font-size: 18px; }
+  .chart-legend i { width: 12px; height: 12px; }
+
+  .data-safety h1 { font-size: 29px; }
+  .data-safety h2 { font-size: 26px; }
+  .data-safety > p { font-size: 18px; }
+  .data-safety > small { font-size: 17px; }
+  .safety-list li { min-height: 56px; padding-block: 8px; font-size: 18px; line-height: 1.3; }
+  .safety-list svg { width: 25px; height: 25px; }
+  .safety-button { min-height: 62px; font-size: 21px; }
+  .account-form input { height: 58px; font-size: 19px; }
+  .account-card .privacy-note, .privacy-note, .install-hint, .account-notice, .account-error, .account-link, .backup-reminder p { font-size: 17px; line-height: 1.5; }
+  .text-button { min-height: 44px; font-size: 18px; }
+  .app-version { font-size: 16px; }
+  .privacy-page .setting-card p { font-size: 17px; }
+
+  .edit-card { padding: 26px 20px; }
+  .edit-card h2 { font-size: 26px; }
+  .edit-card label { font-size: 18px; }
+  .edit-card input, .edit-card select { width: 100%; min-width: 0; height: 56px; font-size: 20px; }
+  .modal-close { width: 44px; height: 44px; }
+  .modal-close svg { width: 24px; height: 24px; }
+  .toast { width: max-content; max-width: calc(100vw - 28px); bottom: calc(96px + env(safe-area-inset-bottom)); font-size: 17px; }
+}

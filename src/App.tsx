@@ -25,6 +25,7 @@ import { TagCloud } from './TagCloud'
 import './App.css'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Tooltip, Legend, Filler)
+ChartJS.defaults.font.size = 15
 
 type Screen = 'chat' | 'stats' | 'chart' | 'settings' | 'goal' | 'privacy'
 
