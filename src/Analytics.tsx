@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react'
 import { CategoryScale, Chart as ChartJS, LinearScale, LineElement, PointElement, Tooltip, type ChartDataset } from 'chart.js'
-import { LineChart } from 'lucide-react'
+import { FileSpreadsheet, LineChart } from 'lucide-react'
 import { Line } from 'react-chartjs-2'
 import { useTranslation } from 'react-i18next'
-import { buildDailyReports, entriesSentence, signedGrams, type DailyReport, type DayWeight, type ReportPeriod } from './dailyReports'
+import { buildDailyReports, entriesSentence, signedGrams, weightAxis, type DailyReport, type DayWeight, type ReportPeriod } from './dailyReports'
+import { downloadExcel } from './excelReport'
 import { formatWeight } from './logic'
 import type { AppSettings, Measurement, Message } from './types'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip)
 
+const LATEST_REPORTS = 7
 const PERIODS: ReportPeriod[] = ['week', 'month', 'all']
 const LINES = [
   { key: 'weight', color: '#cdb0ea', dash: [] },
@@ -24,26 +26,35 @@ interface Props {
   measurements: Measurement[]
   settings: AppSettings
   now: number
+  onError: (message: string) => void
 }
 
-export function Analytics({ messages, measurements, settings, now }: Props) {
+export function Analytics({ messages, measurements, settings, now, onError }: Props) {
   const { t } = useTranslation()
   const [period, setPeriod] = useState<ReportPeriod>('week')
-  const reports = useMemo(() => buildDailyReports({ messages, measurements, settings, period, now }), [messages, measurements, settings, period, now])
+  const [showAll, setShowAll] = useState(false)
+  // The period applies to the chart; the reports below are the whole journal.
+  const reports = useMemo(() => buildDailyReports({ messages, measurements, settings, period: 'all', now }), [messages, measurements, settings, now])
+  const chartReports = useMemo(() => buildDailyReports({ messages, measurements, settings, period, now }), [messages, measurements, settings, period, now])
+  const visibleReports = showAll ? reports : reports.slice(0, LATEST_REPORTS)
   const thisYear = new Date(now).getFullYear()
   const dayLabel = (day: number) => new Date(day).toLocaleDateString(settings.language, {
     month: 'short', day: 'numeric', year: new Date(day).getFullYear() === thisYear ? undefined : 'numeric',
   })
   const weight = (grams: number) => `${formatWeight(grams, settings.unit)} ${settings.unit}`
 
-  return <section className="page-section analytics-page">
-    <div className="page-heading"><h1>{t('weightHistory')}</h1></div>
+  const saveExcel = () => {
+    const date = new Date(now).toLocaleDateString('en-CA')
+    downloadExcel(reports, settings.unit, `pesadrama-reports-${date}.xlsx`).catch(() => onError(t('excelFailed')))
+  }
+
+  return <section className="page-section analytics-page" aria-label={t('analytics')}>
     <div className="period-tabs">{PERIODS.map((value) =>
       <button key={value} className={period === value ? 'active' : ''} aria-pressed={period === value} onClick={() => setPeriod(value)}>{t(value)}</button>)}</div>
-    <WeightChart reports={reports} unit={settings.unit} dayLabel={dayLabel} />
+    <WeightChart reports={chartReports} unit={settings.unit} dayLabel={dayLabel} />
     <h2 className="reports-title">{t('dailyReports')}</h2>
     {reports.length === 0 && <p className="reports-empty">{t('noReports')}</p>}
-    {reports.map((report) => <article className="daily-report" key={report.day}>
+    {visibleReports.map((report) => <article className="daily-report" key={report.day}>
       <header><h3>{dayLabel(report.day)}</h3>{report.goal !== null && <span>{t('goal')}: {weight(report.goal)}</span>}</header>
       {report.weight ? <>
         <p className="report-weight">{formatWeight(report.weight.first, settings.unit)} → {formatWeight(report.weight.last, settings.unit)} <small>{settings.unit}</small></p>
@@ -52,6 +63,9 @@ export function Analytics({ messages, measurements, settings, now }: Props) {
       </> : <p>{t('noWeight')}</p>}
       {report.entries.length > 0 && <p>{entriesSentence(report.entries)}</p>}
     </article>)}
+    {reports.length > LATEST_REPORTS && <button className="safety-button reports-more" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+      {showAll ? t('showLess') : t('showMore', { total: reports.length - LATEST_REPORTS })}</button>}
+    {reports.length > 0 && <button className="safety-button primary reports-excel" onClick={saveExcel}><FileSpreadsheet aria-hidden="true" />{t('downloadExcel')}</button>}
   </section>
 }
 
@@ -71,6 +85,7 @@ function WeightChart({ reports, unit, dayLabel }: { reports: DailyReport[]; unit
   }
   // Symmetric, so that "0 g" is always in the middle of the right axis.
   const changeLimit = Math.max(100, Math.ceil(Math.max(...days.map((day) => Math.abs(day.weight.change))) / 100) * 100)
+  const bounds = weightAxis([...values.min, ...values.max] as number[])
   const lines = LINES.filter(({ key }) => values[key].some((value) => value !== null))
   const datasets: ChartDataset<'line', (number | null)[]>[] = lines.map(({ key, color, dash }) => ({
     label: t(key), data: values[key], yAxisID: key === 'change' ? 'change' : 'y', hidden: hidden.includes(key),
@@ -92,7 +107,7 @@ function WeightChart({ reports, unit, dayLabel }: { reports: DailyReport[]; unit
         `${dataset.label}: ${dataset.yAxisID === 'change' ? signedGrams(parsed.y ?? 0) : `${(parsed.y ?? 0).toFixed(2)} ${unit}`}` } } },
       scales: {
         x: { offset: true, grid: { display: false }, ticks: { ...axis, maxRotation: 0, autoSkipPadding: 12 } },
-        y: { grace: '5%', grid: { color: 'rgba(125,125,125,.18)' }, ticks: { ...axis, maxTicksLimit: 6, callback: (value) => Number(value).toFixed(1) } },
+        y: { min: bounds.min, max: bounds.max, grid: { color: 'rgba(125,125,125,.18)' }, ticks: { ...axis, stepSize: bounds.step, callback: (value) => Number(value).toFixed(bounds.step < 0.1 ? 2 : 1) } },
         change: { position: 'right', min: -changeLimit, max: changeLimit, grid: { display: false }, ticks: { ...axis, stepSize: changeLimit / 2, callback: (value) => signedGrams(Number(value)) } },
       },
     }} /></div>

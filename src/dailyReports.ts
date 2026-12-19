@@ -59,5 +59,17 @@ export function entriesSentence(entries: string[]) {
   return text && !/[!?…]$/.test(text) ? `${text}.` : text
 }
 
+/** Round axis limits that fit the entered weights closely, with about four to eight steps. */
+export function weightAxis(values: number[]) {
+  const low = Math.min(...values)
+  const high = Math.max(...values)
+  const step = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10].find((size) => (high - low) / size <= 6) ?? 20
+  const round = (value: number) => Math.round(value * 100) / 100
+  let min = Math.floor(round(low / step)) * step
+  let max = Math.ceil(round(high / step)) * step
+  if (max - min < step * 2) { min -= step; max += step }
+  return { min: round(min), max: round(max), step }
+}
+
 /** "+50 g", "−50 g", "0 g" */
 export const signedGrams = (grams: number) => `${grams > 0 ? '+' : grams < 0 ? '−' : ''}${Math.abs(grams)} g`

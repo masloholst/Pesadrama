@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildDailyReports, entriesSentence, signedGrams } from '../src/dailyReports'
+import { buildDailyReports, entriesSentence, signedGrams, weightAxis } from '../src/dailyReports'
+import { buildReportSheet } from '../src/excelReport'
 import { anchorGoal, getGoalGrams } from '../src/logic'
 import type { AppSettings, EntryKind, Measurement, Message } from '../src/types'
 
@@ -33,6 +34,19 @@ describe('daily reports', () => {
   it('formats text', () => {
     expect(entriesSentence(['coffee', 'Nuggets', 'BBQ', '2 cookies.'])).toBe('Coffee, nuggets, BBQ, 2 cookies.')
     expect([50, -50, 0].map(signedGrams)).toEqual(['+50 g', '−50 g', '0 g'])
+  })
+
+  it('fits the weight axis to the entered weights', () => {
+    expect(weightAxis([56.3, 57.45])).toEqual({ min: 56.2, max: 57.6, step: 0.2 })
+    expect(weightAxis([56.3])).toEqual({ min: 56.25, max: 56.35, step: 0.05 })
+    expect(weightAxis([52, 60])).toEqual({ min: 52, max: 60, step: 2 })
+  })
+
+  it('writes one spreadsheet row per day with real numbers and dates', () => {
+    const { data: rows } = buildReportSheet(buildDailyReports({ ...data, period: 'all' }), 'kg')
+    expect(rows).toHaveLength(5)
+    expect(rows[2].map((cell) => cell && (cell.value instanceof Date ? cell.value.toISOString().slice(0, 10) : cell.value)))
+      .toEqual(['2026-12-17', 56.95, 56.9, -50, 56.65, 57.45, 800, 56.8, 'Coffee, nuggets.'])
   })
 
   it('keeps the goals of past days when the goal changes', () => {

@@ -516,7 +516,7 @@ function App() {
       {renderHeader()}
       <div className={`main-content ${screen === 'chat' ? 'chat-content' : ''}`}>
         {screen === 'chat' && renderChat()}
-        {screen === 'analytics' && <Analytics messages={messages} measurements={measurements} settings={settings} now={clock} />}
+        {screen === 'analytics' && <Analytics messages={messages} measurements={measurements} settings={settings} now={clock} onError={setAppError} />}
         {screen === 'settings' && renderSettings()}
         {screen === 'goal' && renderGoalSettings()}
         {screen === 'privacy' && renderPrivacy()}
