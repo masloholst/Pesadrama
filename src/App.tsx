@@ -24,6 +24,8 @@ import { isPreview, togglePreview } from './preview'
 import { askConfirm, askTagAction } from './dialogStore'
 import { DialogHost } from './DialogHost'
 import { TimeInput } from './TimeInput'
+import { dayKey, dayLabel, periodBounds, type Period } from './period'
+import { PeriodPicker } from './PeriodPicker'
 import { TagCloud } from './TagCloud'
 import './App.css'
 
@@ -74,6 +76,7 @@ function App() {
   const [text, setText] = useState('')
   const [goalTargetDraft, setGoalTargetDraft] = useState('')
   const [dailyStepDraft, setDailyStepDraft] = useState(String(DEFAULT_SETTINGS.goal.dailyStepGrams))
+  const [chatPeriod, setChatPeriod] = useState<Period>({ kind: 'week' })
   const [editing, setEditing] = useState<Message | null>(null)
   const [newTagDialog, setNewTagDialog] = useState(false)
   const [tagNameDraft, setTagNameDraft] = useState('')
@@ -170,7 +173,11 @@ function App() {
   }, [toast])
 
   const todayGoalGrams = getGoalGrams(new Date(clock), settings)
-  const filteredMessages = messages
+  const today = new Date(getDayStart(clock, settings.dayStart))
+  const chatBounds = periodBounds(chatPeriod, today)
+  const messageDay = (message: Message) => dayKey(new Date(getDayStart(message.timestamp, settings.dayStart)))
+  const chatMessages = messages.map((message) => ({ message, day: messageDay(message) }))
+    .filter(({ day }) => day >= chatBounds.from && (chatPeriod.kind !== 'custom' || day <= chatBounds.to))
   const legacyDefaults: Record<string, string[]> = {
     nuggets: ['Наггетсы', 'Nuggets'],
     mate: ['Мате', 'Mate'],
@@ -221,6 +228,8 @@ function App() {
     if (!content) return
     const timestamp = eventTime ?? clock
     const detected = inferEntry(content, journalTags)
+    // A new entry must be visible even while older dates are open.
+    if (chatBounds.to < dayKey(today)) setChatPeriod({ kind: 'week' })
     const kind = chosenKind || detected.kind
     const message = createMessage(content, timestamp, kind, detected.tagIds)
     const result = applyMessage(message, measurements, sleep)
@@ -444,8 +453,11 @@ function App() {
       {!sync.user && <BackupReminder now={clock} onSave={exportJson}
         firstEntryAt={messages.length ? Math.min(...messages.map((item) => item.createdAt || item.timestamp)) : null} />}
       <section ref={listRef} className="message-list" aria-label={t('chat')}>
-        {filteredMessages.map((message) => {
+        <PeriodPicker period={chatPeriod} today={today} onChange={setChatPeriod} />
+        {!chatMessages.length && messages.length > 0 && <p className="reports-empty">{t('diaryEmpty')}</p>}
+        {chatMessages.map(({ message, day }, index) => {
           return <div key={message.id}>
+            {day !== chatMessages[index - 1]?.day && <h2 className="day-divider">{day === dayKey(today) ? `${t('today')} · ` : ''}{dayLabel(day, settings.language, today)}</h2>}
             <article className="message-card" onContextMenu={(event) => {
               event.preventDefault()
               setMenuFor(message.id)
@@ -553,7 +565,7 @@ function App() {
       <div className={`main-content ${screen === 'chat' || screen === 'diary' ? 'chat-content' : ''}`}>
         {screen === 'chat' && renderChat()}
         {screen === 'analytics' && <Analytics messages={messages} measurements={measurements} settings={settings} now={clock} onError={setAppError} />}
-        {screen === 'diary' && <DiaryPage entries={diary} today={new Date(getDayStart(clock, settings.dayStart))} language={settings.language} onSave={saveDiary} onError={setAppError}
+        {screen === 'diary' && <DiaryPage entries={diary} today={today} language={settings.language} onSave={saveDiary} onError={setAppError}
           tags={diaryTags} onAddTag={() => { setTagNameDraft(''); setNewTagDialog(true) }} onTagOptions={(tag) => void handleTagContext(tag)} onDeleteTag={(tag) => void deleteTag(tag)} onReorderTags={reorderTags} />}
         {screen === 'settings' && renderSettings()}
         {screen === 'goal' && renderGoalSettings()}

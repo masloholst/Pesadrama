@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseBackup } from '../src/backup'
 import { diaryDays, diaryLines, tagInsertion } from '../src/diary'
+import { periodBounds } from '../src/period'
 import { buildDiarySheet } from '../src/excelReport'
 
 const entry = (id: string, ...lines: string[]) => ({ id, lines })
@@ -13,6 +14,11 @@ describe('diary period', () => {
   it('shows seven full days, or older filled days too', () => {
     expect(diaryDays(entries, today, { kind: 'week' })).toEqual(week)
     expect(diaryDays(entries, today, { kind: 'month' })).toEqual(['2026-12-25', ...week])
+  })
+
+  it('covers whole days and includes both ends', () => {
+    expect(periodBounds({ kind: 'week' }, today)).toEqual({ from: '2026-12-26', to: '2027-01-01' })
+    expect(periodBounds({ kind: 'month' }, today)).toEqual({ from: '2026-12-03', to: '2027-01-01' })
   })
 
   it('shows every day of a short chosen period, in either order, and only filled days of a long one', () => {

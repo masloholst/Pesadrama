@@ -103,7 +103,7 @@
 .empty-mark { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 16px; background: #e9e3eb; color: #806f83; font-size: 23px; font-weight: 700; margin-bottom: 14px; }
 .empty-chat p { font-size: 14px; margin: 0 0 6px; }
 .empty-chat span { font-size: 11px; }
-.day-divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 10px; text-transform: capitalize; margin: 18px 0 12px; }
+.day-divider { display: flex; align-items: center; gap: 12px; margin: 22px 0 12px; color: #cdb0ea; font-size: 18px; font-weight: 500; }
 .day-divider::before, .day-divider::after { content: ''; height: 1px; background: var(--border); flex: 1; }
 .message-card { position: relative; display: flex; align-items: center; gap: 12px; padding: 8px 0; margin: 0 0 4px; border: 0; background: transparent; }
 .message-content { display: flex; flex: 1; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 0; text-align: right; }
@@ -378,12 +378,11 @@
 .diary-line { resize: none; overflow: hidden; outline: none; background: transparent; color: var(--text); }
 .safety-button:disabled { opacity: .45; cursor: default; }
 .diary-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-anchor: none; }
-.diary-download { margin: 14px 0; }
-.diary-month { margin-bottom: 26px; }
-.diary-dates + .diary-download { margin-bottom: 26px; }
-.diary-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-.diary-dates label { min-width: 0; color: var(--muted); font-size: 17px; }
-.diary-dates input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 54px; margin-top: 6px; padding: 0 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); color-scheme: dark; font: inherit; font-size: 18px; }
+.diary-download { margin: 14px 0 26px; }
+.period-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.period-picker .safety-button { min-height: 54px; padding: 0 8px; gap: 8px; font-size: 17px; }
+.period-picker label { min-width: 0; color: var(--muted); font-size: 17px; }
+.period-picker input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 54px; margin-top: 6px; padding: 0 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); color-scheme: dark; font: inherit; font-size: 18px; }
 
 /* Every tag is visible: the row wraps, and scrolls only when it would fill the screen. */
 .tag-cloud { flex-wrap: wrap; max-height: 38dvh; overflow: hidden auto; }

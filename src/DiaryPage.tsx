@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { CalendarDays, FileSpreadsheet } from 'lucide-react'
+import { FileSpreadsheet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { dayKey, diaryDays, diaryLines, filledDiary, rangeBounds, tagInsertion, type DiaryRange } from './diary'
+import { diaryDays, diaryLines, filledDiary, tagInsertion } from './diary'
 import { downloadDiary } from './excelReport'
+import { dayKey, dayLabel, periodBounds, type Period } from './period'
+import { PeriodPicker } from './PeriodPicker'
 import { TagCloud } from './TagCloud'
 import type { DiaryEntry, Tag } from './types'
 
@@ -21,30 +23,17 @@ interface Props {
   onReorderTags: (ids: string[]) => Promise<void>
 }
 
-/** Opens the calendar from anywhere in the field, not only from its small icon. */
-function openCalendar(event: React.MouseEvent<HTMLInputElement>) {
-  try { event.currentTarget.showPicker() } catch { /* The field still works as usual. */ }
-}
-
 export function DiaryPage({ entries, today, language, onSave, onError, tags, onAddTag, onTagOptions, onDeleteTag, onReorderTags }: Props) {
   const { t } = useTranslation()
-  const [range, setRange] = useState<DiaryRange>({ kind: 'week' })
+  const [period, setPeriod] = useState<Period>({ kind: 'week' })
   const scroller = useRef<HTMLDivElement>(null)
-  const days = diaryDays(entries, today, range)
-  const bounds = rangeBounds(range, today)
+  const days = diaryDays(entries, today, period)
+  const bounds = periodBounds(period, today)
   const filled = filledDiary(entries)
-  const downloadable = range.kind === 'custom' ? filled.filter((entry) => entry.id >= bounds.from && entry.id <= bounds.to) : filled
+  const downloadable = period.kind === 'custom' ? filled.filter((entry) => entry.id >= bounds.from && entry.id <= bounds.to) : filled
   const byDay = new Map(entries.map((entry) => [entry.id, entry]))
-  const label = (day: string) => {
-    const date = new Date(`${day}T12:00:00`)
-    return date.toLocaleDateString(language, { weekday: 'short', month: 'short', day: 'numeric', year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric' })
-  }
-
   // The newest day is at the bottom, so the diary opens there.
   useLayoutEffect(() => { scroller.current?.scrollTo(0, scroller.current.scrollHeight) }, [])
-
-  const toggleDates = () => setRange(range.kind === 'custom' ? { kind: 'week' } : { kind: 'custom', ...bounds })
-  const setDate = (edge: 'from' | 'to', value: string) => { if (value && range.kind === 'custom') setRange({ ...range, [edge]: value }) }
 
   /** Into the line being edited, otherwise into the first empty line of the newest shown day. */
   const insertTag = (tag: Tag) => {
@@ -64,20 +53,13 @@ export function DiaryPage({ entries, today, language, onSave, onError, tags, onA
   }
 
   return <><div ref={scroller} className="diary-scroll"><section className="page-section diary-page" aria-label={t('diary')}>
-    <button className="safety-button" aria-expanded={range.kind === 'custom'} onClick={toggleDates}>
-      <CalendarDays aria-hidden="true" />{t(range.kind === 'custom' ? 'closeDates' : 'chooseDates')}</button>
-    {range.kind === 'custom' && <div className="diary-dates">
-      <label>{t('dateFrom')}<input type="date" onClick={openCalendar} max={dayKey(today)} value={range.from} onChange={(event) => setDate('from', event.target.value)} /></label>
-      <label>{t('dateTo')}<input type="date" onClick={openCalendar} max={dayKey(today)} value={range.to} onChange={(event) => setDate('to', event.target.value)} /></label>
-    </div>}
+    <PeriodPicker period={period} today={today} onChange={setPeriod} />
     <button className="safety-button primary diary-download" disabled={!downloadable.length}
       onClick={() => { downloadDiary(downloadable, `pesadrama-diary-${dayKey(today)}.xlsx`).catch(() => onError(t('excelFailed'))) }}>
-      <FileSpreadsheet aria-hidden="true" />{t(range.kind === 'custom' ? 'downloadDates' : 'downloadAll')}</button>
-    {range.kind !== 'custom' && <button className="safety-button diary-month" aria-pressed={range.kind === 'month'} onClick={() => setRange({ kind: range.kind === 'month' ? 'week' : 'month' })}>
-      {t(range.kind === 'month' ? 'showWeek' : 'showMonth')}</button>}
+      <FileSpreadsheet aria-hidden="true" />{t(period.kind === 'custom' ? 'downloadDates' : 'downloadAll')}</button>
     {!days.length && <p className="reports-empty">{t('diaryEmpty')}</p>}
     {days.map((day) =>
-      <DiaryDay key={day} title={day === dayKey(today) ? `${t('today')} · ${label(day)}` : label(day)} lines={diaryLines(byDay.get(day))} onSave={(lines) => onSave(day, lines)} />)}
+      <DiaryDay key={day} title={day === dayKey(today) ? `${t('today')} · ${dayLabel(day, language, today)}` : dayLabel(day, language, today)} lines={diaryLines(byDay.get(day))} onSave={(lines) => onSave(day, lines)} />)}
   </section></div>
   {/* Keeps the cursor in the line while a tag is tapped. */}
   <div className="composer diary-tags" onMouseDown={(event) => event.preventDefault()}>

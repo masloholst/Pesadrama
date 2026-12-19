@@ -1,10 +1,7 @@
+import { daysBefore, periodBounds, RECENT_DAYS, type Period } from './period'
 import type { DiaryEntry } from './types'
 
 export const DIARY_LINES = 5
-export const RECENT_DAYS = 7
-
-const pad = (value: number) => String(value).padStart(2, '0')
-export const dayKey = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 
 /** Always five lines, whatever was stored. */
 export const diaryLines = (entry?: DiaryEntry) => Array.from({ length: DIARY_LINES }, (_, index) => entry?.lines[index] ?? '')
@@ -15,24 +12,15 @@ export const isEmptyDiary = (lines: string[]) => lines.every((line) => !line.tri
 export const filledDiary = (entries: DiaryEntry[]) =>
   entries.filter((entry) => !isEmptyDiary(entry.lines)).sort((a, b) => b.id.localeCompare(a.id))
 
-export type DiaryRange = { kind: 'week' | 'month' } | { kind: 'custom'; from: string; to: string }
-
 /** Longer periods would be mostly empty lines, so they list only the filled days. */
 const MAX_EMPTY_RANGE = 31
 
-const daysBefore = (date: Date, days: number) => dayKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() - days))
-
-export function rangeBounds(range: DiaryRange, today: Date) {
-  if (range.kind === 'custom') return range.from <= range.to ? { from: range.from, to: range.to } : { from: range.to, to: range.from }
-  return { from: daysBefore(today, range.kind === 'week' ? RECENT_DAYS - 1 : 29), to: dayKey(today) }
-}
-
 /** Days to show, oldest first: the last seven days and short chosen periods in full, otherwise only filled days. */
-export function diaryDays(entries: DiaryEntry[], today: Date, range: DiaryRange) {
-  const { from, to } = rangeBounds(range, today)
+export function diaryDays(entries: DiaryEntry[], today: Date, period: Period) {
+  const { from, to } = periodBounds(period, today)
   const days = new Set(filledDiary(entries).map((entry) => entry.id))
   for (let index = 0; index < RECENT_DAYS; index += 1) days.add(daysBefore(today, index))
-  if (range.kind === 'custom') {
+  if (period.kind === 'custom') {
     const start = new Date(`${from}T12:00:00`)
     const chosen = Array.from({ length: MAX_EMPTY_RANGE }, (_, index) => daysBefore(start, -index))
     if (to <= chosen[chosen.length - 1]) chosen.forEach((day) => days.add(day))
