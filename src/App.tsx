@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import './i18n'
 import { db, DEFAULT_SETTINGS, initializeDatabase } from './database'
 import { parseBackup } from './backup'
-import { anchorGoal, applyMessage, createMessage, formatWeight, getGoalGrams, inferEntry, parseWeight } from './logic'
+import { anchorGoal, applyMessage, createMessage, formatWeight, getGoalGrams, inferEntry, parseWeight, repairGoal } from './logic'
 import { syncBackend } from './sync'
 import { revealAccount } from './sync/accountAccess'
 import { AccountCard } from './sync/AccountCard'
@@ -91,11 +91,9 @@ function App() {
     setTags(allTags.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER) || b.usageCount - a.usageCount))
     if (savedSettings) {
       // The interface is English only; older journals may still have another language saved.
-      const { goal } = savedSettings.value
-      // A target typed in an earlier version waited for the first weigh-in; start it today instead.
-      const needsStart = Boolean(goal.direction) && goal.endGrams > 0 && (goal.startGrams <= 0 || !goal.startDate)
-      const next: AppSettings = { ...savedSettings.value, language: 'en', goal: needsStart ? anchorGoal(goal, goal.endGrams, dateKey(timestampNow())) : goal }
-      if (needsStart) {
+      const goal = repairGoal(savedSettings.value.goal, dateKey(timestampNow()))
+      const next: AppSettings = { ...savedSettings.value, language: 'en', goal }
+      if (goal !== savedSettings.value.goal) {
         await db.settings.put({ id: 'main', value: next })
         if (syncBackend) await markChanged('settings', ['main'])
       }

@@ -55,6 +55,15 @@ export function anchorGoal(goal: AppSettings['goal'], grams: number, day: string
   }
 }
 
+/**
+ * Earlier versions started the plan from a weight in the journal (startGrams) instead of
+ * the target typed in the goal settings (endGrams). The typed target always wins.
+ */
+export function repairGoal(goal: AppSettings['goal'], today: string): AppSettings['goal'] {
+  if (!goal.direction || goal.endGrams <= 0 || (goal.startGrams === goal.endGrams && goal.startDate)) return goal
+  return anchorGoal(goal, goal.endGrams, goal.startDate || today)
+}
+
 export function getGoalGrams(date: Date, settings: AppSettings): number | null {
   const goal = settings.goal
   if (!goal.enabled || goal.endGrams <= 0) return null

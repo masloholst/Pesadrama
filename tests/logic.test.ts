@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anchorGoal, getDayStart, getGoalGrams, getSleepAction, inferEntry, parseWeight } from '../src/logic'
+import { anchorGoal, getDayStart, getGoalGrams, getSleepAction, inferEntry, parseWeight, repairGoal } from '../src/logic'
 import { measurementsFromMessages, parseBackup } from '../src/backup'
 import type { AppSettings, Message, Tag } from '../src/types'
 
@@ -61,6 +61,15 @@ describe('days and goal', () => {
     expect([18, 19, 20, 28].map((day) => on(day, 'lose'))).toEqual([56750, 56700, 56650, 56250])
     expect([18, 19].map((day) => on(day, 'gain'))).toEqual([56750, 56800])
     expect([18, 28].map((day) => on(day, 'maintain'))).toEqual([56750, 56750])
+  })
+
+  it('keeps the target from the settings when an older version replaced the start with a journal weight', () => {
+    const broken = { enabled: true, visible: true, startDate: '2026-12-18', endDate: '', startGrams: 56300, endGrams: 56750, paused: false, direction: 'lose' as const, dailyStepGrams: 50 }
+    const goal = repairGoal(broken, '2026-12-20')
+    const on = (day: number) => getGoalGrams(new Date(2026, 11, day), { language: 'en', theme: 'dark', dayStart: '00:00', unit: 'kg', onboardingComplete: true, goal })
+    expect([18, 19, 20].map(on)).toEqual([56750, 56700, 56650])
+    expect(repairGoal(goal, '2026-12-21')).toBe(goal)
+    expect(repairGoal({ ...broken, startGrams: 0, startDate: '' }, '2026-12-20')).toMatchObject({ startGrams: 56750, startDate: '2026-12-20' })
   })
 
   it('clamps a daily target at the goal weight and maintains a fixed target', () => {
