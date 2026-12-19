@@ -51,7 +51,7 @@ export function Analytics({ messages, measurements, settings, now, onError }: Pr
   return <section className="page-section analytics-page" aria-label={t('analytics')}>
     <div className="period-tabs">{PERIODS.map((value) =>
       <button key={value} className={period === value ? 'active' : ''} aria-pressed={period === value} onClick={() => setPeriod(value)}>{t(value)}</button>)}</div>
-    <WeightChart reports={chartReports} unit={settings.unit} dayLabel={dayLabel} />
+    <WeightChart reports={chartReports} unit={settings.unit} dailyStep={settings.goal.dailyStepGrams ?? 50} dayLabel={dayLabel} />
     <h2 className="reports-title">{t('dailyReports')}</h2>
     {reports.length === 0 && <p className="reports-empty">{t('noReports')}</p>}
     {visibleReports.map((report) => <article className="daily-report" key={report.day}>
@@ -69,7 +69,7 @@ export function Analytics({ messages, measurements, settings, now, onError }: Pr
   </section>
 }
 
-function WeightChart({ reports, unit, dayLabel }: { reports: DailyReport[]; unit: AppSettings['unit']; dayLabel: (day: number) => string }) {
+function WeightChart({ reports, unit, dailyStep, dayLabel }: { reports: DailyReport[]; unit: AppSettings['unit']; dailyStep: number; dayLabel: (day: number) => string }) {
   const { t } = useTranslation()
   const [hidden, setHidden] = useState<LineKey[]>([])
   const days = reports.filter((report): report is DailyReport & { weight: DayWeight } => report.weight !== null).reverse()
@@ -86,12 +86,12 @@ function WeightChart({ reports, unit, dayLabel }: { reports: DailyReport[]; unit
   // Symmetric, so that "0 g" is always in the middle of the right axis.
   const changeLimit = Math.max(100, Math.ceil(Math.max(...days.map((day) => Math.abs(day.weight.change))) / 100) * 100)
   // The goal must stay visible; hiding its line zooms in on the weights alone.
-  const shownGoals = hidden.includes('goal') ? [] : values.goal
-  const bounds = weightAxis([...values.min, ...values.max, ...shownGoals].filter((value) => value !== null))
+  const shownGoals = hidden.includes('goal') ? [] : days.map((day) => day.goal)
+  const bounds = weightAxis([...days.flatMap((day) => [day.weight.min, day.weight.max]), ...shownGoals].filter((grams) => grams !== null), dailyStep)
   const lines = LINES.filter(({ key }) => values[key].some((value) => value !== null))
   const datasets: ChartDataset<'line', (number | null)[]>[] = lines.map(({ key, color, dash }) => ({
     label: t(key), data: values[key], yAxisID: key === 'change' ? 'change' : 'y', hidden: hidden.includes(key),
-    borderColor: color, backgroundColor: color, borderWidth: 2, borderDash: [...dash], tension: 0, spanGaps: true,
+    borderColor: color, backgroundColor: color, borderWidth: 2, borderDash: [...dash], tension: 0, spanGaps: true, clip: false,
     pointRadius: days.length > 40 ? 0 : 4, pointHitRadius: 14,
   }))
   const axis = { color: '#b5b2b9', font: { size: 14 } }
@@ -103,13 +103,13 @@ function WeightChart({ reports, unit, dayLabel }: { reports: DailyReport[]; unit
         <svg width="30" height="10" aria-hidden="true"><line x1="0" y1="5" x2="30" y2="5" stroke={color} strokeWidth="2" strokeDasharray={dash.join(' ')} /><circle cx="15" cy="5" r="3.5" fill={color} /></svg>{t(key)}
       </button>)}</div>
     <div className="chart-units" aria-hidden="true"><span>{unit}</span><span>g</span></div>
-    <div className="chart-canvas"><Line data={{ labels: days.map(({ day }) => dayLabel(day)), datasets }} options={{
+    <div className="chart-canvas" style={{ height: Math.max(290, 50 + bounds.steps * 28) }}><Line data={{ labels: days.map(({ day }) => dayLabel(day)), datasets }} options={{
       responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' },
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ({ dataset, parsed }) =>
         `${dataset.label}: ${dataset.yAxisID === 'change' ? signedGrams(parsed.y ?? 0) : `${(parsed.y ?? 0).toFixed(2)} ${unit}`}` } } },
       scales: {
         x: { offset: true, grid: { display: false }, ticks: { ...axis, maxRotation: 0, autoSkipPadding: 12 } },
-        y: { min: bounds.min, max: bounds.max, grid: { color: 'rgba(125,125,125,.18)' }, ticks: { ...axis, stepSize: bounds.step, callback: (value) => Number(value).toFixed(bounds.step < 0.1 ? 2 : 1) } },
+        y: { min: inUnit(bounds.min), max: inUnit(bounds.max), grid: { color: 'rgba(125,125,125,.18)' }, ticks: { ...axis, stepSize: inUnit(bounds.step), autoSkip: false, callback: (value) => Number(value).toFixed(2) } },
         change: { position: 'right', min: -changeLimit, max: changeLimit, grid: { display: false }, ticks: { ...axis, stepSize: changeLimit / 2, callback: (value) => signedGrams(Number(value)) } },
       },
     }} /></div>

@@ -59,16 +59,24 @@ export function entriesSentence(entries: string[]) {
   return text && !/[!?…]$/.test(text) ? `${text}.` : text
 }
 
-/** Round axis limits that fit the entered weights closely, with about four to eight steps. */
-export function weightAxis(values: number[]) {
-  const low = Math.min(...values)
-  const high = Math.max(...values)
-  const step = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10].find((size) => (high - low) / size < 8.01) ?? 20
-  const round = (value: number) => Math.round(value * 100) / 100
-  let min = Math.floor(round(low / step)) * step
-  let max = Math.ceil(round(high / step)) * step
-  if (max - min < step * 2) { min -= step; max += step }
-  return { min: round(min), max: round(max), step }
+const MAX_AXIS_STEPS = 14
+
+/**
+ * Weight axis in grams: one division is the daily step of the goal (a multiple of it when
+ * the weights are too far apart), with a spare division above and below for the markers.
+ */
+export function weightAxis(grams: number[], dailyStep: number) {
+  const low = Math.min(...grams)
+  const high = Math.max(...grams)
+  let step = Math.max(1, Math.round(dailyStep))
+  for (let scale = 1; (high - low) / step > MAX_AXIS_STEPS - 3; scale *= 10) {
+    const size = [1, 2, 5].find((factor) => (high - low) / (dailyStep * factor * scale) <= MAX_AXIS_STEPS - 3)
+    step = Math.max(1, Math.round(dailyStep)) * (size ?? 10) * scale
+    if (size) break
+  }
+  const min = (Math.floor(low / step) - 1) * step
+  const max = (Math.ceil(high / step) + 1) * step
+  return { min, max, step, steps: Math.round((max - min) / step) }
 }
 
 /** "+50 g", "−50 g", "0 g" */

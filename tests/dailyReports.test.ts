@@ -36,10 +36,12 @@ describe('daily reports', () => {
     expect([50, -50, 0].map(signedGrams)).toEqual(['+50 g', '−50 g', '0 g'])
   })
 
-  it('fits the weight axis to the entered weights', () => {
-    expect(weightAxis([56.3, 57.45])).toEqual({ min: 56.2, max: 57.6, step: 0.2 })
-    expect(weightAxis([56.3])).toEqual({ min: 56.25, max: 56.35, step: 0.05 })
-    expect(weightAxis([52, 60])).toEqual({ min: 52, max: 60, step: 1 })
+  it('divides the weight axis by the daily step, with room for the markers', () => {
+    expect(weightAxis([56300, 56800, 56750], 50)).toEqual({ min: 56250, max: 56850, step: 50, steps: 12 })
+    expect(weightAxis([56300], 50)).toEqual({ min: 56250, max: 56350, step: 50, steps: 2 })
+    expect(weightAxis([52000, 60000], 50)).toEqual({ min: 51000, max: 61000, step: 1000, steps: 10 })
+    for (const range of [0, 549, 551, 1100, 2700, 5600, 40000]) expect(weightAxis([50000, 50000 + range], 50).steps).toBeLessThanOrEqual(14)
+    expect(weightAxis([56010, 56020], 1).step).toBe(1)
   })
 
   it('writes one spreadsheet row per day with real numbers and dates', () => {
