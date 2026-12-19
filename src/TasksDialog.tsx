@@ -13,6 +13,8 @@ const monthName = (month: number, language: string) => new Date(2023, month, 1).
 const numbers = (count: number, first = 0) => Array.from({ length: count }, (_, index) => index + first)
 
 interface Props {
+  /** Opened only to add one task. */
+  adding: boolean
   tasks: Tag[]
   entries: DiaryEntry[]
   /** The current day, YYYY-MM-DD. */
@@ -23,9 +25,10 @@ interface Props {
   onClose: () => void
 }
 
-export function TasksDialog({ tasks, entries, today, language, onSave, onDelete, onClose }: Props) {
+export function TasksDialog({ adding, tasks, entries, today, language, onSave, onDelete, onClose }: Props) {
   const { t } = useTranslation()
-  const [form, setForm] = useState<Tag | 'new' | null>(tasks.length ? null : 'new')
+  const [form, setForm] = useState<Tag | 'new' | null>(adding ? 'new' : null)
+  const closeForm = () => adding ? onClose() : setForm(null)
   const label = (day: string) => dayLabel(day, language, new Date(`${today}T12:00:00`))
 
   const scheduleText = (schedule: TaskSchedule) => {
@@ -46,8 +49,8 @@ export function TasksDialog({ tasks, entries, today, language, onSave, onDelete,
   return <div className="welcome-backdrop"><div className="edit-card tasks-dialog" role="dialog" aria-modal="true" aria-labelledby="tasks-title">
     <button type="button" className="modal-close" onClick={onClose} aria-label={t('closeTasks')}><X size={18} /></button>
     <h2 id="tasks-title">{t(form === 'new' ? 'newTask' : form ? 'editTask' : 'tasks')}</h2>
-    {form ? <TaskForm task={form === 'new' ? null : form} today={today} language={language} onCancel={() => tasks.length ? setForm(null) : onClose()}
-      onSave={async (name, schedule) => { await onSave(form === 'new' ? null : form, name, schedule); setForm(null) }} /> : <>
+    {form ? <TaskForm task={form === 'new' ? null : form} today={today} language={language} onCancel={closeForm}
+      onSave={async (name, schedule) => { await onSave(form === 'new' ? null : form, name, schedule); closeForm() }} /> : <>
       {!tasks.length && <p className="tasks-empty">{t('noTasks')}</p>}
       <ul>{tasks.map((tag) => <li key={tag.id}>
         <div><strong>{tag.name}</strong><span>{scheduleText(tag.task!.schedule)}</span><small>{status(tag)}</small></div>
