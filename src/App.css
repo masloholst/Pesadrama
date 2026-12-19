@@ -313,7 +313,7 @@
 .edit-card input, .edit-card select { width: 100%; min-width: 0; height: 56px; font-size: 20px; }
 .modal-close { width: 44px; height: 44px; }
 .modal-close svg { width: 24px; height: 24px; }
-.toast { width: max-content; max-width: calc(100vw - 28px); bottom: calc(96px + env(safe-area-inset-bottom)); font-size: 17px; }
+.toast { width: max-content; max-width: calc(100vw - 28px); bottom: calc(225px + env(safe-area-inset-bottom)); font-size: 17px; }
 
 .confirm-dialog p { margin: 0; font-size: 16px; line-height: 1.5; white-space: pre-line; }
 .confirm-dialog .button.danger, .tag-options .button.danger { border-color: var(--danger); }
