@@ -365,7 +365,8 @@
 
 /* Diary */
 .diary-day { padding: 0 0 26px; }
-.diary-day h2 { display: inline-block; margin: 0 0 8px; padding: 5px 13px; border-radius: 8px; background: #43364f; color: #e0c8f5; font-size: 19px; font-weight: 500; }
+.diary-day header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-bottom: 8px; }
+.diary-day h2 { margin: 0; padding: 5px 13px; border-radius: 8px; background: #43364f; color: #e0c8f5; font-size: 19px; font-weight: 500; }
 .diary-day ol { margin: 0; padding: 0; list-style: none; }
 .diary-day li { display: flex; gap: 12px; border-bottom: 1px solid var(--border); }
 .diary-day li:focus-within { border-bottom-color: var(--active); }
@@ -414,3 +415,20 @@
 .calendar-days .start.end { border-radius: 10px; }
 .calendar-days .start i, .calendar-days .end i, .calendar-days button.start:hover i, .calendar-days button.end:hover i { background: #8f6bb8; color: #fff; }
 @media (max-width: 600px) { .calendar { grid-column: 1 / -1; } }
+
+/* Diary: the same date in past years */
+.past-button { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 4px; border: 0; background: none; color: #cdb0ea; font: inherit; font-size: 17px; cursor: pointer; }
+.past-button.empty { color: var(--muted); }
+.past-button svg { width: 19px; height: 19px; }
+.past-list { flex-basis: 100%; box-sizing: border-box; padding: 4px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.past-list > div + div { border-top: 1px solid var(--border); }
+.past-empty { margin: 8px 0; color: var(--muted); font-size: 17px; line-height: 1.4; }
+.past-year { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: #cdb0ea; font: inherit; font-size: 19px; font-weight: 600; cursor: pointer; }
+.past-year svg { width: 22px; height: 22px; }
+.past-year[aria-expanded='true'] svg { transform: rotate(180deg); }
+.past-text { padding-bottom: 12px; }
+.past-text p { margin: 0 0 6px; font-size: 18px; line-height: 1.4; overflow-wrap: anywhere; }
+.past-setting { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 26px; }
+.past-setting p { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 17px; }
+.past-setting button { min-height: 44px; padding: 0 16px; border: 1px solid var(--border); border-radius: 22px; background: none; color: var(--text); font: inherit; font-size: 17px; cursor: pointer; }
+.past-setting button[aria-pressed='true'] { border-color: #8f6bb8; background: #43364f; }

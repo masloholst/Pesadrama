@@ -1,12 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { FileSpreadsheet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { diaryDays, diaryLines, filledDiary, tagInsertion } from './diary'
+import { diaryDays, diaryLines, filledDiary, groupByDate, pastDiaryYears, tagInsertion } from './diary'
 import { downloadDiary } from './excelReport'
 import { dayKey, dayLabel, periodBounds, type Period } from './period'
 import { PeriodPicker } from './PeriodPicker'
+import { PastYears, PastYearsSetting } from './PastYears'
 import { TagCloud } from './TagCloud'
-import type { DiaryEntry, Tag } from './types'
+import type { DiaryEntry, DiaryYears, Tag } from './types'
 
 const LINE_LIMIT = 1000
 
@@ -14,6 +15,8 @@ interface Props {
   entries: DiaryEntry[]
   today: Date
   language: string
+  openYears: DiaryYears
+  onOpenYears: (years: DiaryYears) => void
   onSave: (day: string, lines: string[]) => Promise<void>
   onError: (message: string) => void
   tags: Tag[]
@@ -23,7 +26,7 @@ interface Props {
   onReorderTags: (ids: string[]) => Promise<void>
 }
 
-export function DiaryPage({ entries, today, language, onSave, onError, tags, onAddTag, onTagOptions, onDeleteTag, onReorderTags }: Props) {
+export function DiaryPage({ entries, today, language, openYears, onOpenYears, onSave, onError, tags, onAddTag, onTagOptions, onDeleteTag, onReorderTags }: Props) {
   const { t } = useTranslation()
   const [period, setPeriod] = useState<Period>({ kind: 'week' })
   const scroller = useRef<HTMLDivElement>(null)
@@ -31,6 +34,8 @@ export function DiaryPage({ entries, today, language, onSave, onError, tags, onA
   const bounds = periodBounds(period, today)
   const filled = filledDiary(entries)
   const downloadable = period.kind === 'custom' ? filled.filter((entry) => entry.id >= bounds.from && entry.id <= bounds.to) : filled
+  const years = pastDiaryYears(entries, today)
+  const sameDate = groupByDate(entries)
   const byDay = new Map(entries.map((entry) => [entry.id, entry]))
   // The newest day is at the bottom, so the diary opens there.
   useLayoutEffect(() => { scroller.current?.scrollTo(0, scroller.current.scrollHeight) }, [])
@@ -57,9 +62,16 @@ export function DiaryPage({ entries, today, language, onSave, onError, tags, onA
     <button className="safety-button primary diary-download" disabled={!downloadable.length}
       onClick={() => { downloadDiary(downloadable, `pesadrama-diary-${dayKey(today)}.xlsx`).catch(() => onError(t('excelFailed'))) }}>
       <FileSpreadsheet aria-hidden="true" />{t(period.kind === 'custom' ? 'downloadDates' : 'downloadAll')}</button>
+    {years.length > 0 && <PastYearsSetting years={years} open={openYears} onChange={onOpenYears} />}
     {!days.length && <p className="reports-empty">{t('diaryEmpty')}</p>}
-    {days.map((day) =>
-      <DiaryDay key={day} title={day === dayKey(today) ? `${t('today')} · ${dayLabel(day, language, today)}` : dayLabel(day, language, today)} lines={diaryLines(byDay.get(day))} onSave={(lines) => onSave(day, lines)} />)}
+    {days.map((day) => {
+      const past = (sameDate.get(day.slice(5)) ?? []).filter((entry) => entry.id < day)
+      return <DiaryDay key={day} title={day === dayKey(today) ? `${t('today')} · ${dayLabel(day, language, today)}` : dayLabel(day, language, today)}
+        lines={diaryLines(byDay.get(day))} onSave={(lines) => onSave(day, lines)}>
+        {/* The key starts the date afresh when the setting changes or more years arrive. */}
+        <PastYears key={`${openYears}-${past.length}`} entries={past} open={openYears} />
+      </DiaryDay>
+    })}
   </section></div>
   {/* Keeps the cursor in the line while a tag is tapped. */}
   <div className="composer diary-tags" onMouseDown={(event) => event.preventDefault()}>
@@ -69,7 +81,7 @@ export function DiaryPage({ entries, today, language, onSave, onError, tags, onA
   </div></>
 }
 
-function DiaryDay({ title, lines, onSave }: { title: string; lines: string[]; onSave: (lines: string[]) => Promise<void> }) {
+function DiaryDay({ title, children, lines, onSave }: { title: string; children: React.ReactNode; lines: string[]; onSave: (lines: string[]) => Promise<void> }) {
   const { t } = useTranslation()
   // While the day is being edited the typed text is shown, so an arriving sync cannot disturb it.
   const [draft, setDraft] = useState<string[] | null>(null)
@@ -91,7 +103,7 @@ function DiaryDay({ title, lines, onSave }: { title: string; lines: string[]; on
   }
 
   return <article className="diary-day">
-    <h2>{title}</h2>
+    <header><h2>{title}</h2>{children}</header>
     <ol ref={container} onBlur={finish}>
       {shown.map((line, index) => <li key={index}>
         <span aria-hidden="true">{index + 1}</span>

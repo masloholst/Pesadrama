@@ -1,5 +1,5 @@
 import { daysBefore, periodBounds, RECENT_DAYS, type Period } from './period'
-import type { DiaryEntry } from './types'
+import type { DiaryEntry, DiaryYears } from './types'
 
 export const DIARY_LINES = 5
 
@@ -11,6 +11,22 @@ export const isEmptyDiary = (lines: string[]) => lines.every((line) => !line.tri
 /** Every day with something written, newest first. */
 export const filledDiary = (entries: DiaryEntry[]) =>
   entries.filter((entry) => !isEmptyDiary(entry.lines)).sort((a, b) => b.id.localeCompare(a.id))
+
+/** Years before the current one that have entries, newest first. */
+export const pastDiaryYears = (entries: DiaryEntry[], today: Date) =>
+  [...new Set(filledDiary(entries).map((entry) => Number(entry.id.slice(0, 4))))].filter((year) => year < today.getFullYear())
+
+export const isYearOpen = (open: DiaryYears, year: number) => open === 'all' || open.includes(year)
+
+/** Filled entries grouped by month and day (MM-DD), newest year first. */
+export function groupByDate(entries: DiaryEntry[]) {
+  const groups = new Map<string, DiaryEntry[]>()
+  for (const entry of filledDiary(entries)) {
+    const date = entry.id.slice(5)
+    groups.set(date, [...groups.get(date) ?? [], entry])
+  }
+  return groups
+}
 
 /** Longer periods would be mostly empty lines, so they list only the filled days. */
 const MAX_EMPTY_RANGE = 31

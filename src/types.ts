@@ -45,6 +45,9 @@ export interface DiaryEntry {
   lines: string[]
 }
 
+/** Past years shown under every diary date from the start. */
+export type DiaryYears = number[] | 'all'
+
 export type GoalDirection = 'lose' | 'gain' | 'maintain'
 
 export interface GoalSettings {
@@ -65,6 +68,7 @@ export interface AppSettings {
   language: Language
   theme: Theme
   dayStart: string
+  diaryYears?: DiaryYears
   unit: 'kg' | 'lb'
   onboardingComplete: boolean
   defaultsVersion?: number

@@ -565,7 +565,7 @@ function App() {
       <div className={`main-content ${screen === 'chat' || screen === 'diary' ? 'chat-content' : ''}`}>
         {screen === 'chat' && renderChat()}
         {screen === 'analytics' && <Analytics messages={messages} measurements={measurements} settings={settings} now={clock} onError={setAppError} />}
-        {screen === 'diary' && <DiaryPage entries={diary} today={today} language={settings.language} onSave={saveDiary} onError={setAppError}
+        {screen === 'diary' && <DiaryPage openYears={settings.diaryYears ?? []} onOpenYears={(diaryYears) => void saveSettings({ ...settings, diaryYears })} entries={diary} today={today} language={settings.language} onSave={saveDiary} onError={setAppError}
           tags={diaryTags} onAddTag={() => { setTagNameDraft(''); setNewTagDialog(true) }} onTagOptions={(tag) => void handleTagContext(tag)} onDeleteTag={(tag) => void deleteTag(tag)} onReorderTags={reorderTags} />}
         {screen === 'settings' && renderSettings()}
         {screen === 'goal' && renderGoalSettings()}

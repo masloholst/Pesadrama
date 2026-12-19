@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseBackup } from '../src/backup'
-import { diaryDays, diaryLines, tagInsertion } from '../src/diary'
+import { diaryDays, diaryLines, groupByDate, pastDiaryYears, tagInsertion } from '../src/diary'
 import { monthDays, periodBounds } from '../src/period'
 import { buildDiarySheet } from '../src/excelReport'
 
@@ -43,6 +43,12 @@ it('exports every filled day with one column per line', () => {
   const { data } = buildDiarySheet([entry('2025-01-05', 'old'), entry('2026-12-01', ' '), entry('2026-12-18', 'a', '', 'c')])
   expect(data.slice(1).map((row) => row.map((cell) => cell && (cell.value instanceof Date ? cell.value.toISOString().slice(0, 10) : cell.value))))
     .toEqual([['2026-12-18', 'a', null, 'c', null, null], ['2025-01-05', 'old', null, null, null, null]])
+})
+
+it('finds the same date in past years', () => {
+  const entries = [entry('2024-12-18', 'b'), entry('2026-12-18', 'now'), entry('2025-12-18', 'a'), entry('2025-12-17', 'other'), entry('2023-12-18', ' ')]
+  expect(groupByDate(entries).get('12-18')?.map((item) => item.id)).toEqual(['2026-12-18', '2025-12-18', '2024-12-18'])
+  expect(pastDiaryYears(entries, new Date(2026, 11, 19))).toEqual([2025, 2024])
 })
 
 it('always has five lines', () => {
