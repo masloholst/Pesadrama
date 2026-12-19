@@ -1,15 +1,14 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
-
 const resources = {
   en: { translation: {
-    chat: 'Journal', stats: 'Statistics', chart: 'Chart', settings: 'Settings', closeSettings: 'Close settings', closeGoal: 'Close goal settings', today: 'Today',
+    chat: 'Journal', analytics: 'Analytics', weightHistory: 'Weight history', dailyReports: 'Daily reports', range: 'Range',
+    noReports: 'Reports appear after your first entry.', noWeight: 'No weight recorded', settings: 'Settings', closeSettings: 'Close settings', closeGoal: 'Close goal settings', 
     placeholder: 'Weight, food or sleep', send: 'Send', search: 'Search your journal',
     goalFor: 'Goal for {{date}}', addTag: '+ Tag', createTag: 'Create tag', tagName: 'Tag name',
     goalDirection: 'Direction', loseWeight: 'Lose weight daily', gainWeight: 'Gain weight daily',
     maintainWeight: 'Maintain weight', dailyStep: 'Daily step, g',
-    day: 'Day', week: 'Week', month: 'Month', threeMonths: '3 mo.', year: 'Year', all: 'All',
-    average: 'Average', measurementHistory: 'Measurement history', localData: 'Local data', gram: 'g',
+    day: 'Day', week: 'Week', month: 'Month', all: 'All',
     storedOnDevice: 'Your data is stored only on this device.', storedSynced: 'Your data is stored on this device and in your account.',
     storedWarning: 'Do not clear cookies or site data, or uninstall your browser, to avoid losing it. Use a backup to keep your data safe and transfer it to another device.',
     onThisDevice: 'On this device', saved: 'Saved', backup: 'Backup', backupNotSaved: 'Not saved yet', backupSavedOn: 'Saved {{date}}',
@@ -22,14 +21,14 @@ const resources = {
     backupReminder: 'Your journal is only on this device. Save a copy so you do not lose it.', saveCopy: 'Save a copy', later: 'Later',
     tagExists: 'Tag already exists', tagAdded: 'Tag added', backupImported: 'Backup imported',
     tagOptions: 'Right-click or long-press for tag options',
-    messageOptions: 'Message options', previousDay: 'Previous day', nextDay: 'Next day',
-    chooseSummaryDate: 'Choose summary date', navigation: 'Main navigation', text: 'Text',
+    messageOptions: 'Message options', 
+    navigation: 'Main navigation', text: 'Text',
     time24: 'Time (24-hour)',
     deleteEntryConfirm: 'Delete this entry?', deleteTagConfirm: 'Delete the tag “{{name}}”?', editTag: 'Edit tag', pinTag: 'Pin', unpinTag: 'Unpin',
     deleteConfirm: 'This cannot be undone.', installIos: 'Tap Share, then “Add to Home Screen”. The installed app has its own journal: if you already have entries here, save a backup first and restore it there.',
     noEntries: 'A quiet moment. Add your first note.', emptyWeight: 'No measurements yet — and that’s okay.',
-    min: 'MINIMUM', max: 'MAXIMUM', fluctuation: 'Range', sleep: 'Sleep', notes: 'Notes',
-    foodDrink: 'Food & drinks', copy: 'Copy report', copyEntry: 'Copy', copied: 'Report copied',
+    min: 'Min', max: 'Max', sleep: 'Sleep', 
+    copyEntry: 'Copy', 
     light: 'Light', dark: 'Dark', system: 'System', language: 'Language', appearance: 'Appearance',
     diary: 'Journal', data: 'Data', goal: 'Goal', privacy: 'Privacy',
     exportCsv: 'Export CSV', deleteAll: 'Delete all data',
@@ -37,15 +36,9 @@ const resources = {
     edit: 'Edit', delete: 'Delete', cancel: 'Cancel', save: 'Save', type: 'Entry type',
     weight: 'Weight', food: 'Food', drink: 'Drink', note: 'Note', date: 'Date & time',
     goalHidden: 'Weight hidden', setGoal: 'Set a goal', unit: 'Units', dayStart: 'Day starts at',
-    weightChange: 'Change for the day', sleepHow: 'Duration is calculated between “Went to sleep” and “Woke up” entries.',
     initialWeight: 'Starting weight, kg', targetWeight: 'Target weight, kg',     targetWeightForDate: 'Target weight today · {{date}}, {{unit}}', startDate: 'Start', endDate: 'End', pauseGoal: 'Pause', showGoal: 'Show on home screen',
     theme: 'Theme', sleepChoice: 'Sleep: enter “Went to sleep”, “Woke up”, or a note',
-    change: 'Change', perWeek: '{{value}} {{unit}} per week', trend: 'Trend',
-    measuredDays: 'Days measured: {{count}} of {{total}}', averageMorning: 'Average morning weight', averageFluctuation: 'Average daily range',
-    goalOnTrack: 'On track: {{count}} of {{total}} days', goalOnTrackHint: 'The first weight of each day is compared with that day’s goal.',
-    nights: 'Nights', shortest: 'Shortest', longest: 'Longest',
-    activity: 'Activity', entries: 'Entries', activeDays: 'Active days', streak: 'Day streak', topTags: 'Top tags',
-    hoursShort: 'h', minutesShort: 'm',
+    change: 'Change', 
     visitorPreview: 'View as a visitor without an account',
     account: 'Account', accountRevealed: 'Account sign-in is open',
     signIn: 'Sign in',
@@ -83,12 +76,10 @@ const resources = {
     },
   } },
 }
-
 i18n.use(initReactI18next).init({
   resources,
   lng: 'en',
   fallbackLng: 'en',
   interpolation: { escapeValue: false },
 })
-
 export default i18n

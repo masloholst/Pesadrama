@@ -1,12 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, Copy, Download, Ellipsis, Globe, LineChart, MessageSquare, Moon, Pencil, Send, Settings2, Settings, Smartphone, Tag as TagIcon, Target, Trash2, TrendingDown, TrendingUp, X } from 'lucide-react'
-import { Line } from 'react-chartjs-2'
-import { BarElement, CategoryScale, Chart as ChartJS, Filler, Legend, LinearScale, LineElement, PointElement, Tooltip, type ChartDataset } from 'chart.js'
+import { useEffect, useRef, useState } from 'react'
+import { Check, ChevronLeft, ChevronRight, CircleAlert, Copy, Download, Ellipsis, Globe, LineChart, MessageSquare, Pencil, Send, Settings2, Settings, Smartphone, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import './i18n'
 import { db, DEFAULT_SETTINGS, initializeDatabase } from './database'
 import { parseBackup } from './backup'
-import { anchorGoal, applyMessage, calculateSummary, createMessage, formatWeight, getDayStart, getGoalGrams, inferEntry, parseWeight } from './logic'
+import { anchorGoal, applyMessage, createMessage, formatWeight, getGoalGrams, inferEntry, parseWeight } from './logic'
 import { syncBackend } from './sync'
 import { revealAccount } from './sync/accountAccess'
 import { AccountCard } from './sync/AccountCard'
@@ -16,8 +14,8 @@ import { LAST_BACKUP_KEY } from './backupSchedule'
 import { POLICY_DATE, PRIVACY_POLICY } from './privacyPolicy'
 import type { SyncCollection } from './sync/types'
 import { useSync } from './sync/useSync'
-import { calculatePeriodStats, type StatsPeriod } from './stats'
 import type { AppSettings, EntryKind, GoalDirection, Measurement, Message, SleepSession, Tag } from './types'
+import { Analytics } from './Analytics'
 import { DataSafety } from './DataSafety'
 import { useInstall } from './install'
 import { isPreview, togglePreview } from './preview'
@@ -27,10 +25,7 @@ import { TimeInput } from './TimeInput'
 import { TagCloud } from './TagCloud'
 import './App.css'
 
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Tooltip, Legend, Filler)
-ChartJS.defaults.font.size = 15
-
-type Screen = 'chat' | 'stats' | 'chart' | 'settings' | 'goal' | 'privacy'
+type Screen = 'chat' | 'analytics' | 'settings' | 'goal' | 'privacy'
 
 function downloadFile(name: string, content: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }))
@@ -63,18 +58,6 @@ function timestampNow() {
   return Date.now()
 }
 
-function formatSignedWeight(grams: number, unit: AppSettings['unit']) {
-  const sign = grams > 0 ? '+' : grams < 0 ? '−' : ''
-  return `${sign}${formatWeight(Math.abs(grams), unit)}`
-}
-
-function formatShortDate(timestamp: number, language: string) {
-  return new Date(timestamp).toLocaleDateString(language, { day: 'numeric', month: 'short' })
-}
-
-const STATS_PERIODS = ['1', '7', '30', '90', '365', 'all'] as const
-type StatsView = typeof STATS_PERIODS[number]
-
 function App() {
   const { t } = useTranslation()
   const install = useInstall()
@@ -88,9 +71,6 @@ function App() {
   const [text, setText] = useState('')
   const [goalTargetDraft, setGoalTargetDraft] = useState('')
   const [dailyStepDraft, setDailyStepDraft] = useState(String(DEFAULT_SETTINGS.goal.dailyStepGrams))
-  const [selectedDate, setSelectedDate] = useState('')
-  const [chartPeriod, setChartPeriod] = useState('7')
-  const [statsPeriod, setStatsPeriod] = useState<StatsView>('1')
   const [editing, setEditing] = useState<Message | null>(null)
   const [newTagDialog, setNewTagDialog] = useState(false)
   const [tagNameDraft, setTagNameDraft] = useState('')
@@ -98,7 +78,6 @@ function App() {
   const [toast, setToast] = useState('')
   const [appError, setAppError] = useState('')
   const [clock, setClock] = useState(timestampNow)
-  const [chartLines, setChartLines] = useState({ min: true, average: true, max: true })
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const listRef = useRef<HTMLElement>(null)
 
@@ -175,11 +154,6 @@ function App() {
   }, [toast])
 
   const todayGoalGrams = getGoalGrams(new Date(clock), settings)
-  const summaryReference = selectedDate ? new Date(`${selectedDate}T${settings.dayStart}:00`).getTime() : clock
-  const summary = useMemo(() => calculateSummary(messages, measurements, sleep, settings.dayStart, summaryReference), [messages, measurements, sleep, settings.dayStart, summaryReference])
-  const periodStats = useMemo(() => statsPeriod === '1' ? null : calculatePeriodStats({
-    messages, measurements, sleep, tags, settings, period: statsPeriod as StatsPeriod, referenceTime: clock,
-  }), [messages, measurements, sleep, tags, settings, statsPeriod, clock])
   const filteredMessages = messages
   const legacyDefaults: Record<string, string[]> = {
     nuggets: ['Наггетсы', 'Nuggets'],
@@ -190,12 +164,6 @@ function App() {
   }
   const visibleTags = tags
     .filter((tag) => !legacyDefaults[tag.id]?.includes(tag.name))
-  const chartMeasurements = useMemo(() => {
-    const sorted = [...measurements].sort((a, b) => a.timestamp - b.timestamp)
-    const days = Number(chartPeriod)
-    const cutoff = chartPeriod === 'all' ? 0 : chartPeriod === '1' ? getDayStart(clock, settings.dayStart) : clock - days * 86400000
-    return sorted.filter((measurement) => measurement.timestamp >= cutoff)
-  }, [measurements, chartPeriod, clock, settings.dayStart])
 
   const reorderTags = async (ids: string[]) => {
     const visibleIds = new Set(ids)
@@ -404,48 +372,6 @@ function App() {
     await sync.signOut()
   }
 
-  const formatDuration = (minutes: number) => `${Math.floor(minutes / 60)} ${t('hoursShort')} ${minutes % 60} ${t('minutesShort')}`
-
-  const periodLabel = (from: number, to: number) => `${formatShortDate(from, settings.language)} — ${formatShortDate(to, settings.language)}`
-
-  const shareReport = async (lines: string) => {
-    await navigator.clipboard.writeText(lines)
-    if (navigator.share) await navigator.share({ title: 'PesaDrama', text: lines }).catch(() => undefined)
-    setToast(t('copied'))
-  }
-
-  const handlePeriodCopy = async () => {
-    if (!periodStats) return
-    const { weight, sleep: sleepStats, activity, goal } = periodStats
-    const unit = settings.unit
-    const lines = [
-      periodLabel(periodStats.from, periodStats.to),
-      weight.start && weight.end ? `${t('weight')}: ${formatWeight(weight.start.grams, unit)} → ${formatWeight(weight.end.grams, unit)} ${unit}` : t('emptyWeight'),
-      weight.change === null ? '' : `${t('change')}: ${formatSignedWeight(weight.change, unit)} ${unit}`,
-      weight.trendPerWeek === null ? '' : `${t('trend')}: ${t('perWeek', { value: formatSignedWeight(weight.trendPerWeek, unit), unit })}`,
-      weight.averageMorning === null ? '' : `${t('averageMorning')}: ${formatWeight(weight.averageMorning, unit)} ${unit}`,
-      weight.min && weight.max ? `${t('min')}: ${formatWeight(weight.min.grams, unit)} · ${t('max')}: ${formatWeight(weight.max.grams, unit)} ${unit}` : '',
-      goal ? t('goalOnTrack', { count: goal.onTrackDays, total: goal.evaluatedDays }) : '',
-      sleepStats.averageMinutes === null ? '' : `${t('sleep')}: ${formatDuration(sleepStats.averageMinutes)} (${t('nights')}: ${sleepStats.nights})`,
-      `${t('entries')}: ${activity.entries} · ${t('activeDays')}: ${activity.activeDays}`,
-    ].filter(Boolean).join('\n')
-    await shareReport(lines)
-  }
-
-  const handleCopy = async () => {
-    const lines = [
-      new Date(summaryReference).toLocaleDateString(settings.language),
-      summary.first === null ? t('emptyWeight') : `${t('weight')}: ${formatWeight(summary.first, settings.unit)} → ${formatWeight(summary.last!, settings.unit)} ${settings.unit}`,
-      summary.min === null ? '' : `${t('min')}: ${formatWeight(summary.min, settings.unit)} ${settings.unit}`,
-      summary.max === null ? '' : `${t('max')}: ${formatWeight(summary.max, settings.unit)} ${settings.unit}`,
-      summary.range === null ? '' : `${t('fluctuation')}: ${summary.range} g`,
-      summary.sleepMinutes ? `${t('sleep')}: ${formatDuration(summary.sleepMinutes)}` : '',
-      summary.foodAndDrink.map((item) => item.text).join(', '),
-      summary.notes.map((item) => item.text).join('\n'),
-    ].filter(Boolean).join('\n')
-    await shareReport(lines)
-  }
-
   const openGoalSettings = () => {
     setGoalTargetDraft(weightInputValue(todayGoalGrams ?? settings.goal.endGrams, settings.unit))
     setDailyStepDraft(String(Math.max(1, settings.goal.dailyStepGrams ?? 50)))
@@ -455,22 +381,6 @@ function App() {
   /** Changes to the plan count from today, so today's target never jumps. */
   const updateGoal = (change: Partial<AppSettings['goal']>, todayGrams = todayGoalGrams ?? settings.goal.endGrams) =>
     saveSettings({ ...settings, goal: { ...anchorGoal({ ...settings.goal, direction: settings.goal.direction ?? 'lose' }, todayGrams, dateKey(clock)), ...change } })
-
-  const weightSeries = useMemo(() => {
-    const groups = new Map<string, { values: number[]; timestamp: number }>()
-    for (const point of chartMeasurements) {
-      const key = new Date(getDayStart(point.timestamp, settings.dayStart)).toLocaleDateString(settings.language, { month: 'short', day: 'numeric' })
-      const current = groups.get(key)
-      groups.set(key, { values: [...(current?.values || []), point.grams / 1000], timestamp: current?.timestamp ?? point.timestamp })
-    }
-    return [...groups.entries()]
-  }, [chartMeasurements, settings.dayStart, settings.language])
-
-  const changeDate = (delta: number) => {
-    const date = selectedDate ? new Date(`${selectedDate}T12:00:00`) : new Date(clock)
-    date.setDate(date.getDate() + delta)
-    setSelectedDate(dateKey(date.getTime()))
-  }
 
   const renderHeader = () => (
     <header className="topbar">
@@ -536,121 +446,6 @@ function App() {
       </section>
     </>
   )
-
-  const renderStatsTabs = () => (
-    <div className="period-tabs">{STATS_PERIODS.map((value) => {
-      const label = { '1': t('day'), '7': t('week'), '30': t('month'), '90': t('threeMonths'), '365': t('year'), all: t('all') }[value]
-      return <button key={value} className={statsPeriod === value ? 'active' : ''} onClick={() => setStatsPeriod(value)}>{label}</button>
-    })}</div>
-  )
-
-  const renderPeriodStats = () => {
-    if (!periodStats) return null
-    const { weight, goal, sleep: sleepStats, activity, topTags } = periodStats
-    const unit = settings.unit
-    const kinds: EntryKind[] = ['weight', 'food', 'drink', 'sleep', 'note']
-    return <section className="page-section">
-      <div className="page-heading"><div><p className="eyebrow">{periodLabel(periodStats.from, periodStats.to)}</p><h1>{t('stats')}</h1></div><button className="button secondary" onClick={() => void handlePeriodCopy()}><Copy size={15} />{t('copy')}</button></div>
-      {renderStatsTabs()}
-      <div className="summary-weight">
-        <p className="section-label">{t('weight')}</p>
-        {weight.start && weight.end
-          ? <div className="weight-sequence"><strong>{formatWeight(weight.start.grams, unit)}</strong><span>→</span><strong>{formatWeight(weight.end.grams, unit)}</strong><small>{unit}</small></div>
-          : <p className="muted-copy">{t('emptyWeight')}</p>}
-        {weight.change !== null && <p className="muted-copy">{t('change')}: {formatSignedWeight(weight.change, unit)} {unit}
-          {weight.trendPerWeek !== null && <> · {t('trend')}: {t('perWeek', { value: formatSignedWeight(weight.trendPerWeek, unit), unit })}</>}</p>}
-        <p className="muted-copy">{t('measuredDays', { count: weight.measuredDays, total: periodStats.totalDays })}</p>
-      </div>
-      {weight.min && weight.max && <div className="range-cards period-range">
-        <button className="range-card" onClick={() => setToast(`${t('min')} · ${new Date(weight.min!.timestamp).toLocaleString(settings.language, { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' })}`)}><TrendingDown size={17} /><span>{t('min')} · {formatShortDate(weight.min.timestamp, settings.language)}</span><strong>{formatWeight(weight.min.grams, unit)}</strong></button>
-        <button className="range-card" onClick={() => setToast(`${t('max')} · ${new Date(weight.max!.timestamp).toLocaleString(settings.language, { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' })}`)}><TrendingUp size={17} /><span>{t('max')} · {formatShortDate(weight.max.timestamp, settings.language)}</span><strong>{formatWeight(weight.max.grams, unit)}</strong></button>
-      </div>}
-      {weight.averageMorning !== null && <div className="stat-grid">
-        <div className="stat-tile"><span>{t('averageMorning')}</span><strong>{formatWeight(weight.averageMorning, unit)} <small>{unit}</small></strong></div>
-        <div className="stat-tile"><span>{t('averageFluctuation')}</span><strong>{weight.averageDailyRange === null ? '—' : <>{weight.averageDailyRange} <small>{t('gram')}</small></>}</strong></div>
-      </div>}
-      {goal && <div className="summary-block"><div className="block-heading"><Target size={17} /><h2>{t('goal')}</h2></div><p>{t('goalOnTrack', { count: goal.onTrackDays, total: goal.evaluatedDays })}</p><small>{t('goalOnTrackHint')}</small></div>}
-      <div className="summary-block"><div className="block-heading"><Moon size={17} /><h2>{t('sleep')}</h2></div>
-        {sleepStats.averageMinutes === null ? <p className="muted-copy">—</p> : <div className="stat-grid compact">
-          <div className="stat-tile"><span>{t('average')}</span><strong>{formatDuration(sleepStats.averageMinutes)}</strong></div>
-          <div className="stat-tile"><span>{t('nights')}</span><strong>{sleepStats.nights}</strong></div>
-          <div className="stat-tile"><span>{t('shortest')}</span><strong>{formatDuration(sleepStats.shortestMinutes!)}</strong></div>
-          <div className="stat-tile"><span>{t('longest')}</span><strong>{formatDuration(sleepStats.longestMinutes!)}</strong></div>
-        </div>}
-        <small>{t('sleepHow')}</small>
-      </div>
-      <div className="summary-block"><div className="block-heading"><Activity size={17} /><h2>{t('activity')}</h2></div>
-        <div className="stat-grid compact">
-          <div className="stat-tile"><span>{t('entries')}</span><strong>{activity.entries}</strong></div>
-          <div className="stat-tile"><span>{t('activeDays')}</span><strong>{activity.activeDays}</strong></div>
-          <div className="stat-tile"><span>{t('streak')}</span><strong>{activity.streak}</strong></div>
-        </div>
-        {activity.entries > 0 && <ul className="clean-list">{kinds.filter((kind) => activity.byKind[kind]).map((kind) => <li key={kind}>{t(kind)}<strong>{activity.byKind[kind]}</strong></li>)}</ul>}
-      </div>
-      {topTags.length > 0 && <div className="summary-block"><div className="block-heading"><TagIcon size={17} /><h2>{t('topTags')}</h2></div>
-        <ul className="clean-list">{topTags.map(({ tag, count }) => <li key={tag.id}><span className="tag-name"><i style={{ backgroundColor: tag.color }} />{tag.name}</span><strong>{count}</strong></li>)}</ul>
-      </div>}
-    </section>
-  }
-
-  const renderStats = () => statsPeriod !== '1' ? renderPeriodStats() : (
-    <section className="page-section">
-      <div className="page-heading"><div><p className="eyebrow">{t('today')}</p><h1>{t('stats')}</h1></div><button className="button secondary" onClick={() => void handleCopy()}><Copy size={15} />{t('copy')}</button></div>
-      {renderStatsTabs()}
-      <div className="date-jump stats-date">
-        <button className="small-icon" onClick={() => changeDate(-1)} aria-label={t('previousDay')}><ChevronLeft size={16} /></button>
-        <label><CalendarDays size={14} /><input type="date" aria-label={t('chooseSummaryDate')} value={selectedDate || dateKey(clock)} onChange={(event) => setSelectedDate(event.target.value)} /></label>
-        <button className="small-icon" onClick={() => changeDate(1)} aria-label={t('nextDay')}><ChevronRight size={16} /></button>
-      </div>
-      {settings.goal.enabled && getGoalGrams(new Date(summaryReference), settings) !== null && <div className="goal-summary"><span>{t('goal')}</span><strong>{formatWeight(getGoalGrams(new Date(summaryReference), settings)!, settings.unit)} {settings.unit}</strong></div>}
-      <div className="summary-weight">
-        <p className="section-label">{t('weight')}</p>
-        {summary.first === null ? <p className="muted-copy">{t('emptyWeight')}</p> : <div className="weight-sequence"><strong>{formatWeight(summary.first, settings.unit)}</strong><span>→</span><strong>{formatWeight(summary.last!, settings.unit)}</strong><small>{settings.unit}</small></div>}
-        {summary.first !== null && summary.last !== null && <p className="muted-copy">{t('weightChange')}: {summary.last - summary.first > 0 ? '+' : ''}{summary.last - summary.first} {t('gram')}</p>}
-      </div>
-      {summary.min !== null && <div className="range-panel">
-        <div className="range-cards">
-          <button className="range-card" onClick={() => setToast(`${t('min')} · ${formatTime(summary.measurements.find((item) => item.grams === summary.min)!.timestamp, settings.language)}`)}><TrendingDown size={17} /><span>{t('min')}</span><strong>{formatWeight(summary.min, settings.unit)}</strong></button>
-          <button className="range-card" onClick={() => setToast(`${t('max')} · ${formatTime(summary.measurements.find((item) => item.grams === summary.max)!.timestamp, settings.language)}`)}><TrendingUp size={17} /><span>{t('max')}</span><strong>{formatWeight(summary.max!, settings.unit)}</strong></button>
-        </div>
-        <div className="range-line"><i /><i /></div>
-        <strong className="range-amount">{summary.range === null ? '—' : `${summary.range} g`}</strong><span className="range-caption">{t('fluctuation')}</span>
-      </div>}
-      <div className="summary-block"><div className="block-heading"><Moon size={17} /><h2>{t('sleep')}</h2></div><p>{summary.sleepMinutes ? formatDuration(summary.sleepMinutes) : '—'}</p><small>{t('sleepHow')}</small></div>
-      <div className="summary-block"><div className="block-heading"><TagIcon size={17} /><h2>{t('foodDrink')}</h2></div>{summary.foodAndDrink.length ? <ul className="clean-list">{summary.foodAndDrink.map((item) => <li key={item.id}>{item.text}<time>{formatTime(item.timestamp, settings.language)}</time></li>)}</ul> : <p className="muted-copy">—</p>}</div>
-      {summary.notes.length > 0 && <div className="summary-block"><h2>{t('notes')}</h2><ul className="clean-list">{summary.notes.map((item) => <li key={item.id}>{item.text}</li>)}</ul></div>}
-    </section>
-  )
-
-  const renderChart = () => {
-    const dayMode = chartPeriod === '1'
-    const labels = dayMode
-      ? chartMeasurements.map((point) => formatTime(point.timestamp, settings.language))
-      : weightSeries.map(([date]) => date)
-    const minimums = dayMode ? chartMeasurements.map((point) => point.grams / 1000) : weightSeries.map(([, group]) => Math.min(...group.values))
-    const maximums = dayMode ? minimums : weightSeries.map(([, group]) => Math.max(...group.values))
-    const averages = dayMode ? minimums : weightSeries.map(([, group]) => group.values.reduce((sum, value) => sum + value, 0) / group.values.length)
-    const timestamps = dayMode ? chartMeasurements.map((point) => point.timestamp) : weightSeries.map(([, group]) => group.timestamp)
-    const datasets: ChartDataset<'line', (number | null)[]>[] = dayMode
-      ? [{ label: t('weight'), data: minimums, borderColor: '#879bb5', backgroundColor: '#879bb5', hidden: false, tension: 0.25, pointRadius: 4 }]
-      : [
-          { label: t('min'), data: minimums, borderColor: '#879bb5', backgroundColor: '#879bb5', hidden: !chartLines.min, tension: 0.3, fill: false },
-          { label: t('max'), data: maximums, borderColor: '#a68da9', backgroundColor: 'rgba(166,141,169,.16)', hidden: !chartLines.max, tension: 0.3, fill: '-1' },
-          { label: t('average'), data: averages, borderColor: '#555b64', backgroundColor: '#555b64', hidden: !chartLines.average, tension: 0.3 },
-        ]
-    const goalData = timestamps.map((timestamp) => {
-      const value = settings.goal.enabled ? getGoalGrams(new Date(timestamp), settings) : null
-      return value === null ? null : value / 1000
-    })
-    if (goalData.some((value) => value !== null)) datasets.push({ label: t('goal'), data: goalData, borderColor: '#a68da9', backgroundColor: 'transparent', hidden: false, tension: 0, borderDash: [5, 5] })
-    return <section className="page-section">
-      <div className="page-heading"><div><p className="eyebrow">{t('localData')}</p><h1>{t('chart')}</h1></div></div>
-      <div className="period-tabs">{[['1', t('day')], ['7', t('week')], ['30', t('month')], ['90', t('threeMonths')], ['365', t('year')], ['all', t('all')]].map(([value, label]) => <button key={value} className={chartPeriod === value ? 'active' : ''} onClick={() => setChartPeriod(value)}>{label}</button>)}</div>
-      <div className="chart-card">{chartMeasurements.length ? <Line data={{ labels, datasets }} options={{ responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, plugins: { legend: { display: false } }, scales: { y: { title: { display: true, text: `${t('weight')} (${settings.unit})` }, grid: { color: 'rgba(125,125,125,.12)' } }, x: { grid: { display: false } } } }} /> : <div className="chart-empty"><BarChart3 size={28} /><p>{t('emptyWeight')}</p></div>}</div>
-      <div className="chart-legend">{[['min', t('min'), '#879bb5'], ['average', t('average'), '#555b64'], ['max', t('max'), '#a68da9']].map(([key, label, color]) => <button key={key} onClick={() => setChartLines((current) => ({ ...current, [key]: !current[key as keyof typeof current] }))} className={!chartLines[key as keyof typeof chartLines] ? 'muted' : ''}><i style={{ backgroundColor: color }} />{label}</button>)}</div>
-      <div className="summary-block"><h2>{t('measurementHistory')}</h2>{chartMeasurements.map((measurement) => <div className="history-row" key={measurement.id}><span>{new Date(measurement.timestamp).toLocaleString(settings.language, { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' })}</span><strong>{formatWeight(measurement.grams, settings.unit)} {settings.unit}</strong></div>)}</div>
-    </section>
-  }
 
   const renderGoalSettings = () => {
     const todayDate = new Date(clock)
@@ -721,16 +516,14 @@ function App() {
       {renderHeader()}
       <div className={`main-content ${screen === 'chat' ? 'chat-content' : ''}`}>
         {screen === 'chat' && renderChat()}
-        {screen === 'stats' && renderStats()}
-        {screen === 'chart' && renderChart()}
+        {screen === 'analytics' && <Analytics messages={messages} measurements={measurements} settings={settings} now={clock} />}
         {screen === 'settings' && renderSettings()}
         {screen === 'goal' && renderGoalSettings()}
         {screen === 'privacy' && renderPrivacy()}
       </div>
       <nav className="bottom-nav" aria-label={t('navigation')}>
         <button className={screen === 'chat' ? 'active' : ''} onClick={() => setScreen('chat')}><MessageSquare size={19} />{t('chat')}</button>
-        <button className={screen === 'stats' ? 'active' : ''} onClick={() => setScreen('stats')}><BarChart3 size={19} />{t('stats')}</button>
-        <button className={screen === 'chart' ? 'active' : ''} onClick={() => setScreen('chart')}><LineChart size={19} />{t('chart')}</button>
+        <button className={screen === 'analytics' ? 'active' : ''} onClick={() => setScreen('analytics')}><LineChart size={19} />{t('analytics')}</button>
       </nav>
       {newTagDialog && <div className="welcome-backdrop"><form className="edit-card tag-dialog" role="dialog" aria-modal="true" aria-labelledby="create-tag-title" onSubmit={(event) => void submitNewTag(event)}>
         <button type="button" className="modal-close" onClick={() => setNewTagDialog(false)} aria-label={t('cancel')}><X size={18} /></button>

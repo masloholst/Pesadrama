@@ -47,13 +47,22 @@ export function getDayStart(timestamp: number, dayStart: string): number {
 
 /** Makes `grams` the target for `day` (YYYY-MM-DD); the daily step is applied from the next day on. */
 export function anchorGoal(goal: AppSettings['goal'], grams: number, day: string): AppSettings['goal'] {
-  return { ...goal, startGrams: grams, endGrams: grams, startDate: grams > 0 ? day : '', enabled: true, visible: true, paused: false }
+  const { startDate, startGrams, endGrams, direction, dailyStepGrams, past = [] } = goal
+  const ended = direction && startGrams > 0 && startDate && startDate < day
+  return {
+    ...goal, startGrams: grams, endGrams: grams, startDate: grams > 0 ? day : '', enabled: true, visible: true, paused: false,
+    past: ended ? [...past, { startDate, startGrams, endGrams, direction, dailyStepGrams }] : past,
+  }
 }
 
 export function getGoalGrams(date: Date, settings: AppSettings): number | null {
   const goal = settings.goal
   if (!goal.enabled || goal.endGrams <= 0) return null
   const currentDate = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+  if (goal.direction && goal.startDate && currentDate < new Date(`${goal.startDate}T00:00:00`)) {
+    const plan = [...goal.past ?? []].reverse().find((item) => new Date(`${item.startDate}T00:00:00`) <= currentDate)
+    return plan ? getGoalGrams(date, { ...settings, goal: { ...goal, ...plan, past: [] } }) : null
+  }
   if (goal.direction === 'maintain') return goal.endGrams
   if (goal.direction) {
     if (!goal.startDate || goal.startGrams <= 0) return null
@@ -77,28 +86,6 @@ export function getGoalGrams(date: Date, settings: AppSettings): number | null {
   if (end <= start) return goal.endGrams
   const progress = (current - start) / (end - start)
   return Math.round(goal.startGrams + (goal.endGrams - goal.startGrams) * progress)
-}
-
-export function calculateSummary(messages: Message[], measurements: Measurement[], sleep: SleepSession[], dayStart: string, referenceTime = Date.now()) {
-  const today = getDayStart(referenceTime, dayStart)
-  const dayMessages = messages.filter((message) => getDayStart(message.timestamp, dayStart) === today)
-  const dayMeasurements = measurements.filter((measurement) => getDayStart(measurement.timestamp, dayStart) === today)
-    .sort((a, b) => a.timestamp - b.timestamp)
-  const weights = dayMeasurements.map((measurement) => measurement.grams)
-  const sessions = sleep.filter((session) => session.endAt && getDayStart(session.endAt, dayStart) === today)
-  const sleepMinutes = sessions.reduce((sum, session) => sum + Math.max(0, session.endAt! - session.startAt) / 60000, 0)
-  return {
-    messages: dayMessages,
-    measurements: dayMeasurements,
-    first: weights[0] ?? null,
-    last: weights.at(-1) ?? null,
-    min: weights.length ? Math.min(...weights) : null,
-    max: weights.length ? Math.max(...weights) : null,
-    range: weights.length > 1 ? Math.max(...weights) - Math.min(...weights) : null,
-    sleepMinutes: Math.round(sleepMinutes),
-    foodAndDrink: dayMessages.filter((message) => message.kind === 'food' || message.kind === 'drink'),
-    notes: dayMessages.filter((message) => message.kind === 'note'),
-  }
 }
 
 export function formatWeight(grams: number, unit: 'kg' | 'lb' = 'kg') {

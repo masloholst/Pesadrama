@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { anchorGoal, calculateSummary, getDayStart, getGoalGrams, getSleepAction, inferEntry, parseWeight } from '../src/logic'
+import { anchorGoal, getDayStart, getGoalGrams, getSleepAction, inferEntry, parseWeight } from '../src/logic'
 import { measurementsFromMessages, parseBackup } from '../src/backup'
-import type { AppSettings, Message, Measurement, SleepSession, Tag } from '../src/types'
+import type { AppSettings, Message, Tag } from '../src/types'
 
 const tags: Tag[] = [
   { id: 'coffee', name: 'Кофе', color: '#eee', category: 'drink', usageCount: 0 },
@@ -24,31 +24,9 @@ describe('journal parsing', () => {
   })
 })
 
-describe('daily summary and goal', () => {
-  it('groups entries using the configured day boundary and calculates extrema', () => {
-    const now = new Date(2026, 11, 16, 9).getTime()
-    const messages: Message[] = [
-      { id: 'a', text: '57.1', kind: 'weight', timestamp: now, tagIds: [], createdAt: now, updatedAt: now },
-      { id: 'b', text: '56.8', kind: 'weight', timestamp: now + 1000, tagIds: [], createdAt: now, updatedAt: now },
-    ]
-    const measurements: Measurement[] = [
-      { id: 'a', messageId: 'a', grams: 57100, timestamp: now },
-      { id: 'b', messageId: 'b', grams: 56800, timestamp: now + 1000 },
-    ]
-    const summary = calculateSummary(messages, measurements, [], '06:00', now)
-    expect(summary.first).toBe(57100)
-    expect(summary.last).toBe(56800)
-    expect(summary.min).toBe(56800)
-    expect(summary.max).toBe(57100)
-    expect(summary.range).toBe(300)
+describe('days and goal', () => {
+  it('starts the day at the configured hour', () => {
     expect(getDayStart(new Date(2026, 11, 16, 5).getTime(), '06:00')).toBe(new Date(2026, 11, 15, 6).getTime())
-  })
-
-  it('attributes an overnight sleep period to the day it ends', () => {
-    const end = new Date(2026, 11, 17, 7).getTime()
-    const sleep: SleepSession[] = [{ id: 's1', startAt: new Date(2026, 11, 16, 23).getTime(), endAt: end, startMessageId: 'start', endMessageId: 'end' }]
-    const summary = calculateSummary([], [], sleep, '06:00', end)
-    expect(summary.sleepMinutes).toBe(480)
   })
 
   it('interpolates a date-bounded target without continuing beyond its end', () => {

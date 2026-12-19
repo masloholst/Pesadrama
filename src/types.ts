@@ -50,6 +50,8 @@ export interface GoalSettings {
   paused: boolean
   direction?: GoalDirection
   dailyStepGrams?: number
+  /** Earlier plans, oldest first, so that past days keep the goal they had. */
+  past?: Pick<GoalSettings, 'startDate' | 'startGrams' | 'endGrams' | 'direction' | 'dailyStepGrams'>[]
 }
 
 export interface AppSettings {
