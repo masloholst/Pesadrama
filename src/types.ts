@@ -23,7 +23,8 @@ export interface Tag {
   id: string
   name: string
   color: string
-  category: EntryKind | 'custom'
+  /** 'diary' tags are shown only in the diary, all others only in the journal. */
+  category: EntryKind | 'custom' | 'diary'
   unit?: string
   pinned?: boolean
   sortOrder?: number

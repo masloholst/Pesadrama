@@ -378,8 +378,11 @@
 .diary-line { resize: none; overflow: hidden; outline: none; background: transparent; color: var(--text); }
 .diary-link { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; padding: 0; border: 0; background: none; color: #cdb0ea; font: inherit; font-size: 19px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .diary-link svg { width: 24px; height: 24px; }
-.reports-more + .diary-link { margin-top: 8px; }
 .diary-link:first-child { justify-content: flex-start; width: auto; margin-bottom: 12px; }
 .diary-entry { padding: 0 0 18px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
 .diary-entry p { margin: 6px 0 0; font-size: 20px; line-height: 1.4; overflow-wrap: anywhere; }
 .safety-button:disabled { opacity: .45; cursor: default; }
+.diary-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-anchor: none; }
+.diary-more { margin-bottom: 26px; }
+.diary-tags { display: flex; align-items: center; gap: 10px; }
+.diary-tags .tag-cloud { flex: 1; min-width: 0; padding: 2px 0; }

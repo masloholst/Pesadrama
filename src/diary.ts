@@ -15,11 +15,16 @@ export const isEmptyDiary = (lines: string[]) => lines.every((line) => !line.tri
 export const filledDiary = (entries: DiaryEntry[]) =>
   entries.filter((entry) => !isEmptyDiary(entry.lines)).sort((a, b) => b.id.localeCompare(a.id))
 
-/** The last seven days, filled or not, and the older days that have something written; newest first. */
+/** The last seven days, filled or not, and the older days that have something written; oldest first. */
 export function diaryDays(entries: DiaryEntry[], today: Date) {
   const recent = Array.from({ length: RECENT_DAYS }, (_, index) =>
-    dayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - index)))
-  const oldest = recent[recent.length - 1]
-  const archive = filledDiary(entries).map((entry) => entry.id).filter((id) => id < oldest)
+    dayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - RECENT_DAYS + 1 + index)))
+  const archive = filledDiary(entries).map((entry) => entry.id).filter((id) => id < recent[0]).reverse()
   return { recent, archive }
+}
+
+/** The tag with the separators it needs between the text before and after the cursor. */
+export function tagInsertion(before: string, after: string, name: string) {
+  const lead = !before || /\s$/.test(before) ? '' : /[\p{L}\p{N}]$/u.test(before) ? ', ' : ' '
+  return lead + name + (after && !/^[\s,.!?;:]/.test(after) ? ' ' : '')
 }

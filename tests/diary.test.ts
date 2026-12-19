@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { parseBackup } from '../src/backup'
-import { diaryDays, diaryLines } from '../src/diary'
+import { diaryDays, diaryLines, tagInsertion } from '../src/diary'
 import { buildDiarySheet } from '../src/excelReport'
 
 const entry = (id: string, ...lines: string[]) => ({ id, lines })
@@ -8,9 +8,16 @@ const entry = (id: string, ...lines: string[]) => ({ id, lines })
 it('shows the last seven days and archives older filled days', () => {
   const entries = [entry('2026-12-25', 'x'), entry('2026-12-26', 'recent'), entry('2025-01-05', 'old'), entry('2026-12-01', ' ')]
   expect(diaryDays(entries, new Date(2027, 0, 1, 23))).toEqual({
-    recent: ['2027-01-01', '2026-12-31', '2026-12-30', '2026-12-29', '2026-12-28', '2026-12-27', '2026-12-26'],
-    archive: ['2026-12-25', '2025-01-05'],
+    recent: ['2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01'],
+    archive: ['2025-01-05', '2026-12-25'],
   })
+})
+
+it('separates an inserted tag from the text around it', () => {
+  expect(tagInsertion('', '', 'дота')).toBe('дота')
+  expect(tagInsertion('гуляли', '', 'дота')).toBe(', дота')
+  expect(tagInsertion('гуляли ', 'и ели', 'дота')).toBe('дота ')
+  expect(tagInsertion('гуляли.', ', ели', 'дота')).toBe(' дота')
 })
 
 it('exports every filled day with one column per line', () => {

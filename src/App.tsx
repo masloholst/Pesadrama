@@ -179,7 +179,9 @@ function App() {
     nuts: ['Орешки', 'Frutos secos', 'Nuts'],
   }
   const visibleTags = tags
-    .filter((tag) => !legacyDefaults[tag.id]?.includes(tag.name))
+    .filter((tag) => tag.category !== 'diary' && !legacyDefaults[tag.id]?.includes(tag.name))
+  const journalTags = tags.filter((tag) => tag.category !== 'diary')
+  const diaryTags = tags.filter((tag) => tag.category === 'diary')
 
   const saveDiary = async (day: string, lines: string[]) => {
     const entry: DiaryEntry = { id: day, lines }
@@ -218,7 +220,7 @@ function App() {
     const content = value.trim()
     if (!content) return
     const timestamp = eventTime ?? clock
-    const detected = inferEntry(content, tags)
+    const detected = inferEntry(content, journalTags)
     const kind = chosenKind || detected.kind
     const message = createMessage(content, timestamp, kind, detected.tagIds)
     const result = applyMessage(message, measurements, sleep)
@@ -250,7 +252,7 @@ function App() {
   }
 
   const handleTagClick = async (tag: Tag) => {
-    const kind = tag.category === 'custom' ? undefined : tag.category
+    const kind = tag.category === 'custom' || tag.category === 'diary' ? undefined : tag.category
     await addEntry(tag.name, timestampNow(), kind, false)
   }
 
@@ -285,12 +287,13 @@ function App() {
     const name = rawName.trim().normalize('NFKC')
     if (!name) return false
     const normalizedName = name.toLocaleLowerCase()
-    if (visibleTags.some((tag) => tag.name.trim().normalize('NFKC').toLocaleLowerCase() === normalizedName)) {
+    const forDiary = screen === 'diary'
+    if ((forDiary ? diaryTags : visibleTags).some((tag) => tag.name.trim().normalize('NFKC').toLocaleLowerCase() === normalizedName)) {
       setToast(t('tagExists'))
       return false
     }
     const sortOrder = Math.max(-1, ...tags.map((tag) => tag.sortOrder ?? -1)) + 1
-    const tag: Tag = { id: crypto.randomUUID(), name, color: '#E0E7F8', category: 'custom', sortOrder, usageCount: 0 }
+    const tag: Tag = { id: crypto.randomUUID(), name, color: '#E0E7F8', category: forDiary ? 'diary' : 'custom', sortOrder, usageCount: 0 }
     await db.tags.add(tag)
     await recordChange('tags', [tag.id])
     await refresh()
@@ -547,10 +550,11 @@ function App() {
   return (
     <main className="app-shell">
       {renderHeader()}
-      <div className={`main-content ${screen === 'chat' ? 'chat-content' : ''}`}>
+      <div className={`main-content ${screen === 'chat' || screen === 'diary' ? 'chat-content' : ''}`}>
         {screen === 'chat' && renderChat()}
         {screen === 'analytics' && <Analytics messages={messages} measurements={measurements} settings={settings} now={clock} onError={setAppError} />}
-        {screen === 'diary' && <DiaryPage entries={diary} today={new Date(getDayStart(clock, settings.dayStart))} language={settings.language} onSave={saveDiary} onError={setAppError} />}
+        {screen === 'diary' && <DiaryPage entries={diary} today={new Date(getDayStart(clock, settings.dayStart))} language={settings.language} onSave={saveDiary} onError={setAppError}
+          tags={diaryTags} onAddTag={() => { setTagNameDraft(''); setNewTagDialog(true) }} onTagOptions={(tag) => void handleTagContext(tag)} onDeleteTag={(tag) => void deleteTag(tag)} onReorderTags={reorderTags} />}
         {screen === 'settings' && renderSettings()}
         {screen === 'goal' && renderGoalSettings()}
         {screen === 'privacy' && renderPrivacy()}
@@ -566,7 +570,7 @@ function App() {
         <label>{t('tagName')}<input autoFocus value={tagNameDraft} onChange={(event) => setTagNameDraft(event.target.value)} required /></label>
         <div className="edit-actions"><button type="button" className="button secondary" onClick={() => setNewTagDialog(false)}>{t('cancel')}</button><button className="button primary" disabled={!tagNameDraft.trim()}>{t('save')}</button></div>
       </form></div>}
-      {editing && <div className="welcome-backdrop"><form className="edit-card" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); const textValue = String(data.get('text') || ''); const dateValue = String(data.get('date') || ''); const timeValue = String(data.get('time') || ''); const detected = inferEntry(textValue, tags); const timestamp = new Date(`${dateValue}T${timeValue}:00`).getTime(); void saveEditedMessage(editing, { ...editing, text: textValue, kind: detected.kind, timestamp: Number.isFinite(timestamp) ? timestamp : editing.timestamp, tagIds: detected.tagIds, updatedAt: timestampNow() }) }}>
+      {editing && <div className="welcome-backdrop"><form className="edit-card" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); const textValue = String(data.get('text') || ''); const dateValue = String(data.get('date') || ''); const timeValue = String(data.get('time') || ''); const detected = inferEntry(textValue, journalTags); const timestamp = new Date(`${dateValue}T${timeValue}:00`).getTime(); void saveEditedMessage(editing, { ...editing, text: textValue, kind: detected.kind, timestamp: Number.isFinite(timestamp) ? timestamp : editing.timestamp, tagIds: detected.tagIds, updatedAt: timestampNow() }) }}>
         <button type="button" className="modal-close" onClick={() => setEditing(null)} aria-label={t('cancel')}><X size={18} /></button><h2>{t('edit')}</h2>
         <label>{t('text')}<input name="text" defaultValue={editing.text} required /></label>
         <label>{t('date')}<div className="edit-date-time"><input name="date" type="date" aria-label={t('date')} defaultValue={dateTimeInput(editing.timestamp).slice(0, 10)} required /><TimeInput name="time" label={t('time24')} defaultValue={formatTime(editing.timestamp, settings.language)} /></div></label>
