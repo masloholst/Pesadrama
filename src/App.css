@@ -217,33 +217,31 @@
 @media (min-width: 761px) {
   .app-shell { border-inline: 1px solid var(--border); }
 }
-@media (max-width: 520px) {
-  .topbar { height: calc(52px + env(safe-area-inset-top)); padding-inline: 18px; }
-  .hero { flex-basis: 100px; padding-inline: 18px; }
-  .goal-display { gap: 22px; }
-  .goal-display > .goal-value { font-size: clamp(56px, 18vw, 72px); letter-spacing: -3px; }
-  .goal-caption { gap: 12px; }
-  .goal-caption > small { font-size: 19px; }
-  .goal-edit-icon { width: 27px; height: 27px; }
-  .message-list { padding-inline: 16px; }
-  .composer { padding: 9px 13px 10px; }
-  .composer-form { gap: 6px; }
-  .tag-cloud { gap: 10px; padding-bottom: 13px; }
-  .tag-chip { padding-block: 12px; padding-left: 19px; font-size: 19px; }
-  .composer-form textarea { min-height: 52px; padding: 13px 16px; font-size: 18px; line-height: 24px; }
-  .tag-add { height: 52px; padding-inline: 13px; font-size: 16px; }
-  .message-content p { font-size: 18px; }
-  .message-meta time { font-size: 13px; }
-  .message-menu-button { width: 38px; height: 38px; flex-basis: 38px; }
-  .message-menu { top: 48px; width: 200px; }
-  .message-menu button { padding: 12px 10px; font-size: 16px; }
-  .send-button { width: 48px; height: 48px; flex-basis: 48px; }
-  .send-button svg { width: 21px; height: 21px; }
-  .bottom-nav { min-height: 76px; }
-  .bottom-nav button { gap: 5px; min-width: 92px; font-size: 15px; }
-  .bottom-nav button svg { width: 26px; height: 26px; }
-  .page-section { width: calc(100% - 36px); padding-top: 24px; }.page-heading h1 { font-size: 31px; }.settings-actions .button { font-size: 10px; }
-}
+.topbar { height: calc(52px + env(safe-area-inset-top)); padding-inline: 18px; }
+.hero { flex-basis: 100px; padding-inline: 18px; }
+.goal-display { gap: 22px; }
+.goal-display > .goal-value { font-size: clamp(56px, 18vw, 72px); letter-spacing: -3px; }
+.goal-caption { gap: 12px; }
+.goal-caption > small { font-size: 19px; }
+.goal-edit-icon { width: 27px; height: 27px; }
+.message-list { padding-inline: 16px; }
+.composer { padding: 9px 13px 10px; }
+.composer-form { gap: 6px; }
+.tag-cloud { gap: 10px; padding-bottom: 13px; }
+.tag-chip { padding-block: 12px; padding-left: 19px; font-size: 19px; }
+.composer-form textarea { min-height: 52px; padding: 13px 16px; font-size: 18px; line-height: 24px; }
+.tag-add { height: 52px; padding-inline: 13px; font-size: 16px; }
+.message-content p { font-size: 18px; }
+.message-meta time { font-size: 13px; }
+.message-menu-button { width: 38px; height: 38px; flex-basis: 38px; }
+.message-menu { top: 48px; width: 200px; }
+.message-menu button { padding: 12px 10px; font-size: 16px; }
+.send-button { width: 48px; height: 48px; flex-basis: 48px; }
+.send-button svg { width: 21px; height: 21px; }
+.bottom-nav { min-height: 76px; }
+.bottom-nav button { gap: 5px; min-width: 92px; font-size: 15px; }
+.bottom-nav button svg { width: 26px; height: 26px; }
+.page-section { padding-top: 24px; }.page-heading h1 { font-size: 31px; }.settings-actions .button { font-size: 10px; }
 @media (max-width: 360px) {
   .hero { padding-inline: 14px; }
   .goal-display { gap: 20px; }
@@ -274,10 +272,8 @@
 .backup-reminder { flex-shrink: 0; padding: 12px 18px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .backup-reminder p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; }
 .backup-reminder div { display: flex; gap: 8px; }
-@media (max-width: 520px) {
-  .header-actions .icon-button { width: 44px; height: 44px; margin-right: -9px; color: var(--text); }
-  .header-actions .icon-button svg { width: 25px; height: 25px; }
-}
+.header-actions .icon-button { width: 44px; height: 44px; margin-right: -9px; color: var(--text); }
+.header-actions .icon-button svg { width: 25px; height: 25px; }
 .data-safety { margin-bottom: 26px; }
 .data-safety h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -.3px; }
 .data-safety h2 { margin: 26px 0 12px; font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -.3px; }
@@ -298,89 +294,98 @@
 .data-safety .safety-button.primary { margin-top: 18px; border-color: transparent; background: #8f6bb8; color: #fff; }
 .install-button { margin-bottom: 14px; }
 .install-hint { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
-@media (max-width: 520px) {
-  .account-form input { flex-basis: 100%; height: 50px; }
-  .account-card .button { min-height: 48px; font-size: 15px; }
-  .account-card .privacy-note, .account-notice, .account-error, .account-link { font-size: 14px; }
-}
+.account-form input { flex-basis: 100%; height: 50px; }
+.account-card .button { min-height: 48px; font-size: 15px; }
+.account-card .privacy-note, .account-notice, .account-error, .account-link { font-size: 14px; }
 .preview-toggle { width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
 .preview-toggle svg { width: 19px; height: 19px; }
 .preview-toggle.active { background: #8f6bb8; color: #fff; }
-@media (max-width: 520px) { .preview-toggle { width: 44px; height: 44px; color: var(--text); } .preview-toggle svg { width: 25px; height: 25px; } }
+.preview-toggle { width: 44px; height: 44px; color: var(--text); }
+.preview-toggle svg { width: 25px; height: 25px; }
 
-/* Large type on phones. Last in the file so that it overrides the compact desktop sizes. */
-@media (max-width: 520px) {
-  .brand { font-size: 22px; }
-  .bottom-nav button { font-size: 16px; }
-  .page-section { width: calc(100% - 28px); }
-  .page-heading h1 { font-size: 38px; }
-  .eyebrow, .section-label { font-size: 15px; letter-spacing: .6px; }
-  .page-heading .button, .settings-actions .button, .edit-actions .button, .backup-reminder .button, .account-card .button { min-height: 50px; padding-inline: 16px; font-size: 17px; }
-  .page-heading .icon-button { width: 48px; height: 48px; color: var(--text); }
-  .page-heading .icon-button svg { width: 28px; height: 28px; }
-  .summary-block h2, .setting-card h2 { font-size: 22px; }
+/* Large type on every screen. Last in the file so that it overrides the compact sizes above. */
+.brand { font-size: 22px; }
+.bottom-nav button { font-size: 16px; }
+.page-section { width: min(100% - 28px, 620px); }
+.page-heading h1 { font-size: 38px; }
+.eyebrow, .section-label { font-size: 15px; letter-spacing: .6px; }
+.page-heading .button, .settings-actions .button, .edit-actions .button, .backup-reminder .button, .account-card .button { min-height: 50px; padding-inline: 16px; font-size: 17px; }
+.page-heading .icon-button { width: 48px; height: 48px; color: var(--text); }
+.page-heading .icon-button svg { width: 28px; height: 28px; }
+.summary-block h2, .setting-card h2 { font-size: 22px; }
 
-  /* Goal: the label goes above its field, so both can be large. */
-  .goal-page .setting-card { padding: 4px 18px; }
-  .goal-page .setting-row { flex-direction: column; align-items: stretch; gap: 12px; padding: 20px 0; font-size: 21px; line-height: 1.35; }
-  .goal-page .setting-row:first-child { border-top: 0; }
-  .goal-page .setting-row input, .goal-page .setting-row select { width: 100%; max-width: none; height: 62px; padding: 0 16px; border-radius: 14px; font-size: 26px; }
-  .goal-page .setting-row select { font-size: 22px; }
-  .goal-step-input { gap: 14px; font-size: 24px; }
-  .goal-step-input input { flex: 1; min-width: 0; }
+/* Goal: the label goes above its field, so both can be large. */
+.goal-page .setting-card { padding: 4px 18px; }
+.goal-page .setting-row { flex-direction: column; align-items: stretch; gap: 12px; padding: 20px 0; font-size: 21px; line-height: 1.35; }
+.goal-page .setting-row:first-child { border-top: 0; }
+.goal-page .setting-row input, .goal-page .setting-row select { width: 100%; max-width: none; height: 62px; padding: 0 16px; border-radius: 14px; font-size: 26px; }
+.goal-page .setting-row select { font-size: 22px; }
+.goal-step-input { gap: 14px; font-size: 24px; }
+.goal-step-input input { flex: 1; min-width: 0; }
 
-  .muted-copy, .clean-list li, .history-row, .chart-empty { font-size: 18px; line-height: 1.45; }
-  .clean-list time, .history-row span { font-size: 17px; }
-  .clean-list .tag-name { font-size: 18px; }
-  .summary-block > p { font-size: 22px; }
-  .summary-block > p.muted-copy { font-size: 18px; }
-  .summary-block small, .range-caption { font-size: 16px; line-height: 1.45; }
-  .period-tabs button { padding: 11px 16px; font-size: 18px; }
-  .stat-grid, .stat-grid.compact { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
-  .stat-tile span, .range-card span { font-size: 16px; letter-spacing: 0; }
-  .stat-tile strong { font-size: 26px; }
-  .stat-tile small { font-size: 17px; }
-  .range-card strong { font-size: 32px; }
-  .range-amount { font-size: 24px; }
-  .weight-sequence { flex-wrap: wrap; }
-  .weight-sequence strong { font-size: 40px; }
-  .weight-sequence span, .weight-sequence small { font-size: 20px; }
-  .date-jump, .date-jump input { font-size: 19px; }
-  .date-jump input { width: 168px; }
-  .date-jump .small-icon { width: 46px; height: 46px; }
-  .date-jump svg { width: 24px; height: 24px; }
-  .goal-summary, .goal-summary span { font-size: 18px; }
-  .goal-summary strong { font-size: 24px; }
-  .chart-legend { flex-wrap: wrap; gap: 10px 22px; }
-  .chart-legend button { min-height: 36px; gap: 9px; font-size: 18px; }
-  .chart-legend i { width: 12px; height: 12px; }
+.muted-copy, .clean-list li, .history-row, .chart-empty { font-size: 18px; line-height: 1.45; }
+.clean-list time, .history-row span { font-size: 17px; }
+.clean-list .tag-name { font-size: 18px; }
+.summary-block > p { font-size: 22px; }
+.summary-block > p.muted-copy { font-size: 18px; }
+.summary-block small, .range-caption { font-size: 16px; line-height: 1.45; }
+.period-tabs button { padding: 11px 16px; font-size: 18px; }
+.stat-grid, .stat-grid.compact { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.stat-tile span, .range-card span { font-size: 16px; letter-spacing: 0; }
+.stat-tile strong { font-size: 26px; }
+.stat-tile small { font-size: 17px; }
+.range-card strong { font-size: 32px; }
+.range-amount { font-size: 24px; }
+.weight-sequence { flex-wrap: wrap; }
+.weight-sequence strong { font-size: 40px; }
+.weight-sequence span, .weight-sequence small { font-size: 20px; }
+.date-jump, .date-jump input { font-size: 19px; }
+.date-jump input { width: 168px; }
+.date-jump .small-icon { width: 46px; height: 46px; }
+.date-jump svg { width: 24px; height: 24px; }
+.goal-summary, .goal-summary span { font-size: 18px; }
+.goal-summary strong { font-size: 24px; }
+.chart-legend { flex-wrap: wrap; gap: 10px 22px; }
+.chart-legend button { min-height: 36px; gap: 9px; font-size: 18px; }
+.chart-legend i { width: 12px; height: 12px; }
 
-  .data-safety h1 { font-size: 29px; }
-  .data-safety h2 { font-size: 26px; }
-  .data-safety > p { font-size: 18px; }
-  .data-safety > small { font-size: 17px; }
-  .safety-list li { min-height: 56px; padding-block: 8px; font-size: 18px; line-height: 1.3; }
-  .safety-list svg { width: 25px; height: 25px; }
-  .safety-button { min-height: 62px; font-size: 21px; }
-  .account-form input { height: 58px; font-size: 19px; }
-  .account-card .privacy-note, .privacy-note, .install-hint, .account-notice, .account-error, .account-link, .backup-reminder p { font-size: 17px; line-height: 1.5; }
-  .text-button { min-height: 44px; font-size: 18px; }
-  .app-version { font-size: 16px; }
-  .privacy-page .setting-card p { font-size: 17px; }
+.data-safety h1 { font-size: 29px; }
+.data-safety h2 { font-size: 26px; }
+.data-safety > p { font-size: 18px; }
+.data-safety > small { font-size: 17px; }
+.safety-list li { min-height: 56px; padding-block: 8px; font-size: 18px; line-height: 1.3; }
+.safety-list svg { width: 25px; height: 25px; }
+.safety-button { min-height: 62px; font-size: 21px; }
+.account-form input { height: 58px; font-size: 19px; }
+.account-card .privacy-note, .privacy-note, .install-hint, .account-notice, .account-error, .account-link, .backup-reminder p { font-size: 17px; line-height: 1.5; }
+.text-button { min-height: 44px; font-size: 18px; }
+.app-version { font-size: 16px; }
+.privacy-page .setting-card p { font-size: 17px; }
 
-  .edit-card { padding: 26px 20px; }
-  .edit-card h2 { font-size: 26px; }
-  .edit-card label { font-size: 18px; }
-  .edit-card input, .edit-card select { width: 100%; min-width: 0; height: 56px; font-size: 20px; }
-  .modal-close { width: 44px; height: 44px; }
-  .modal-close svg { width: 24px; height: 24px; }
-  .toast { width: max-content; max-width: calc(100vw - 28px); bottom: calc(96px + env(safe-area-inset-bottom)); font-size: 17px; }
-}
+.edit-card { padding: 26px 20px; }
+.edit-card h2 { font-size: 26px; }
+.edit-card label { font-size: 18px; }
+.edit-card input, .edit-card select { width: 100%; min-width: 0; height: 56px; font-size: 20px; }
+.modal-close { width: 44px; height: 44px; }
+.modal-close svg { width: 24px; height: 24px; }
+.toast { width: max-content; max-width: calc(100vw - 28px); bottom: calc(96px + env(safe-area-inset-bottom)); font-size: 17px; }
 
 .confirm-dialog p { margin: 0; font-size: 16px; line-height: 1.5; white-space: pre-line; }
 .confirm-dialog .button.danger, .tag-options .button.danger { border-color: var(--danger); }
 .tag-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
-@media (max-width: 520px) {
-  .confirm-dialog p { font-size: 20px; }
-  .confirm-dialog .edit-actions .button, .tag-options .button { flex: 1; min-height: 54px; font-size: 18px; }
-}
+.confirm-dialog p { font-size: 20px; }
+.confirm-dialog .edit-actions .button, .tag-options .button { flex: 1; min-height: 54px; font-size: 18px; }
+
+/* Journal */
+.message-content p { font-size: 24px; line-height: 1.35; }
+.message-meta time { font-size: 17px; }
+.message-menu-button { width: 46px; height: 46px; flex-basis: 46px; }
+.message-menu-button svg { width: 24px; height: 24px; }
+.message-menu { top: 54px; width: 220px; }
+.message-menu button { padding: 14px 12px; font-size: 18px; }
+.message-menu button svg { width: 20px; height: 20px; }
+.tag-chip { font-size: 20px; }
+.composer-form textarea { font-size: 19px; }
+.tag-add { font-size: 17px; }
+.bottom-nav button { font-size: 17px; }
+.bottom-nav button svg { width: 28px; height: 28px; }
