@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, CircleAlert, Copy, Download, Ellipsis, Globe, LineChart, MessageSquare, Pencil, Send, Settings2, Settings, Smartphone, Trash2, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, CircleAlert, Copy, Download, Ellipsis, Globe, LineChart, NotebookPen, MessageSquare, Pencil, Send, Settings2, Settings, Smartphone, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import './i18n'
 import { db, DEFAULT_SETTINGS, initializeDatabase } from './database'
 import { parseBackup } from './backup'
-import { anchorGoal, applyMessage, createMessage, formatWeight, getGoalGrams, inferEntry, parseWeight, repairGoal } from './logic'
+import { anchorGoal, applyMessage, createMessage, formatWeight, getDayStart, getGoalGrams, inferEntry, parseWeight, repairGoal } from './logic'
 import { syncBackend } from './sync'
 import { revealAccount } from './sync/accountAccess'
 import { AccountCard } from './sync/AccountCard'
@@ -14,8 +14,10 @@ import { LAST_BACKUP_KEY } from './backupSchedule'
 import { POLICY_DATE, PRIVACY_POLICY } from './privacyPolicy'
 import type { SyncCollection } from './sync/types'
 import { useSync } from './sync/useSync'
-import type { AppSettings, EntryKind, GoalDirection, Measurement, Message, SleepSession, Tag } from './types'
+import type { AppSettings, DiaryEntry, EntryKind, GoalDirection, Measurement, Message, SleepSession, Tag } from './types'
 import { Analytics } from './Analytics'
+import { isEmptyDiary } from './diary'
+import { DiaryPage } from './DiaryPage'
 import { DataSafety } from './DataSafety'
 import { useInstall } from './install'
 import { isPreview, togglePreview } from './preview'
@@ -25,7 +27,7 @@ import { TimeInput } from './TimeInput'
 import { TagCloud } from './TagCloud'
 import './App.css'
 
-type Screen = 'chat' | 'analytics' | 'settings' | 'goal' | 'privacy'
+type Screen = 'chat' | 'analytics' | 'diary' | 'settings' | 'goal' | 'privacy'
 
 function downloadFile(name: string, content: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }))
@@ -67,6 +69,7 @@ function App() {
   const [measurements, setMeasurements] = useState<Measurement[]>([])
   const [sleep, setSleep] = useState<SleepSession[]>([])
   const [tags, setTags] = useState<Tag[]>([])
+  const [diary, setDiary] = useState<DiaryEntry[]>([])
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS)
   const [text, setText] = useState('')
   const [goalTargetDraft, setGoalTargetDraft] = useState('')
@@ -82,11 +85,12 @@ function App() {
   const listRef = useRef<HTMLElement>(null)
 
   const refresh = async () => {
-    const [allMessages, allMeasurements, allSleep, allTags, savedSettings] = await Promise.all([
-      db.messages.toArray(), db.measurements.toArray(), db.sleepSessions.toArray(), db.tags.toArray(), db.settings.get('main'),
+    const [allMessages, allMeasurements, allSleep, allTags, savedSettings, allDiary] = await Promise.all([
+      db.messages.toArray(), db.measurements.toArray(), db.sleepSessions.toArray(), db.tags.toArray(), db.settings.get('main'), db.diary.toArray(),
     ])
     setMessages(allMessages.sort((a, b) => a.timestamp - b.timestamp))
     setMeasurements(allMeasurements)
+    setDiary(allDiary)
     setSleep(allSleep)
     setTags(allTags.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER) || b.usageCount - a.usageCount))
     if (savedSettings) {
@@ -176,6 +180,19 @@ function App() {
   }
   const visibleTags = tags
     .filter((tag) => !legacyDefaults[tag.id]?.includes(tag.name))
+
+  const saveDiary = async (day: string, lines: string[]) => {
+    const entry: DiaryEntry = { id: day, lines }
+    const empty = isEmptyDiary(lines)
+    setDiary((current) => [...current.filter((item) => item.id !== day), ...(empty ? [] : [entry])])
+    try {
+      if (empty) await db.diary.delete(day)
+      else await db.diary.put(entry)
+      await recordChange('diary', [day])
+    } catch (error) {
+      setAppError(error instanceof Error ? error.message : 'Unable to save the diary')
+    }
+  }
 
   const reorderTags = async (ids: string[]) => {
     const visibleIds = new Set(ids)
@@ -319,7 +336,7 @@ function App() {
   }
 
   const exportJson = async () => {
-    const payload = { version: 1, exportedAt: new Date().toISOString(), messages: await db.messages.toArray(), tags: await db.tags.toArray(), settings: (await db.settings.get('main'))?.value, sleepSessions: await db.sleepSessions.toArray() }
+    const payload = { version: 1, exportedAt: new Date().toISOString(), messages: await db.messages.toArray(), tags: await db.tags.toArray(), settings: (await db.settings.get('main'))?.value, sleepSessions: await db.sleepSessions.toArray(), diary: await db.diary.toArray() }
     downloadFile(`pesadrama-backup-${dateKey(Date.now())}.json`, JSON.stringify(payload, null, 2), 'application/json')
     localStorage.setItem(LAST_BACKUP_KEY, String(Date.now()))
     setToast(t('backupSaved'))
@@ -332,7 +349,8 @@ function App() {
     if (!file) return
     try {
       const data = parseBackup(await file.text())
-      await db.transaction('rw', db.messages, db.tags, db.settings, async () => {
+      await db.transaction('rw', db.messages, db.tags, db.settings, db.diary, async () => {
+        if (data.diary) await db.diary.bulkPut(data.diary)
         await db.messages.bulkPut(data.messages)
         if (data.tags) await db.tags.bulkPut(data.tags)
         if (data.settings) await db.settings.put({ id: 'main', value: data.settings })
@@ -340,6 +358,7 @@ function App() {
       await recordChange('messages', data.messages.map((item) => item.id))
       if (data.tags) await recordChange('tags', data.tags.map((item) => item.id))
       if (data.settings) await recordChange('settings', ['main'])
+      if (data.diary) await recordChange('diary', data.diary.map((item) => item.id))
       await rebuildLocalDerived()
       await refresh()
       setToast(t('backupImported'))
@@ -352,12 +371,14 @@ function App() {
     if (!await askConfirm(`${t('deleteAll')}? ${t(sync.user ? 'deleteConfirmCloud' : 'deleteConfirm')}`, t('delete'))) return
     const messageIds = messages.map((item) => item.id)
     const tagIds = tags.map((item) => item.id)
-    await db.transaction('rw', db.messages, db.measurements, db.sleepSessions, db.tags, db.settings, async () => {
-      await Promise.all([db.messages.clear(), db.measurements.clear(), db.sleepSessions.clear(), db.tags.clear(), db.settings.clear()])
+    const diaryIds = diary.map((item) => item.id)
+    await db.transaction('rw', [db.messages, db.measurements, db.sleepSessions, db.tags, db.settings, db.diary], async () => {
+      await Promise.all([db.diary.clear(), db.messages.clear(), db.measurements.clear(), db.sleepSessions.clear(), db.tags.clear(), db.settings.clear()])
     })
     await initializeDatabase()
     await recordChange('messages', messageIds)
     await recordChange('tags', tagIds)
+    await recordChange('diary', diaryIds)
     await recordChange('settings', ['main'])
     await refresh()
   }
@@ -529,6 +550,7 @@ function App() {
       <div className={`main-content ${screen === 'chat' ? 'chat-content' : ''}`}>
         {screen === 'chat' && renderChat()}
         {screen === 'analytics' && <Analytics messages={messages} measurements={measurements} settings={settings} now={clock} onError={setAppError} />}
+        {screen === 'diary' && <DiaryPage entries={diary} today={new Date(getDayStart(clock, settings.dayStart))} language={settings.language} onSave={saveDiary} />}
         {screen === 'settings' && renderSettings()}
         {screen === 'goal' && renderGoalSettings()}
         {screen === 'privacy' && renderPrivacy()}
@@ -536,6 +558,7 @@ function App() {
       <nav className="bottom-nav" aria-label={t('navigation')}>
         <button className={screen === 'chat' ? 'active' : ''} onClick={() => setScreen('chat')}><MessageSquare size={19} />{t('chat')}</button>
         <button className={screen === 'analytics' ? 'active' : ''} onClick={() => setScreen('analytics')}><LineChart size={19} />{t('analytics')}</button>
+        <button className={screen === 'diary' ? 'active' : ''} onClick={() => setScreen('diary')}><NotebookPen size={19} />{t('diary')}</button>
       </nav>
       {newTagDialog && <div className="welcome-backdrop"><form className="edit-card tag-dialog" role="dialog" aria-modal="true" aria-labelledby="create-tag-title" onSubmit={(event) => void submitNewTag(event)}>
         <button type="button" className="modal-close" onClick={() => setNewTagDialog(false)} aria-label={t('cancel')}><X size={18} /></button>

@@ -38,6 +38,12 @@ export interface SleepSession {
   endMessageId?: string
 }
 
+export interface DiaryEntry {
+  /** The day, YYYY-MM-DD. */
+  id: string
+  lines: string[]
+}
+
 export type GoalDirection = 'lose' | 'gain' | 'maintain'
 
 export interface GoalSettings {

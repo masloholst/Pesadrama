@@ -1,4 +1,4 @@
-import type { AppSettings, Measurement, Message, SleepSession, Tag } from './types'
+import type { AppSettings, DiaryEntry, Measurement, Message, SleepSession, Tag } from './types'
 import { parseWeight } from './logic'
 
 export interface JournalBackup {
@@ -7,6 +7,7 @@ export interface JournalBackup {
   messages: Message[]
   tags?: Tag[]
   settings?: AppSettings
+  diary?: DiaryEntry[]
   sleepSessions?: SleepSession[]
 }
 
@@ -25,6 +26,12 @@ export function isValidTag(item: unknown): item is Tag {
   const value = item as Partial<Tag> | null
   return Boolean(value) && typeof value!.id === 'string' && typeof value!.name === 'string' && typeof value!.color === 'string' &&
     typeof value!.category === 'string' && typeof value!.usageCount === 'number'
+}
+
+export function isValidDiaryEntry(item: unknown): item is DiaryEntry {
+  const value = item as Partial<DiaryEntry> | null
+  return Boolean(value) && typeof value!.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value!.id) &&
+    Array.isArray(value!.lines) && value!.lines.every((line) => typeof line === 'string')
 }
 
 export function isValidSleepSession(item: unknown): item is SleepSession {
@@ -54,6 +61,7 @@ export function parseBackup(source: string): JournalBackup {
     throw new Error('Invalid sleep data in backup')
   }
   if (data.settings !== undefined && !isValidSettings(data.settings)) throw new Error('Invalid settings in backup')
+  if (data.diary !== undefined && (!Array.isArray(data.diary) || !data.diary.every(isValidDiaryEntry))) throw new Error('Invalid diary in backup')
   return data as JournalBackup
 }
 

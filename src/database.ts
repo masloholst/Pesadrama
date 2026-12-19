@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import type { AppSettings, Measurement, Message, SleepSession, Tag } from './types'
+import type { AppSettings, DiaryEntry, Measurement, Message, SleepSession, Tag } from './types'
 import { storageName } from './preview'
 import type { PendingChange, SyncState } from './sync/types'
 
@@ -9,6 +9,7 @@ export class PesaDramaDatabase extends Dexie {
   tags!: Table<Tag, string>
   sleepSessions!: Table<SleepSession, string>
   settings!: Table<{ id: 'main'; value: AppSettings }, string>
+  diary!: Table<DiaryEntry, string>
   /** Local changes not yet sent to the cloud (one row per changed record). */
   pending!: Table<PendingChange, string>
   /** Sync bookkeeping: which account this device is linked to and the pull cursor. */
@@ -27,6 +28,9 @@ export class PesaDramaDatabase extends Dexie {
       pending: 'key, collection',
       syncState: 'id',
     })
+    this.version(3).stores({ diary: 'id' }).upgrade((transaction) =>
+      // Versions without a diary skipped its records, so the next sync reads everything again.
+      transaction.table('syncState').toCollection().modify((state: SyncState) => { state.cursor = null }))
   }
 }
 

@@ -1,7 +1,7 @@
-import { isValidMessage, isValidSettings, isValidTag } from '../backup'
+import { isValidDiaryEntry, isValidMessage, isValidSettings, isValidTag } from '../backup'
 import { db, initializeDatabase } from '../database'
 import { rebuildDerived } from '../logic'
-import type { AppSettings, Message, Tag } from '../types'
+import type { AppSettings, DiaryEntry, Message, Tag } from '../types'
 import { pendingKey, type AuthUser, type PendingChange, type SyncBackend, type SyncCollection, type SyncRecord } from './types'
 
 // ---------- pure helpers (unit-tested) ----------
@@ -22,6 +22,7 @@ export function isValidRecord(record: SyncRecord): boolean {
   if (record.deleted) return record.collection !== 'settings'
   if (record.collection === 'messages') return isValidMessage(record.data) && record.data.id === record.id
   if (record.collection === 'tags') return isValidTag(record.data) && record.data.id === record.id
+  if (record.collection === 'diary') return isValidDiaryEntry(record.data) && record.data.id === record.id
   return record.id === 'main' && isValidSettings(record.data)
 }
 
@@ -75,10 +76,10 @@ export async function rebuildLocalDerived() {
 
 /** Removes the journal from this device (used on sign-out and when another account signs in). */
 export async function clearLocalJournal() {
-  await db.transaction('rw', [db.messages, db.measurements, db.sleepSessions, db.tags, db.settings, db.pending, db.syncState], async () => {
+  await db.transaction('rw', [db.messages, db.measurements, db.sleepSessions, db.tags, db.settings, db.diary, db.pending, db.syncState], async () => {
     await Promise.all([
       db.messages.clear(), db.measurements.clear(), db.sleepSessions.clear(), db.tags.clear(),
-      db.settings.clear(), db.pending.clear(), db.syncState.clear(),
+      db.settings.clear(), db.diary.clear(), db.pending.clear(), db.syncState.clear(),
     ])
   })
   await initializeDatabase()
@@ -87,6 +88,7 @@ export async function clearLocalJournal() {
 async function readLocal(collection: SyncCollection, id: string): Promise<unknown | undefined> {
   if (collection === 'messages') return db.messages.get(id)
   if (collection === 'tags') return db.tags.get(id)
+  if (collection === 'diary') return db.diary.get(id)
   return (await db.settings.get('main'))?.value
 }
 
@@ -99,7 +101,7 @@ function comparable(collection: SyncCollection, data: unknown) {
 /** Applies server records locally. Returns how many actually changed something. */
 async function applyIncoming(records: SyncRecord[], respectPending: boolean): Promise<number> {
   let changed = 0
-  await db.transaction('rw', [db.messages, db.tags, db.settings, db.pending], async () => {
+  await db.transaction('rw', [db.messages, db.tags, db.settings, db.diary, db.pending], async () => {
     const pending = new Map((respectPending ? await db.pending.toArray() : []).map((item) => [item.key, item]))
     for (const record of selectIncoming(records, pending)) {
       const key = pendingKey(record.collection, record.id)
@@ -109,12 +111,14 @@ async function applyIncoming(records: SyncRecord[], respectPending: boolean): Pr
         if (local === undefined) continue
         if (record.collection === 'messages') await db.messages.delete(record.id)
         if (record.collection === 'tags') await db.tags.delete(record.id)
+        if (record.collection === 'diary') await db.diary.delete(record.id)
         changed += 1
         continue
       }
       if (local !== undefined && comparable(record.collection, local) === comparable(record.collection, record.data)) continue
       if (record.collection === 'messages') await db.messages.put(record.data as Message)
       if (record.collection === 'tags') await db.tags.put({ ...(record.data as Tag), usageCount: (local as Tag | undefined)?.usageCount ?? 0 })
+      if (record.collection === 'diary') await db.diary.put(record.data as DiaryEntry)
       if (record.collection === 'settings') await db.settings.put({ id: 'main', value: record.data as AppSettings })
       changed += 1
     }
@@ -157,11 +161,12 @@ async function linkAccount(backend: SyncBackend, user: AuthUser, previousUserId:
   await db.pending.clear()
   let changed = await applyIncoming(records, false)
   const remoteKeys = new Set(records.map((record) => pendingKey(record.collection, record.id)))
-  const [messages, tags, settings] = await Promise.all([db.messages.toArray(), db.tags.toArray(), db.settings.get('main')])
+  const [messages, tags, settings, diary] = await Promise.all([db.messages.toArray(), db.tags.toArray(), db.settings.get('main'), db.diary.toArray()])
   const now = Date.now()
   const localOnly = (collection: SyncCollection, ids: string[]) => ids.filter((id) => !remoteKeys.has(pendingKey(collection, id)))
   await markChanged('messages', localOnly('messages', messages.map((item) => item.id)), now)
   await markChanged('tags', localOnly('tags', tags.map((item) => item.id)), now)
+  await markChanged('diary', localOnly('diary', diary.map((item) => item.id)), now)
   if (settings) await markChanged('settings', localOnly('settings', ['main']), now)
   await pushPending(backend)
   await db.syncState.put({ id: 'main', userId: user.id, cursor, lastSyncedAt: Date.now() })

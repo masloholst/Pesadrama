@@ -12,7 +12,7 @@
  *   every device rebuilds it from messages.
  */
 
-export type SyncCollection = 'messages' | 'tags' | 'settings'
+export type SyncCollection = 'messages' | 'tags' | 'settings' | 'diary'
 
 export interface SyncRecord {
   collection: SyncCollection

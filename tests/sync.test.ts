@@ -59,6 +59,23 @@ beforeEach(async () => {
   await clearLocalJournal()
 })
 
+it('syncs the diary between devices, including a cleared day', async () => {
+  const backend = createFakeServer().backendFor('alice')
+  const entry = { id: '2026-12-18', lines: ['one', '', '', '', 'five'] }
+  await db.diary.put(entry)
+  await markChanged('diary', [entry.id])
+  await syncOnce(backend, alice)
+  await clearLocalJournal()
+  await syncOnce(backend, alice)
+  expect(await db.diary.toArray()).toEqual([entry])
+  await db.diary.delete(entry.id)
+  await markChanged('diary', [entry.id], Date.now() + 1000)
+  await syncOnce(backend, alice)
+  await clearLocalJournal()
+  await syncOnce(backend, alice)
+  expect(await db.diary.count()).toBe(0)
+})
+
 describe('sync helpers', () => {
   it('compares objects regardless of key order', () => {
     expect(stableStringify({ b: 1, a: { d: [1], c: undefined } })).toBe(stableStringify({ a: { d: [1] }, b: 1 }))

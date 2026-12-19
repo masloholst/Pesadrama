@@ -5,7 +5,7 @@ const OPENING_WINDOW_MS = 10000
 
 /** True while a reload would lose something the user typed or interrupt an open dialog. */
 function hasUnsavedInput() {
-  if (document.querySelector('.welcome-backdrop')) return true
+  if (document.querySelector('.welcome-backdrop, .diary-line:focus')) return true
   const fields = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.composer-form textarea, .account-form input')
   return [...fields].some((field) => field.value !== '')
 }
