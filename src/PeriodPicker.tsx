@@ -1,28 +1,71 @@
 import { useState } from 'react'
-import { CalendarDays } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { dayKey, periodBounds, type Period } from './period'
+import { dayKey, monthDays, periodBounds, type Period } from './period'
 
-/** Opens the calendar from anywhere in the field, not only from its small icon. */
-function openCalendar(event: React.MouseEvent<HTMLInputElement>) {
-  try { event.currentTarget.showPicker() } catch { /* The field still works as usual. */ }
-}
+interface Dates { from: string; to: string }
+interface PickerProps { period: Period; today: Date; language: string; onChange: (period: Period) => void }
+
+const noon = (day: string) => new Date(`${day}T12:00:00`)
 
 /** The last week is the default; the buttons switch to the last month or to two chosen dates, and back. */
-export function PeriodPicker({ period, today, onChange }: { period: Period; today: Date; onChange: (period: Period) => void }) {
+export function PeriodPicker({ period, today, language, onChange }: PickerProps) {
   const { t } = useTranslation()
-  /** Dates in the open fields; they apply when the button is pressed. */
-  const [dates, setDates] = useState<{ from: string; to: string } | null>(null)
+  /** Dates marked in the open calendars; they apply when the button is pressed. */
+  const [dates, setDates] = useState<Dates | null>(null)
   const backToWeek = dates !== null || period.kind !== 'week'
-  const field = (edge: 'from' | 'to', label: string) => dates && <label>{label}<input type="date" onClick={openCalendar} max={dayKey(today)} value={dates[edge]}
-    onChange={(event) => { if (event.target.value) setDates({ ...dates, [edge]: event.target.value }) }} /></label>
+  const short = (day: string) => noon(day).toLocaleDateString(language, {
+    month: 'short', day: 'numeric', year: noon(day).getFullYear() === today.getFullYear() ? undefined : 'numeric',
+  })
+  const applied = periodBounds(period, today)
+  const label = dates ? t('showDates') : period.kind === 'custom' ? `${short(applied.from)} – ${short(applied.to)}` : t('chooseDates')
 
-  return <div className="period-picker">
+  const pressDates = () => {
+    if (dates) onChange({ kind: 'custom', ...dates })
+    setDates(dates ? null : applied)
+  }
+  // Choosing a start after the end (or the other way round) moves both to that day.
+  const pick = (edge: keyof Dates, day: string) => setDates((current) => {
+    const next = { ...(current ?? applied), [edge]: day }
+    return next.from > next.to ? { from: day, to: day } : next
+  })
+
+  return <div className={`period-picker ${dates ? 'open' : ''}`}>
     <button type="button" className="safety-button" onClick={() => { setDates(null); onChange({ kind: backToWeek ? 'week' : 'month' }) }}>{t(backToWeek ? 'showWeek' : 'showMonth')}</button>
-    <button type="button" className={`safety-button ${dates ? 'primary' : ''}`} aria-expanded={dates !== null}
-      onClick={() => { if (dates) onChange({ kind: 'custom', ...dates }); else setDates(periodBounds(period, today)) }}>
-      <CalendarDays aria-hidden="true" />{t(dates ? 'showDates' : 'chooseDates')}</button>
-    {field('from', t('dateFrom'))}
-    {field('to', t('dateTo'))}
+    <button type="button" className={`safety-button ${dates ? 'primary' : ''}`} aria-expanded={dates !== null} onClick={pressDates}>
+      <CalendarDays aria-hidden="true" />{label}</button>
+    {dates && (['from', 'to'] as const).map((edge) =>
+      <Calendar key={edge} title={`${t(edge === 'from' ? 'dateFrom' : 'dateTo')}: ${short(dates[edge])}`} selected={dates[edge]} dates={dates} today={today} language={language} onPick={(day) => pick(edge, day)} />)}
+  </div>
+}
+
+function Calendar({ title, selected, dates, today, language, onPick }: {
+  title: string; selected: string; dates: Dates; today: Date; language: string; onPick: (day: string) => void
+}) {
+  const { t } = useTranslation()
+  const [month, setMonth] = useState(() => new Date(noon(selected).getFullYear(), noon(selected).getMonth(), 1))
+  const last = dayKey(today)
+  const move = (by: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + by, 1))
+  const days = monthDays(month)
+  // 2023-01-01 was a Sunday.
+  const weekdays = Array.from({ length: 7 }, (_, index) => new Date(2023, 0, 1 + index).toLocaleDateString(language, { weekday: 'short' }).slice(0, 2))
+
+  return <div className="calendar" role="group" aria-label={title}>
+    <p className="calendar-title">{title}</p>
+    <div className="calendar-month">
+      <button type="button" aria-label={t('previousMonth')} onClick={() => move(-1)}><ChevronLeft aria-hidden="true" /></button>
+      <span>{month.toLocaleDateString(language, { month: 'long', year: 'numeric' })}</span>
+      <button type="button" aria-label={t('nextMonth')} disabled={days[days.length - 1] >= last} onClick={() => move(1)}><ChevronRight aria-hidden="true" /></button>
+    </div>
+    <div className="calendar-days">
+      {weekdays.map((name) => <span key={name} aria-hidden="true">{name}</span>)}
+      {days.map((day, index) => {
+        const edge = day === dates.from || day === dates.to
+        const state = `${day >= dates.from && day <= dates.to ? 'in-range' : ''} ${day === dates.from ? 'start' : ''} ${day === dates.to ? 'end' : ''}`
+        return <button type="button" key={day} data-day={day} className={state} disabled={day > last} aria-pressed={edge}
+          aria-label={noon(day).toLocaleDateString(language, { month: 'long', day: 'numeric', year: 'numeric' })}
+          style={index === 0 ? { gridColumnStart: month.getDay() + 1 } : undefined} onClick={() => onPick(day)}><i>{Number(day.slice(8))}</i></button>
+      })}
+    </div>
   </div>
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseBackup } from '../src/backup'
 import { diaryDays, diaryLines, tagInsertion } from '../src/diary'
-import { periodBounds } from '../src/period'
+import { monthDays, periodBounds } from '../src/period'
 import { buildDiarySheet } from '../src/excelReport'
 
 const entry = (id: string, ...lines: string[]) => ({ id, lines })
@@ -19,6 +19,11 @@ describe('diary period', () => {
   it('covers whole days and includes both ends', () => {
     expect(periodBounds({ kind: 'week' }, today)).toEqual({ from: '2026-12-26', to: '2027-01-01' })
     expect(periodBounds({ kind: 'month' }, today)).toEqual({ from: '2026-12-03', to: '2027-01-01' })
+  })
+
+  it('lists the days of a month, including a leap February', () => {
+    expect(monthDays(new Date(2028, 1, 10))).toHaveLength(29)
+    expect(monthDays(new Date(2026, 10, 1)).slice(-1)).toEqual(['2026-11-30'])
   })
 
   it('shows every day of a short chosen period, in either order, and only filled days of a long one', () => {

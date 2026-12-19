@@ -381,8 +381,6 @@
 .diary-download { margin: 14px 0 26px; }
 .period-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .period-picker .safety-button { min-height: 54px; padding: 0 8px; gap: 8px; font-size: 17px; }
-.period-picker label { min-width: 0; color: var(--muted); font-size: 17px; }
-.period-picker input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 54px; margin-top: 6px; padding: 0 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); color-scheme: dark; font: inherit; font-size: 18px; }
 
 /* Every tag is visible: the row wraps, and scrolls only when it would fill the screen. */
 .tag-cloud { flex-wrap: wrap; max-height: 38dvh; overflow: hidden auto; }
@@ -396,3 +394,24 @@
   .diary-tags .tag-delete { width: 34px; }
   .diary-tags .tag-delete svg { width: 17px; height: 17px; }
 }
+
+/* Two calendars with the chosen period marked in both */
+.period-picker.open > .safety-button { position: sticky; z-index: 3; top: 0; }
+.period-picker.open > .safety-button:not(.primary) { background: var(--app-bg); }
+.calendar { min-width: 0; padding: 12px 10px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.calendar-title { margin: 0 4px 6px; color: #cdb0ea; font-size: 18px; font-weight: 500; }
+.calendar-month { display: flex; align-items: center; justify-content: space-between; font-size: 17px; }
+.calendar button { border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.calendar button:disabled { opacity: .3; cursor: default; }
+.calendar-month button { display: grid; place-items: center; width: 44px; height: 40px; padding: 0; }
+.calendar-days { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 3px; text-align: center; }
+.calendar-days span { padding: 4px 0; color: var(--muted); font-size: 14px; }
+.calendar-days button { min-width: 0; height: 40px; padding: 0; font-size: 17px; }
+.calendar-days i { display: grid; place-items: center; height: 100%; border-radius: 10px; font-style: normal; }
+.calendar-days button:not(:disabled):hover i { background: var(--surface-2); }
+.calendar-days .in-range { background: #43364f; }
+.calendar-days .start { border-radius: 10px 0 0 10px; }
+.calendar-days .end { border-radius: 0 10px 10px 0; }
+.calendar-days .start.end { border-radius: 10px; }
+.calendar-days .start i, .calendar-days .end i, .calendar-days button.start:hover i, .calendar-days button.end:hover i { background: #8f6bb8; color: #fff; }
+@media (max-width: 600px) { .calendar { grid-column: 1 / -1; } }

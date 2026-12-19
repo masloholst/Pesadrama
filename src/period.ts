@@ -9,6 +9,12 @@ export const dayKey = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth
 
 export const daysBefore = (date: Date, days: number) => dayKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() - days))
 
+/** Every day of the month that `date` is in. */
+export function monthDays(date: Date) {
+  const count = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
+  return Array.from({ length: count }, (_, index) => dayKey(new Date(date.getFullYear(), date.getMonth(), index + 1)))
+}
+
 /** First and last day of the period, both included. */
 export function periodBounds(period: Period, today: Date) {
   if (period.kind === 'custom') return period.from <= period.to ? { from: period.from, to: period.to } : { from: period.to, to: period.from }

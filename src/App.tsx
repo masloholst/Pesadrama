@@ -453,7 +453,7 @@ function App() {
       {!sync.user && <BackupReminder now={clock} onSave={exportJson}
         firstEntryAt={messages.length ? Math.min(...messages.map((item) => item.createdAt || item.timestamp)) : null} />}
       <section ref={listRef} className="message-list" aria-label={t('chat')}>
-        <PeriodPicker period={chatPeriod} today={today} onChange={setChatPeriod} />
+        <PeriodPicker period={chatPeriod} today={today} language={settings.language} onChange={setChatPeriod} />
         {!chatMessages.length && messages.length > 0 && <p className="reports-empty">{t('diaryEmpty')}</p>}
         {chatMessages.map(({ message, day }, index) => {
           return <div key={message.id}>

@@ -53,7 +53,7 @@ export function DiaryPage({ entries, today, language, onSave, onError, tags, onA
   }
 
   return <><div ref={scroller} className="diary-scroll"><section className="page-section diary-page" aria-label={t('diary')}>
-    <PeriodPicker period={period} today={today} onChange={setPeriod} />
+    <PeriodPicker period={period} today={today} language={language} onChange={setPeriod} />
     <button className="safety-button primary diary-download" disabled={!downloadable.length}
       onClick={() => { downloadDiary(downloadable, `pesadrama-diary-${dayKey(today)}.xlsx`).catch(() => onError(t('excelFailed'))) }}>
       <FileSpreadsheet aria-hidden="true" />{t(period.kind === 'custom' ? 'downloadDates' : 'downloadAll')}</button>
