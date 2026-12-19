@@ -18,7 +18,6 @@ export function AccountCard({ sync, language, onSignOut, onDeleteAccount }: Prop
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [changingPassword, setChangingPassword] = useState(false)
-  const [mode, setMode] = useState<'signIn' | 'signUp' | 'confirm'>('signIn')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -38,32 +37,12 @@ export function AccountCard({ sync, language, onSignOut, onDeleteAccount }: Prop
     }
   }
 
-  const submitSignIn = (event: React.FormEvent) => {
+  const submitContinue = (event: React.FormEvent) => {
     event.preventDefault()
     void run(async () => {
-      await sync.signIn(email.trim(), password)
-      setPassword('')
+      if (await sync.signInOrCreate(email.trim(), password) === 'confirm') setNotice(t('confirmEmail', { email: email.trim() }))
+      else setPassword('')
     })
-  }
-
-  const submitSignUp = (event: React.FormEvent) => {
-    event.preventDefault()
-    void run(async () => {
-      const result = await sync.signUp(email.trim(), password)
-      setPassword('')
-      if (result === 'confirm') {
-        // Removing the form after success is also what makes Chrome offer to save the password.
-        setMode('confirm')
-        setNotice(t('confirmEmail', { email: email.trim() }))
-      }
-    })
-  }
-
-  const switchMode = (next: 'signIn' | 'signUp') => {
-    setMode(next)
-    setPassword('')
-    setError('')
-    setNotice('')
   }
 
   const sendLink = () => void run(async () => {
@@ -109,21 +88,12 @@ export function AccountCard({ sync, language, onSignOut, onDeleteAccount }: Prop
         </form>}
       </> : <>
         <p className="privacy-note">{t('accountHint')}</p>
-        {/* Separate forms: browsers suggest and save a password only for a "new-password" field. */}
-        {mode === 'signIn' && <form key="sign-in" className="account-form" onSubmit={submitSignIn}>
-          <input type="email" name="email" id="sign-in-email" aria-label="Email" placeholder="Email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} />
-          <input type="password" name="password" id="sign-in-password" aria-label={t('password')} placeholder={t('password')} autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
-          <button className="button primary" disabled={busy}>{t('signIn')}</button>
-          <button type="button" className="button secondary" disabled={busy} onClick={() => switchMode('signUp')}>{t('signUp')}</button>
-        </form>}
-        {mode === 'signUp' && <form key="sign-up" className="account-form" onSubmit={submitSignUp}>
-          <input type="email" name="email" id="sign-up-email" aria-label="Email" placeholder="Email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} />
-          <input type="password" name="new-password" id="sign-up-password" aria-label={t('newPassword')} placeholder={t('newPassword')} autoComplete="new-password" minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} />
-          <button className="button primary" disabled={busy}>{t('signUp')}</button>
-          <button type="button" className="button secondary" disabled={busy} onClick={() => switchMode('signIn')}>{t('cancel')}</button>
-        </form>}
-        {mode === 'confirm' && <button type="button" className="button primary" onClick={() => switchMode('signIn')}>{t('signIn')}</button>}
-        {mode === 'signIn' && <button type="button" className="text-button account-link" disabled={busy || !email.trim()} onClick={sendLink}>{t('forgotPassword')}</button>}
+        <form className="account-form" onSubmit={submitContinue}>
+          <input type="email" name="email" id="account-email" aria-label="Email" placeholder="Email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} />
+          <input type="password" name="password" id="account-password" aria-label={t('passwordHint')} placeholder={t('passwordHint')} autoComplete="current-password" minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} />
+          <button className="safety-button primary" disabled={busy}>{t(busy ? 'pleaseWait' : 'continue')}</button>
+        </form>
+        <button type="button" className="text-button account-link" disabled={busy || !email.trim()} onClick={sendLink}>{t('forgotPassword')}</button>
       </>}
       {notice && <p className="account-notice" role="status">{notice}</p>}
       {error && <p className="account-error" role="alert">{error}</p>}

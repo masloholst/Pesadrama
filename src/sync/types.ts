@@ -33,7 +33,7 @@ export interface AuthUser {
   email: string | null
 }
 
-export type AuthFailureReason = 'noAccount' | 'wrongPassword' | 'notConfirmed' | 'accountExists' | 'weakPassword' | 'tooManyAttempts' | 'invalidEmail'
+export type AuthFailureReason = 'registrationClosed' | 'noAccount' | 'wrongPassword' | 'notConfirmed' | 'accountExists' | 'weakPassword' | 'tooManyAttempts' | 'invalidEmail'
 
 /** Expected sign-in problem; the UI shows a translated text for `reason`. */
 export class AuthFailure extends Error {
