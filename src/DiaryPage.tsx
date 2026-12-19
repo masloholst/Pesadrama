@@ -81,6 +81,9 @@ export function DiaryPage({ entries, today, language, openYears, onOpenYears, on
   </div></>
 }
 
+/** Hints in empty lines; the third line is free. */
+const LINE_HINTS = ['hintDid', 'hintHappened', '', 'hintProblems', 'hintWishes']
+
 function DiaryDay({ title, children, lines, onSave }: { title: string; children: React.ReactNode; lines: string[]; onSave: (lines: string[]) => Promise<void> }) {
   const { t } = useTranslation()
   // While the day is being edited the typed text is shown, so an arriving sync cannot disturb it.
@@ -108,7 +111,7 @@ function DiaryDay({ title, children, lines, onSave }: { title: string; children:
       {shown.map((line, index) => <li key={index}>
         <span aria-hidden="true">{index + 1}</span>
         <div className="diary-field" data-text={line}>
-          <textarea className="diary-line" rows={1} maxLength={LINE_LIMIT} value={line} aria-label={t('diaryLine', { day: title, number: index + 1 })}
+          <textarea className="diary-line" rows={1} maxLength={LINE_LIMIT} value={line} placeholder={LINE_HINTS[index] && t(LINE_HINTS[index])} aria-label={t('diaryLine', { day: title, number: index + 1 })}
             enterKeyHint={index < shown.length - 1 ? 'next' : 'done'}
             onChange={(event) => change(index, event.target.value)}
             onKeyDown={(event) => {

@@ -377,6 +377,7 @@
 .diary-field::after, .diary-line { grid-area: 1 / 1; box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: 12px 4px; border: 0; font: inherit; font-size: 20px; line-height: 28px; overflow-wrap: anywhere; }
 .diary-line { resize: none; overflow: hidden; outline: none; background: transparent; color: var(--text); }
 .safety-button:disabled { opacity: .45; cursor: default; }
+.diary-line::placeholder { color: var(--text); opacity: .4; }
 .diary-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-anchor: none; }
 .diary-download { margin: 14px 0 26px; }
 .period-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
