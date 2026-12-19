@@ -66,12 +66,12 @@ export function DiaryPage({ entries, today, language, onSave, onError, tags, onA
     if (!editing) line.scrollIntoView({ block: 'nearest' })
   }
 
-  const download = <button className="safety-button primary reports-excel" disabled={!filled.length}
+  const download = <button className="safety-button primary diary-download" disabled={!filled.length}
     onClick={() => { downloadDiary(entries, `pesadrama-diary-${dayKey(today)}.xlsx`).catch(() => onError(t('excelFailed'))) }}>
     <FileSpreadsheet aria-hidden="true" />{t('downloadAll')}</button>
 
   if (showAll) return <div ref={scroller} className="diary-scroll"><section className="page-section diary-page" aria-label={t('allByDate')}>
-    <button className="diary-link" onClick={() => setShowAll(false)}><ChevronLeft aria-hidden="true" />{t('backToDiary')}</button>
+    <button className="diary-link diary-back" onClick={() => setShowAll(false)}><ChevronLeft aria-hidden="true" />{t('backToDiary')}</button>
     {!filled.length && <p className="reports-empty">{t('diaryEmpty')}</p>}
     {[...filled].reverse().map((entry) => <article className="diary-entry" key={entry.id}>
       <h2>{label(entry.id)}</h2>
@@ -81,12 +81,12 @@ export function DiaryPage({ entries, today, language, onSave, onError, tags, onA
   </section></div>
 
   return <><div ref={scroller} className="diary-scroll"><section className="page-section diary-page" aria-label={t('diary')}>
+    <button className="diary-link" onClick={() => setShowAll(true)}><CalendarDays aria-hidden="true" />{t('viewAllByDate')}</button>
+    {download}
     {archive.length > 0 && <button className="safety-button diary-more" aria-expanded={showArchive} onClick={toggleArchive}>
       {showArchive ? t('showLess') : t('showMore', { total: archive.length })}</button>}
     {[...(showArchive ? archive : []), ...recent].map((day) =>
       <DiaryDay key={day} title={day === dayKey(today) ? `${t('today')} · ${label(day)}` : label(day)} lines={diaryLines(byDay.get(day))} onSave={(lines) => onSave(day, lines)} />)}
-    <button className="diary-link" onClick={() => setShowAll(true)}><CalendarDays aria-hidden="true" />{t('viewAllByDate')}</button>
-    {download}
   </section></div>
   {/* Keeps the cursor in the line while a tag is tapped. */}
   <div className="composer diary-tags" onMouseDown={(event) => event.preventDefault()}>
