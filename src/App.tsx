@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, Copy, Download, Ellipsis, LineChart, MessageSquare, Moon, Pencil, Send, Settings2, Settings, Tag as TagIcon, Target, Trash2, TrendingDown, TrendingUp, X } from 'lucide-react'
+import { Activity, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, Copy, Download, Ellipsis, LineChart, MessageSquare, Moon, Pencil, Send, Settings2, Settings, Smartphone, Tag as TagIcon, Target, Trash2, TrendingDown, TrendingUp, X } from 'lucide-react'
 import { Line } from 'react-chartjs-2'
 import { BarElement, CategoryScale, Chart as ChartJS, Filler, Legend, LinearScale, LineElement, PointElement, Tooltip, type ChartDataset } from 'chart.js'
 import { useTranslation } from 'react-i18next'
@@ -18,6 +18,7 @@ import { useSync } from './sync/useSync'
 import { calculatePeriodStats, type StatsPeriod } from './stats'
 import type { AppSettings, EntryKind, GoalDirection, Measurement, Message, SleepSession, Tag } from './types'
 import { DataSafety } from './DataSafety'
+import { useInstall } from './install'
 import { TagCloud } from './TagCloud'
 import './App.css'
 
@@ -70,6 +71,7 @@ type StatsView = typeof STATS_PERIODS[number]
 
 function App() {
   const { t } = useTranslation()
+  const install = useInstall()
   const [screen, setScreen] = useState<Screen>(() => window.location.hash === '#account' ? 'settings' : 'chat')
   const [messages, setMessages] = useState<Message[]>([])
   const [measurements, setMeasurements] = useState<Measurement[]>([])
@@ -719,7 +721,9 @@ function App() {
       <div className="setting-card"><h2>{t('otherActions')}</h2>
         <div className="settings-actions"><button className="button secondary" onClick={exportCsv}><Download size={15} />{t('exportCsv')}</button><button className="button danger" onClick={() => void deleteAllData()}><Trash2 size={15} />{t('deleteAll')}</button></div>
       </div>
-      <div className="setting-card"><h2>{t('install')}</h2><p className="privacy-note">{t('installInstructions')}</p><button className="text-button" onClick={() => setScreen('privacy')}>{t('privacy')} <ChevronRight size={14} /></button><p className="app-version">PesaDrama · v1.0.0</p></div>
+      {install.mode === 'button' && <button className="safety-button install-button" onClick={() => void install.install()}><Smartphone aria-hidden="true" />{t('install')}</button>}
+      {install.mode === 'ios' && <div className="setting-card"><h2>{t('install')}</h2><p className="install-hint">{t('installIos')}</p></div>}
+      <div className="setting-card"><button className="text-button" onClick={() => setScreen('privacy')}>{t('privacy')} <ChevronRight size={14} /></button><p className="app-version">PesaDrama · v1.0.0</p></div>
     </section>
   )
 

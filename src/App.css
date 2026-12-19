@@ -296,3 +296,5 @@
 .safety-button { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 54px; box-sizing: border-box; border: 1px solid var(--active); border-radius: 12px; background: transparent; color: var(--text); font: inherit; font-size: 18px; font-weight: 600; cursor: pointer; }
 .safety-button svg { width: 24px; height: 24px; }
 .data-safety .safety-button.primary { margin-top: 18px; border-color: transparent; background: #8f6bb8; color: #fff; }
+.install-button { margin-bottom: 14px; }
+.install-hint { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }

@@ -56,7 +56,7 @@ Vite's SPA fallback is provided by the generated service worker. New versions in
 ## Installing on phones
 
 - **iPhone/iPad:** open the HTTPS site in Safari → Share → Add to Home Screen.
-- **Android:** open the HTTPS site in Chrome → menu → Install app (or Add to Home screen).
+- **Android:** open the HTTPS site in Chrome → Settings → Install app (shown until the app is installed).
 
 ## Notes
 
