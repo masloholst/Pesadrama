@@ -182,7 +182,7 @@
 .summary-block h2, .setting-card h2 { margin: 0; color: var(--text); font-size: 15px; font-weight: 500; }
 .summary-block > p { font-size: 17px; }.summary-block small { color: var(--muted); font-size: 10px; }
 .clean-list { list-style: none; padding: 0; margin: 0; }.clean-list li, .history-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); font-size: 12px; }.clean-list li:first-child { border-top: 0; }.clean-list time, .history-row span { color: var(--muted); font-size: 10px; }
-.period-tabs { display: flex; gap: 5px; overflow: auto; margin: 0 0 15px; padding-bottom: 4px; }
+.period-tabs { display: flex; gap: 5px; overflow: auto; scrollbar-width: none; margin: 0 0 15px; padding-bottom: 4px; }
 .period-tabs button { flex-shrink: 0; padding: 8px 11px; border: 1px solid transparent; border-radius: 20px; background: transparent; color: var(--muted); font: inherit; font-size: 11px; cursor: pointer; }
 .period-tabs button.active { border-color: var(--border); background: var(--surface); color: var(--text); }
 .period-tabs + .stats-date { margin-top: -6px; }
