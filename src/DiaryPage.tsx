@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { FileSpreadsheet } from 'lucide-react'
+import { ChevronDown, FileSpreadsheet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { diaryDays, diaryLines, filledDiary, groupByDate, pastDiaryYears, tagInsertion } from './diary'
 import { downloadDiary } from './excelReport'
@@ -30,6 +30,7 @@ interface Props {
 export function DiaryPage({ entries, today, language, openYears, onOpenYears, onSave, onError, tags, onAddTag, onTagOptions, onDeleteTag, onReorderTags }: Props) {
   const { t } = useTranslation()
   const [period, setPeriod] = useSavedView<Period>('diary-period', { kind: 'week' })
+  const [tagsOpen, setTagsOpen] = useSavedView('diary-tags-open', true)
   const scroller = useRef<HTMLDivElement>(null)
   const days = diaryDays(entries, today, period)
   const bounds = periodBounds(period, today)
@@ -76,9 +77,10 @@ export function DiaryPage({ entries, today, language, openYears, onOpenYears, on
   </section></div>
   {/* Keeps the cursor in the line while a tag is tapped. */}
   <div className="composer diary-tags" onMouseDown={(event) => event.preventDefault()}>
-    <TagCloud tags={tags} onTap={insertTag} onOptions={onTagOptions} onDelete={onDeleteTag} onReorder={onReorderTags}>
+    <button type="button" className="tags-toggle" aria-expanded={tagsOpen} onClick={() => setTagsOpen(!tagsOpen)}>{t('diaryTags')}{tags.length > 0 && ` (${tags.length})`}<ChevronDown aria-hidden="true" /></button>
+    {tagsOpen && <TagCloud tags={tags} onTap={insertTag} onOptions={onTagOptions} onDelete={onDeleteTag} onReorder={onReorderTags}>
       <button type="button" className="tag-add" onClick={onAddTag}>{t('addTag')}</button>
-    </TagCloud>
+    </TagCloud>}
   </div></>
 }
 
