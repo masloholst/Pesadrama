@@ -44,19 +44,26 @@ export function useSavedScroll(screen: string, loaded: boolean) {
     else writeView('scroll', null)
 
     let timer = 0
-    const onScroll = (event: Event) => {
-      const element = event.target
-      if (!(element instanceof HTMLElement) || !element.matches(SCROLLERS)) return
+    const save = () => {
+      const element = [...document.querySelectorAll<HTMLElement>(SCROLLERS)].pop()
+      if (element) writeView('scroll', {
+        screen, top: element.scrollTop, atEnd: element.scrollTop > 0 && element.scrollHeight - element.clientHeight - element.scrollTop < 4,
+      } satisfies ScrollPlace)
+    }
+    const onScroll = () => {
       window.clearTimeout(timer)
-      timer = window.setTimeout(() => writeView('scroll', {
-        screen, top: element.scrollTop, atEnd: element.scrollHeight - element.clientHeight - element.scrollTop < 4,
-      } satisfies ScrollPlace), 150)
+      timer = window.setTimeout(save, 150)
     }
     // Scroll events do not bubble, so they are caught on the way down.
     document.addEventListener('scroll', onScroll, true)
+    // The page can also grow without scrolling, so the place is saved again on leaving.
+    document.addEventListener('visibilitychange', save)
+    window.addEventListener('pagehide', save)
     return () => {
       window.clearTimeout(timer)
       document.removeEventListener('scroll', onScroll, true)
+      document.removeEventListener('visibilitychange', save)
+      window.removeEventListener('pagehide', save)
     }
   }, [screen, loaded])
 }
