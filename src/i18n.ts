@@ -65,7 +65,7 @@ const resources = {
     confirmEmail: 'Open the email sent to {{email}} and follow the link, then sign in here with your password. Check spam too. If you already have an account, no email is sent: just sign in.',
     linkSent: 'Sign-in link sent to {{email}}. Check spam too.',
     setPassword: 'Change password',
-    newPassword: 'New password, 8+ characters',
+    newPassword: 'New password (8+)',
     passwordSaved: 'Password saved',
     deleteAccount: 'Delete account', accountDeleted: 'Account deleted',
     deleteAccountConfirm: 'Delete your account? Your journal will be permanently deleted from the cloud and from this device. Export a backup first if you want to keep it.',
