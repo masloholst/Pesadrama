@@ -58,7 +58,7 @@ const resources = {
     syncOffline: 'You’re offline. Changes are saved on this device and will be sent later.',
     syncError: 'Sync failed: {{message}}',
     deleteConfirmCloud: 'The journal will be deleted both on this device and in the cloud. This cannot be undone.',
-    accountHint: 'Sign in to keep your journal in the cloud and use it on all your devices. First time? Choose a password (8+ characters) and press “Create account”.',
+    accountHint: 'Sign-in is available only to the app owner.',
     password: 'Password',
     signUp: 'Create account',
     forgotPassword: 'Forgot password? Sign in with an email link',
