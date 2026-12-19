@@ -39,7 +39,7 @@ describe('daily reports', () => {
   it('fits the weight axis to the entered weights', () => {
     expect(weightAxis([56.3, 57.45])).toEqual({ min: 56.2, max: 57.6, step: 0.2 })
     expect(weightAxis([56.3])).toEqual({ min: 56.25, max: 56.35, step: 0.05 })
-    expect(weightAxis([52, 60])).toEqual({ min: 52, max: 60, step: 2 })
+    expect(weightAxis([52, 60])).toEqual({ min: 52, max: 60, step: 1 })
   })
 
   it('writes one spreadsheet row per day with real numbers and dates', () => {

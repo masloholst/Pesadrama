@@ -63,7 +63,7 @@ export function entriesSentence(entries: string[]) {
 export function weightAxis(values: number[]) {
   const low = Math.min(...values)
   const high = Math.max(...values)
-  const step = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10].find((size) => (high - low) / size <= 6) ?? 20
+  const step = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10].find((size) => (high - low) / size < 8.01) ?? 20
   const round = (value: number) => Math.round(value * 100) / 100
   let min = Math.floor(round(low / step)) * step
   let max = Math.ceil(round(high / step)) * step
