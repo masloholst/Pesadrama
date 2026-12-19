@@ -5,7 +5,7 @@ import { isBackupDue, LAST_BACKUP_KEY, SNOOZED_KEY } from './backupSchedule'
 
 const readTime = (key: string) => Number(localStorage.getItem(key)) || 0
 
-/** Banner that asks to save the journal to a file every two weeks. */
+/** Banner that asks to save the journal to a file every week. */
 export function BackupReminder({ firstEntryAt, now, onSave }: { firstEntryAt: number | null; now: number; onSave: () => Promise<void> }) {
   const { t } = useTranslation()
   const [, setDismissed] = useState(0)

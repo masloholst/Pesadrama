@@ -261,3 +261,11 @@
 .backup-reminder { flex-shrink: 0; padding: 12px 18px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .backup-reminder p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; }
 .backup-reminder div { display: flex; gap: 8px; }
+.data-card p:not(.storage-status) { margin: 0 0 12px; font-size: 14px; line-height: 1.55; }
+.data-card > .button { width: 100%; min-height: 50px; margin-top: 10px; box-sizing: border-box; font-size: 16px; }
+.data-card > small { display: block; margin: 8px 0 16px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.data-card .storage-status { margin: 0; }
+@media (max-width: 520px) {
+  .header-actions .icon-button { width: 44px; height: 44px; margin-right: -9px; color: var(--text); }
+  .header-actions .icon-button svg { width: 25px; height: 25px; }
+}

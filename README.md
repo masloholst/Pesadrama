@@ -30,7 +30,7 @@ npm run preview
 
 Messages, tags, settings, measurements, and sleep sessions use IndexedDB through Dexie. Entries are not sent to a server. The owner's private cloud sync is described in [docs/SUPABASE.md](docs/SUPABASE.md). Clearing browser/site data or uninstalling the PWA may remove the local database.
 
-Use **Settings → Data → Export JSON** for a full backup, or CSV for message text and timestamps. Import accepts the versioned JSON backup and merges records by ID, avoiding duplicates. Export a backup before clearing site data or changing devices. The app is a personal journal, not a medical tool.
+Use **Settings → Save data** for a full backup, or CSV for message text and timestamps. Import accepts the versioned JSON backup and merges records by ID, avoiding duplicates. Export a backup before clearing site data or changing devices. The app is a personal journal, not a medical tool.
 
 ## Deploying to GitHub Pages
 
