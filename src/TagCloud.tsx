@@ -8,7 +8,8 @@ interface Props {
   tags: Tag[]
   onTap: (tag: Tag) => void
   onOptions: (tag: Tag) => void
-  onDelete: (tag: Tag) => void
+  /** Without it the tags have no cross. */
+  onDelete?: (tag: Tag) => void
   onReorder: (ids: string[]) => Promise<void>
   /** Shown after the last tag. */
   children?: React.ReactNode
@@ -151,7 +152,7 @@ export function TagCloud({ tags, onTap, onOptions, onDelete, onReorder, children
     <div className="tag-cloud" ref={cloudRef}>
       {tags.map((tag) => {
         const position = order?.indexOf(tag.id) ?? -1
-        return <div key={tag.id} data-tag-id={tag.id} className={`tag-item ${ghost?.tag.id === tag.id ? 'dragging' : ''}`}
+        return <div key={tag.id} data-tag-id={tag.id} className={`tag-item ${onDelete ? 'deletable' : ''} ${ghost?.tag.id === tag.id ? 'dragging' : ''}`}
           // Visual order only: moving DOM nodes mid-gesture would break touch tracking.
           style={{ ...color(tag), order: position < 0 ? undefined : position }}
           onPointerDown={(event) => handlePointerDown(event, tag)}
@@ -164,11 +165,11 @@ export function TagCloud({ tags, onTap, onOptions, onDelete, onReorder, children
             if (!press.current && Date.now() >= ignoreClicksUntil.current) onOptions(tag)
           }}>
           <button type="button" title={t('tagOptions')} className={`tag-chip ${tag.pinned ? 'pinned' : ''}`} onClick={() => onTap(tag)}>{chip(tag)}</button>
-          <button type="button" className="tag-delete" aria-label={`${t('delete')} ${tag.name}`} title={`${t('delete')} ${tag.name}`} onClick={() => onDelete(tag)}><X /></button>
+          {onDelete && <button type="button" className="tag-delete" aria-label={`${t('delete')} ${tag.name}`} title={`${t('delete')} ${tag.name}`} onClick={() => onDelete(tag)}><X /></button>}
         </div>
       })}
       {children && <div className="tag-trailing">{children}</div>}
-      {ghost && <div className="tag-item tag-ghost" aria-hidden="true" style={{ ...color(ghost.tag), left: ghost.left, top: ghost.top }}><span className="tag-chip">{chip(ghost.tag)}</span></div>}
+      {ghost && <div className={`tag-item tag-ghost ${onDelete ? 'deletable' : ''}`} aria-hidden="true" style={{ ...color(ghost.tag), left: ghost.left, top: ghost.top }}><span className="tag-chip">{chip(ghost.tag)}</span></div>}
     </div>
   )
 }

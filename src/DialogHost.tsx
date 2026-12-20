@@ -39,7 +39,8 @@ export function DialogHost() {
       <label>{t('tagName')}<input name="name" defaultValue={dialog.tag.name} required /></label>
       <div className="tag-options">
         <button type="button" className="button secondary" onClick={() => dialog.resolve({ type: 'pin' })}><Pin size={18} />{t(dialog.tag.pinned ? 'unpinTag' : 'pinTag')}</button>
-        <button type="button" className="button danger" onClick={() => dialog.resolve({ type: 'delete' })}><Trash2 size={18} />{t('delete')}</button>
+        {/* Diary tags are deleted only in the tag settings. */}
+        {dialog.tag.category !== 'diary' && <button type="button" className="button danger" onClick={() => dialog.resolve({ type: 'delete' })}><Trash2 size={18} />{t('delete')}</button>}
       </div>
       <div className="edit-actions"><button type="button" className="button secondary" onClick={() => dialog.resolve(null)}>{t('cancel')}</button><button className="button primary">{t('save')}</button></div>
     </form>
