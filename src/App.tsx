@@ -69,6 +69,16 @@ function timestampNow() {
   return Date.now()
 }
 
+/** Opens the entry menu upwards when the tags below would cover it. */
+function placeMessageMenu(menu: HTMLDivElement | null) {
+  const list = menu?.closest('.message-list')?.getBoundingClientRect()
+  const card = menu?.parentElement?.getBoundingClientRect()
+  if (!menu || !list || !card) return
+  menu.classList.toggle('up', menu.getBoundingClientRect().bottom > list.bottom && card.top - list.top > list.bottom - card.bottom)
+  // With little room on both sides, the list scrolls to show the whole menu.
+  menu.scrollIntoView({ block: 'nearest' })
+}
+
 function App() {
   const { t } = useTranslation()
   const install = useInstall()
@@ -528,7 +538,7 @@ function App() {
                   <time>{formatTime(message.timestamp, settings.language)}</time>
                 </div>
               </div>
-              {menuFor === message.id && <div className="message-menu">
+              {menuFor === message.id && <div className="message-menu" ref={placeMessageMenu}>
                 <button onClick={() => void copyMessage(message)}><Copy size={14} />{t('copyEntry')}</button>
                 <button onClick={() => { setEditing(message); setMenuFor(null) }}><Settings2 size={14} />{t('edit')}</button>
                 <button onClick={() => { void deleteMessage(message); setMenuFor(null) }}><Trash2 size={14} />{t('delete')}</button>

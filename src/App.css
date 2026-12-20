@@ -327,6 +327,7 @@
 .message-menu-button { width: 46px; height: 46px; flex-basis: 46px; }
 .message-menu-button svg { width: 24px; height: 24px; }
 .message-menu { top: 54px; width: 220px; }
+.message-menu.up { top: auto; bottom: calc(100% - 4px); }
 .message-menu button { padding: 14px 12px; font-size: 18px; }
 .message-menu button svg { width: 20px; height: 20px; }
 .tag-chip { font-size: 20px; }
