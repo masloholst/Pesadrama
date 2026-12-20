@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Backdrop } from './Backdrop'
 import { DateField } from './DateField'
 import { isDue, nextOccurrence } from './tasks'
 import { dayLabel } from './period'
@@ -47,7 +48,7 @@ export function TasksDialog({ adding, tasks, entries, today, language, onSave, o
     return next ? t('taskNext', { date: label(next) }) : t('taskDone')
   }
 
-  return <div className="welcome-backdrop"><div className="edit-card tasks-dialog" role="dialog" aria-modal="true" aria-labelledby="tasks-title">
+  return <Backdrop onClose={onClose}><div className="edit-card tasks-dialog" role="dialog" aria-modal="true" aria-labelledby="tasks-title">
     <button type="button" className="modal-close" onClick={onClose} aria-label={t('closeTasks')}><X size={18} /></button>
     <h2 id="tasks-title">{t(form === 'new' ? 'newTask' : form ? 'editTask' : 'tasks')}</h2>
     {form ? <TaskForm task={form === 'new' ? null : form} today={today} language={language} onCancel={closeForm}
@@ -60,7 +61,7 @@ export function TasksDialog({ adding, tasks, entries, today, language, onSave, o
       </li>)}</ul>
       <button type="button" className="safety-button primary" onClick={() => setForm('new')}><Plus aria-hidden="true" />{t('newTask')}</button>
     </>}
-  </div></div>
+  </div></Backdrop>
 }
 
 function TaskForm({ task, today, language, onSave, onCancel }: {

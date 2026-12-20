@@ -1,5 +1,6 @@
 import { Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Backdrop } from './Backdrop'
 import type { Tag } from './types'
 
 interface Props {
@@ -13,7 +14,7 @@ interface Props {
 
 export function TagsDialog({ tags, onAdd, onEdit, onDelete, onClose }: Props) {
   const { t } = useTranslation()
-  return <div className="welcome-backdrop"><div className="edit-card tasks-dialog" role="dialog" aria-modal="true" aria-labelledby="tags-title">
+  return <Backdrop onClose={onClose}><div className="edit-card tasks-dialog" role="dialog" aria-modal="true" aria-labelledby="tags-title">
     <button type="button" className="modal-close" onClick={onClose} aria-label={t('closeTags')}><X size={18} /></button>
     <h2 id="tags-title">{t('diaryTags')}</h2>
     {!tags.length && <p className="tasks-empty">{t('noTags')}</p>}
@@ -23,5 +24,5 @@ export function TagsDialog({ tags, onAdd, onEdit, onDelete, onClose }: Props) {
       <button type="button" aria-label={`${t('delete')} ${tag.name}`} onClick={() => onDelete(tag)}><Trash2 /></button>
     </li>)}</ul>
     <button type="button" className="safety-button primary" onClick={onAdd}><Plus aria-hidden="true" />{t('createTag')}</button>
-  </div></div>
+  </div></Backdrop>
 }
