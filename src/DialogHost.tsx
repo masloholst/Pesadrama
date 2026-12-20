@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { Pin, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Backdrop } from './Backdrop'
 import { getDialog, subscribeDialog, type DialogRequest } from './dialogStore'
 
 const cancel = (dialog: DialogRequest) => dialog.kind === 'confirm' ? dialog.resolve(false) : dialog.resolve(null)
@@ -18,7 +19,7 @@ export function DialogHost() {
   }, [dialog])
 
   if (!dialog) return null
-  if (dialog.kind === 'confirm') return <div className="welcome-backdrop">
+  if (dialog.kind === 'confirm') return <Backdrop key={dialog.kind} onClose={() => cancel(dialog)}>
     <div className="edit-card confirm-dialog" role="alertdialog" aria-modal="true" aria-describedby="confirm-message">
       <p id="confirm-message">{dialog.message}</p>
       <div className="edit-actions">
@@ -26,9 +27,9 @@ export function DialogHost() {
         <button type="button" className="button danger" onClick={() => dialog.resolve(true)}>{dialog.action}</button>
       </div>
     </div>
-  </div>
+  </Backdrop>
 
-  return <div className="welcome-backdrop">
+  return <Backdrop key={dialog.kind} onClose={() => cancel(dialog)}>
     <form className="edit-card" role="dialog" aria-modal="true" aria-labelledby="tag-options-title" onSubmit={(event) => {
       event.preventDefault()
       const name = String(new FormData(event.currentTarget).get('name') || '').trim()
@@ -44,5 +45,5 @@ export function DialogHost() {
       </div>
       <div className="edit-actions"><button type="button" className="button secondary" onClick={() => dialog.resolve(null)}>{t('cancel')}</button><button className="button primary">{t('save')}</button></div>
     </form>
-  </div>
+  </Backdrop>
 }

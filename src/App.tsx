@@ -30,6 +30,7 @@ import type { ImportedDay } from './diaryImport'
 import { TagsDialog } from './TagsDialog'
 import { DateField } from './DateField'
 import { TasksDialog } from './TasksDialog'
+import { Backdrop } from './Backdrop'
 import { TagCloud } from './TagCloud'
 import { useSavedScroll, useSavedView } from './viewMemory'
 import './App.css'
@@ -639,12 +640,12 @@ function App() {
       </nav>
       {tagSettings && <TagsDialog tags={diaryTags} onAdd={() => { setTagNameDraft(''); setNewTagDialog(true) }} onEdit={(tag) => void handleTagContext(tag)} onDelete={(tag) => void deleteTag(tag)} onClose={() => setTagSettings(false)} />}
       {taskSettings && <TasksDialog adding={taskSettings === 'new'} tasks={tasks} entries={diary} today={dayKey(today)} language={settings.language} onSave={saveTask} onDelete={(task) => void deleteTag(task)} onClose={() => setTaskSettings(null)} />}
-      {newTagDialog && <div className="welcome-backdrop"><form className="edit-card tag-dialog" role="dialog" aria-modal="true" aria-labelledby="create-tag-title" onSubmit={(event) => void submitNewTag(event)}>
+      {newTagDialog && <Backdrop onClose={() => setNewTagDialog(false)}><form className="edit-card tag-dialog" role="dialog" aria-modal="true" aria-labelledby="create-tag-title" onSubmit={(event) => void submitNewTag(event)}>
         <button type="button" className="modal-close" onClick={() => setNewTagDialog(false)} aria-label={t('cancel')}><X size={18} /></button>
         <h2 id="create-tag-title">{t('createTag')}</h2>
         <label>{t('tagName')}<input autoFocus value={tagNameDraft} onChange={(event) => setTagNameDraft(event.target.value)} required /></label>
         <div className="edit-actions"><button type="button" className="button secondary" onClick={() => setNewTagDialog(false)}>{t('cancel')}</button><button className="button primary" disabled={!tagNameDraft.trim()}>{t('save')}</button></div>
-      </form></div>}
+      </form></Backdrop>}
       {editing && <div className="welcome-backdrop"><form className="edit-card" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); const textValue = String(data.get('text') || ''); const dateValue = String(data.get('date') || ''); const timeValue = String(data.get('time') || ''); const detected = inferEntry(textValue, journalTags); const timestamp = new Date(`${dateValue}T${timeValue}:00`).getTime(); void saveEditedMessage(editing, { ...editing, text: textValue, kind: detected.kind, timestamp: Number.isFinite(timestamp) ? timestamp : editing.timestamp, tagIds: detected.tagIds, updatedAt: timestampNow() }) }}>
         <button type="button" className="modal-close" onClick={() => setEditing(null)} aria-label={t('cancel')}><X size={18} /></button><h2>{t('edit')}</h2>
         <label>{t('text')}<input name="text" defaultValue={editing.text} required /></label>
