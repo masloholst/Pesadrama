@@ -176,7 +176,7 @@
 .welcome-card, .edit-card { position: relative; width: min(100%, 420px); padding: 30px; border: 1px solid var(--border); border-radius: 22px; background: var(--app-bg); color: var(--text); box-shadow: 0 20px 70px #0002; }
 .welcome-logo { font-size: 25px; }.welcome-slogan { margin: 3px 0 28px; color: var(--muted); font-size: 11px; }.welcome-card h1 { margin: 0 0 10px; font-size: 23px; font-weight: 450; letter-spacing: -.5px; }.welcome-card > p:not(.welcome-slogan) { color: var(--muted); font-size: 12px; line-height: 1.65; }
 .modal-close { position: absolute; right: 15px; top: 15px; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--surface-2); color: var(--muted); cursor: pointer; }
-.welcome-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 22px 0; }.welcome-controls label, .edit-card label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 11px; }.welcome-controls select { max-width: unset; }.welcome-submit { width: 100%; height: 43px; }.edit-card h2 { margin: 2px 0 20px; font-size: 20px; font-weight: 500; }.edit-card > label { margin: 14px 0; }.edit-card input, .edit-card select { height: 38px; padding: 0 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); font: inherit; font-size: 12px; }.edit-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.welcome-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 22px 0; }.welcome-controls label, .edit-card label, .edit-card .field { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 11px; }.welcome-controls select { max-width: unset; }.welcome-submit { width: 100%; height: 43px; }.edit-card h2 { margin: 2px 0 20px; font-size: 20px; font-weight: 500; }.edit-card > label, .edit-card > .field { margin: 14px 0; }.edit-card input, .edit-card select { height: 38px; padding: 0 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); font: inherit; font-size: 12px; }.edit-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 .edit-date-time { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 8px; }
 .toast { position: fixed; z-index: 20; left: 50%; bottom: calc(82px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 11px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 5px 20px #0002; font-size: 12px; }.toast svg { color: var(--accent); }.toast button { display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
 .error-toast { border-color: var(--danger); }
@@ -309,7 +309,7 @@
 
 .edit-card { padding: 26px 20px; }
 .edit-card h2 { font-size: 26px; }
-.edit-card label { font-size: 18px; }
+.edit-card label, .edit-card .field { font-size: 18px; }
 .edit-card input, .edit-card select { width: 100%; min-width: 0; height: 56px; font-size: 20px; }
 .modal-close { width: 44px; height: 44px; }
 .modal-close svg { width: 24px; height: 24px; }
@@ -462,7 +462,7 @@ body:has(.period-picker.open) .diary-tags, body:has(.period-picker.open) .compos
 @keyframes task-in { from { opacity: 0; transform: translateY(60px) scale(.8); } }
 @media (prefers-reduced-motion: reduce) { .done-tasks li { animation: none; } }
 .tasks-dialog { box-sizing: border-box; max-height: calc(100dvh - 40px); overflow-y: auto; }
-.tasks-dialog form > label { margin: 14px 0; }
+.tasks-dialog form > label, .tasks-dialog form > .field { margin: 14px 0; }
 .tasks-dialog ul { margin: 0 0 18px; padding: 0; list-style: none; }
 .tasks-dialog li { display: flex; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); }
 .tasks-dialog li div { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; font-size: 17px; overflow-wrap: anywhere; }
@@ -482,3 +482,9 @@ body:has(.period-picker.open) .diary-tags, body:has(.period-picker.open) .compos
 .import-found strong { color: #cdb0ea; font-weight: 600; }
 .past-text small { display: flex; align-items: center; gap: 2px; color: #cdb0ea; font-size: 16px; }
 .past-text small svg { width: 18px; height: 18px; }
+
+/* Date in a dialog: a button that opens the app's own calendar */
+.edit-card { box-sizing: border-box; max-height: calc(100dvh - 40px); overflow-y: auto; }
+.date-button { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 56px; padding: 0 16px 0 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); font: inherit; font-size: 20px; cursor: pointer; }
+.date-button svg { flex-shrink: 0; width: 22px; height: 22px; }
+.field .calendar { grid-column: 1 / -1; order: 1; }

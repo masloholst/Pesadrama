@@ -28,6 +28,7 @@ import { dayKey, dayLabel, periodBounds, type Period } from './period'
 import { PeriodPicker } from './PeriodPicker'
 import type { ImportedDay } from './diaryImport'
 import { TagsDialog } from './TagsDialog'
+import { DateField } from './DateField'
 import { TasksDialog } from './TasksDialog'
 import { TagCloud } from './TagCloud'
 import { useSavedScroll, useSavedView } from './viewMemory'
@@ -647,7 +648,7 @@ function App() {
       {editing && <div className="welcome-backdrop"><form className="edit-card" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); const textValue = String(data.get('text') || ''); const dateValue = String(data.get('date') || ''); const timeValue = String(data.get('time') || ''); const detected = inferEntry(textValue, journalTags); const timestamp = new Date(`${dateValue}T${timeValue}:00`).getTime(); void saveEditedMessage(editing, { ...editing, text: textValue, kind: detected.kind, timestamp: Number.isFinite(timestamp) ? timestamp : editing.timestamp, tagIds: detected.tagIds, updatedAt: timestampNow() }) }}>
         <button type="button" className="modal-close" onClick={() => setEditing(null)} aria-label={t('cancel')}><X size={18} /></button><h2>{t('edit')}</h2>
         <label>{t('text')}<input name="text" defaultValue={editing.text} required /></label>
-        <label>{t('date')}<div className="edit-date-time"><input name="date" type="date" aria-label={t('date')} defaultValue={dateTimeInput(editing.timestamp).slice(0, 10)} required /><TimeInput name="time" label={t('time24')} defaultValue={formatTime(editing.timestamp, settings.language)} /></div></label>
+        <div className="field">{t('date')}<div className="edit-date-time"><DateField name="date" defaultValue={dateTimeInput(editing.timestamp).slice(0, 10)} language={settings.language} /><TimeInput name="time" label={t('time24')} defaultValue={formatTime(editing.timestamp, settings.language)} /></div></div>
         <div className="edit-actions"><button type="button" className="button secondary" onClick={() => setEditing(null)}>{t('cancel')}</button><button className="button primary">{t('save')}</button></div>
       </form></div>}
       <DialogHost />

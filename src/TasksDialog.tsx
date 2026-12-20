@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { DateField } from './DateField'
 import { isDue, nextOccurrence } from './tasks'
 import { dayLabel } from './period'
 import type { DiaryEntry, Tag, TaskSchedule } from './types'
@@ -98,7 +99,7 @@ function TaskForm({ task, today, language, onSave, onCancel }: {
     {kind === 'yearly' && select(t('monthOfYear'), month, numbers(12), (value) => monthName(value, language), setMonth)}
     {(kind === 'monthly' || kind === 'yearly') && select(t('dayOfMonth'), chosenDay, numbers(dayCount, 1), (value) => value, setDay)}
     {kind === 'monthly' && chosenDay > 28 && <p className="tasks-empty">{t('shortMonths')}</p>}
-    {kind === 'once' && <label>{t('date')}<input type="date" value={date} onChange={(event) => setDate(event.target.value)} required /></label>}
+    {kind === 'once' && <div className="field">{t('date')}<DateField defaultValue={date} language={language} onChange={setDate} /></div>}
     <div className="edit-actions"><button type="button" className="button secondary" onClick={onCancel}>{t('cancel')}</button><button className="button primary" disabled={!name.trim()}>{t('save')}</button></div>
   </form>
 }
