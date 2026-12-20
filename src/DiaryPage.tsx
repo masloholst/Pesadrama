@@ -26,7 +26,6 @@ interface Props {
   onImport: (days: ImportedDay[]) => Promise<boolean>
   tasks: Tag[]
   onTaskSettings: () => void
-  onAddTask: () => void
   onTagSettings: () => void
   onError: (message: string) => void
   tags: Tag[]
@@ -34,7 +33,7 @@ interface Props {
   onReorderTags: (ids: string[]) => Promise<void>
 }
 
-export function DiaryPage({ entries, today, language, openYears, onOpenYears, onSave, onError, onImport, tasks, onTaskSettings, onAddTask, onTagSettings, tags, onTagOptions, onReorderTags }: Props) {
+export function DiaryPage({ entries, today, language, openYears, onOpenYears, onSave, onError, onImport, tasks, onTaskSettings, onTagSettings, tags, onTagOptions, onReorderTags }: Props) {
   const { t } = useTranslation()
   const [period, setPeriod] = useSavedView<Period>('diary-period', { kind: 'week' })
   const [tagsOpen, setTagsOpen] = useSavedView('diary-tags-open', true)
@@ -126,7 +125,7 @@ export function DiaryPage({ entries, today, language, openYears, onOpenYears, on
     </div>
     {tasksOpen && <div className="tasks-list">
       {dueTasks.map((task) => <button type="button" key={task.id} className="task-chip" onClick={() => void addTask(task)}>{task.name}</button>)}
-      <button type="button" className="tag-add" onClick={onAddTask}>{t('addTask')}</button>
+      {!dueTasks.length && <p className="tasks-empty">{t(tasks.length ? 'noTasksNow' : 'noTasks')}</p>}
     </div>}
     <div className="tasks-bar">
       <button type="button" className="tasks-settings tags-settings" aria-label={t('tagSettings')} onClick={onTagSettings}><Settings aria-hidden="true" /></button>

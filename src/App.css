@@ -390,7 +390,6 @@
 .tag-cloud { flex-wrap: wrap; max-height: 38dvh; overflow: hidden auto; }
 .diary-tags .tag-cloud { gap: 8px; padding: 2px 0; }
 .diary-tags .tag-chip { padding: 8px 14px; font-size: 18px; }
-.diary-tags .tag-add { height: 42px; }
 
 /* Two calendars with the chosen period marked in both */
 .period-picker.open > .safety-button { position: sticky; z-index: 3; top: 0; }

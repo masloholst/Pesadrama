@@ -99,7 +99,7 @@ function App() {
   const [chatPeriod, setChatPeriod] = useSavedView<Period>('chat-period', { kind: 'week' })
   const [editing, setEditing] = useState<Message | null>(null)
   const [newTagDialog, setNewTagDialog] = useState(false)
-  const [taskSettings, setTaskSettings] = useState<'list' | 'new' | null>(null)
+  const [taskSettings, setTaskSettings] = useState(false)
   const [tagSettings, setTagSettings] = useState(false)
   const [tagNameDraft, setTagNameDraft] = useState('')
   const [menuFor, setMenuFor] = useState<string | null>(null)
@@ -637,7 +637,7 @@ function App() {
         {screen === 'chat' && renderChat()}
         {screen === 'analytics' && <Analytics messages={messages} measurements={measurements} settings={settings} now={clock} onError={setAppError} />}
         {screen === 'diary' && <DiaryPage openYears={settings.diaryYears ?? []} onOpenYears={(diaryYears) => void saveSettings({ ...settings, diaryYears })} entries={diary} today={today} language={settings.language} onSave={saveDiary} onError={setAppError}
-          onImport={importDiary} tasks={tasks} onTaskSettings={() => setTaskSettings('list')} onAddTask={() => setTaskSettings('new')} onTagSettings={() => setTagSettings(true)} tags={diaryTags} onTagOptions={(tag) => void handleTagContext(tag)} onReorderTags={reorderTags} />}
+          onImport={importDiary} tasks={tasks} onTaskSettings={() => setTaskSettings(true)} onTagSettings={() => setTagSettings(true)} tags={diaryTags} onTagOptions={(tag) => void handleTagContext(tag)} onReorderTags={reorderTags} />}
         {screen === 'settings' && renderSettings()}
         {screen === 'goal' && renderGoalSettings()}
         {screen === 'privacy' && renderPrivacy()}
@@ -649,7 +649,7 @@ function App() {
         <button className={screen === 'diary' ? 'active' : ''} onClick={() => openTab('diary')}><NotebookPen size={19} />{t('diary')}</button>
       </nav>
       {tagSettings && <TagsDialog tags={diaryTags} onAdd={() => { setTagNameDraft(''); setNewTagDialog(true) }} onEdit={(tag) => void handleTagContext(tag)} onDelete={(tag) => void deleteTag(tag)} onClose={() => setTagSettings(false)} />}
-      {taskSettings && <TasksDialog adding={taskSettings === 'new'} tasks={tasks} entries={diary} today={dayKey(today)} language={settings.language} onSave={saveTask} onDelete={(task) => void deleteTag(task)} onClose={() => setTaskSettings(null)} />}
+      {taskSettings && <TasksDialog tasks={tasks} entries={diary} today={dayKey(today)} language={settings.language} onSave={saveTask} onDelete={(task) => void deleteTag(task)} onClose={() => setTaskSettings(false)} />}
       {newTagDialog && <Backdrop onClose={() => setNewTagDialog(false)}><form className="edit-card tag-dialog" role="dialog" aria-modal="true" aria-labelledby="create-tag-title" onSubmit={(event) => void submitNewTag(event)}>
         <button type="button" className="modal-close" onClick={() => setNewTagDialog(false)} aria-label={t('cancel')}><X size={18} /></button>
         <h2 id="create-tag-title">{t('createTag')}</h2>

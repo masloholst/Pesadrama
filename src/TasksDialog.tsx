@@ -15,8 +15,6 @@ const monthName = (month: number, language: string) => new Date(2023, month, 1).
 const numbers = (count: number, first = 0) => Array.from({ length: count }, (_, index) => index + first)
 
 interface Props {
-  /** Opened only to add one task. */
-  adding: boolean
   tasks: Tag[]
   entries: DiaryEntry[]
   /** The current day, YYYY-MM-DD. */
@@ -27,10 +25,10 @@ interface Props {
   onClose: () => void
 }
 
-export function TasksDialog({ adding, tasks, entries, today, language, onSave, onDelete, onClose }: Props) {
+export function TasksDialog({ tasks, entries, today, language, onSave, onDelete, onClose }: Props) {
   const { t } = useTranslation()
-  const [form, setForm] = useState<Tag | 'new' | null>(adding ? 'new' : null)
-  const closeForm = () => adding ? onClose() : setForm(null)
+  const [form, setForm] = useState<Tag | 'new' | null>(null)
+  const closeForm = () => setForm(null)
   const label = (day: string) => dayLabel(day, language, new Date(`${today}T12:00:00`))
 
   const scheduleText = (schedule: TaskSchedule) => {
