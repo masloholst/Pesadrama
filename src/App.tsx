@@ -637,7 +637,7 @@ function App() {
         {screen === 'chat' && renderChat()}
         {screen === 'analytics' && <Analytics messages={messages} measurements={measurements} settings={settings} now={clock} onError={setAppError} />}
         {screen === 'diary' && <DiaryPage openYears={settings.diaryYears ?? []} onOpenYears={(diaryYears) => void saveSettings({ ...settings, diaryYears })} entries={diary} today={today} language={settings.language} onSave={saveDiary} onError={setAppError}
-          onImport={importDiary} tasks={tasks} onTaskSettings={() => setTaskSettings('list')} onAddTask={() => setTaskSettings('new')} onTagSettings={() => setTagSettings(true)} tags={diaryTags} onAddTag={() => { setTagNameDraft(''); setNewTagDialog(true) }} onTagOptions={(tag) => void handleTagContext(tag)} onReorderTags={reorderTags} />}
+          onImport={importDiary} tasks={tasks} onTaskSettings={() => setTaskSettings('list')} onAddTask={() => setTaskSettings('new')} onTagSettings={() => setTagSettings(true)} tags={diaryTags} onTagOptions={(tag) => void handleTagContext(tag)} onReorderTags={reorderTags} />}
         {screen === 'settings' && renderSettings()}
         {screen === 'goal' && renderGoalSettings()}
         {screen === 'privacy' && renderPrivacy()}

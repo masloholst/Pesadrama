@@ -8,10 +8,16 @@ export function Backdrop({ onClose, children }: { onClose: () => void; children:
   // Selecting text in a field and letting go outside the dialog must not close it.
   const pressed = useRef(false)
   const timer = useRef<number | undefined>(undefined)
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const screen = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    // The keyboard of the line behind the dialog closes; a field of the dialog itself keeps it.
+    const focused = document.activeElement
+    if (focused instanceof HTMLElement && !screen.current?.contains(focused)) focused.blur()
+    return () => window.clearTimeout(timer.current)
+  }, [])
 
   // Without touchAction a finger that slides a little starts a scroll, and the tap is lost.
-  return <div className="welcome-backdrop" style={{ touchAction: 'none' }}
+  return <div ref={screen} className="welcome-backdrop" style={{ touchAction: 'none' }}
     onPointerDown={(event) => { pressed.current = event.target === event.currentTarget }}
     onPointerUp={(event) => {
       if (pressed.current && event.target === event.currentTarget && event.pointerType !== 'mouse') timer.current = window.setTimeout(onClose, CLICK_WAIT_MS)

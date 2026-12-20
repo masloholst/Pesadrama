@@ -11,8 +11,6 @@ interface Props {
   /** Without it the tags have no cross. */
   onDelete?: (tag: Tag) => void
   onReorder: (ids: string[]) => Promise<void>
-  /** Shown after the last tag. */
-  children?: React.ReactNode
 }
 
 interface Press {
@@ -40,7 +38,7 @@ const EDGE = 24
  * Rows of quick tags. Tap adds an entry. Hold and drag (or just drag with a mouse)
  * moves a tag, which follows the finger; hold and release opens its options.
  */
-export function TagCloud({ tags, onTap, onOptions, onDelete, onReorder, children }: Props) {
+export function TagCloud({ tags, onTap, onOptions, onDelete, onReorder }: Props) {
   const { t } = useTranslation()
   const cloudRef = useRef<HTMLDivElement>(null)
   const press = useRef<Press | null>(null)
@@ -168,7 +166,6 @@ export function TagCloud({ tags, onTap, onOptions, onDelete, onReorder, children
           {onDelete && <button type="button" className="tag-delete" aria-label={`${t('delete')} ${tag.name}`} title={`${t('delete')} ${tag.name}`} onClick={() => onDelete(tag)}><X /></button>}
         </div>
       })}
-      {children && <div className="tag-trailing">{children}</div>}
       {ghost && <div className={`tag-item tag-ghost ${onDelete ? 'deletable' : ''}`} aria-hidden="true" style={{ ...color(ghost.tag), left: ghost.left, top: ghost.top }}><span className="tag-chip">{chip(ghost.tag)}</span></div>}
     </div>
   )

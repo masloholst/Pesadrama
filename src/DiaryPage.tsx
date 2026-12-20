@@ -30,12 +30,11 @@ interface Props {
   onTagSettings: () => void
   onError: (message: string) => void
   tags: Tag[]
-  onAddTag: () => void
   onTagOptions: (tag: Tag) => void
   onReorderTags: (ids: string[]) => Promise<void>
 }
 
-export function DiaryPage({ entries, today, language, openYears, onOpenYears, onSave, onError, onImport, tasks, onTaskSettings, onAddTask, onTagSettings, tags, onAddTag, onTagOptions, onReorderTags }: Props) {
+export function DiaryPage({ entries, today, language, openYears, onOpenYears, onSave, onError, onImport, tasks, onTaskSettings, onAddTask, onTagSettings, tags, onTagOptions, onReorderTags }: Props) {
   const { t } = useTranslation()
   const [period, setPeriod] = useSavedView<Period>('diary-period', { kind: 'week' })
   const [tagsOpen, setTagsOpen] = useSavedView('diary-tags-open', true)
@@ -133,9 +132,8 @@ export function DiaryPage({ entries, today, language, openYears, onOpenYears, on
       <button type="button" className="tasks-settings tags-settings" aria-label={t('tagSettings')} onClick={onTagSettings}><Settings aria-hidden="true" /></button>
       <button type="button" className="tags-toggle" aria-expanded={tagsOpen} onClick={() => setTagsOpen(!tagsOpen)}>{t('diaryTags')}{tags.length > 0 && ` (${tags.length})`}<ChevronDown aria-hidden="true" /></button>
     </div>
-    {tagsOpen && <TagCloud tags={tags} onTap={insertTag} onOptions={onTagOptions} onReorder={onReorderTags}>
-      <button type="button" className="tag-add" onClick={onAddTag}>{t('addTag')}</button>
-    </TagCloud>}
+    {tagsOpen && (tags.length ? <TagCloud tags={tags} onTap={insertTag} onOptions={onTagOptions} onReorder={onReorderTags} />
+      : <p className="tasks-empty">{t('noTags')}</p>)}
   </div></>
 }
 

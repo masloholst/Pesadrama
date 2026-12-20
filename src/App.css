@@ -388,8 +388,6 @@
 
 /* Every tag is visible: the row wraps, and scrolls only when it would fill the screen. */
 .tag-cloud { flex-wrap: wrap; max-height: 38dvh; overflow: hidden auto; }
-/* Last whatever positions the tags take while one is dragged. */
-.tag-trailing { order: 9999; }
 .diary-tags .tag-cloud { gap: 8px; padding: 2px 0; }
 .diary-tags .tag-chip { padding: 8px 14px; font-size: 18px; }
 .diary-tags .tag-add { height: 42px; }
@@ -482,7 +480,9 @@ body:has(.period-picker.open) .diary-tags, body:has(.period-picker.open) .compos
 /* Date in a dialog: a button that opens the app's own calendar */
 .edit-card { box-sizing: border-box; max-height: calc(var(--visible-height, 100dvh) - 24px - env(safe-area-inset-top)); overflow-y: auto; }
 /* Dialogs stay at the top, above the phone keyboard. */
-.welcome-backdrop:has(.edit-card:not(.confirm-dialog)) { align-items: start; padding-top: calc(12px + env(safe-area-inset-top)); }
+.welcome-backdrop:has(.edit-card:not(.confirm-dialog)) { align-items: start; padding-top: calc(var(--visible-top, 0px) + 12px + env(safe-area-inset-top)); }
+.welcome-backdrop:has(.confirm-dialog) { align-items: start; padding-top: calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) / 2); }
+.confirm-dialog { transform: translateY(-50%); }
 .date-button { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 56px; padding: 0 16px 0 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); font: inherit; font-size: 20px; cursor: pointer; }
 .date-button svg { flex-shrink: 0; width: 22px; height: 22px; }
 .field .calendar { grid-column: 1 / -1; order: 1; }
