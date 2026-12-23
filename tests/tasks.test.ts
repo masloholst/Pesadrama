@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { isDue, isMissed, lastOccurrence, nextOccurrence } from '../src/tasks'
+import { doses, isDue, isMissed, lastOccurrence, nextOccurrence } from '../src/tasks'
 import { isValidDiaryEntry, isValidTag } from '../src/backup'
 import { filledDiary } from '../src/diary'
 import type { DiaryEntry, Tag, TaskSchedule } from '../src/types'
@@ -80,4 +80,25 @@ it('marks a task missed on its day once its time is over', () => {
   expect(isMissed(weekly, [], '2026-12-14', '2026-12-21')).toBe(true)
   expect(isMissed(weekly, [done('2026-12-17')], '2026-12-14', '2026-12-21')).toBe(false)
   expect(isMissed(weekly, [], '2026-12-15', '2026-12-21')).toBe(false)
+})
+
+it('gives every dose of a course its own task, from the day it was set', () => {
+  const course = task({ kind: 'course', start: '2026-12-20', days: 5, every: 2, perDay: 2 }, '2026-12-23')
+  const [first, second] = doses(course)
+  expect([first.id, second.name]).toEqual(['t#1', 'Task 2/2'])
+  expect(lastOccurrence(course.task!.schedule, '2026-12-23')).toBe('2026-12-22')
+  expect(lastOccurrence(course.task!.schedule, '2027-01-10')).toBe('2026-12-24')
+  expect(nextOccurrence(course.task!.schedule, '2026-12-23')).toBe('2026-12-24')
+  expect(nextOccurrence(course.task!.schedule, '2026-12-24')).toBeNull()
+  // Days 20 and 22 were before the course was set: neither shown nor missed.
+  expect(isDue(first, [], '2026-12-23')).toBe(false)
+  expect(isMissed(first, [], '2026-12-22', '2026-12-23')).toBe(false)
+  expect(isDue(first, [], '2026-12-24')).toBe(true)
+  const took = { id: '2026-12-24', lines: ['', '', '', '', ''], tasks: [{ id: 't#1', name: 'Task 1/2' }] }
+  expect(isDue(first, [took], '2026-12-24')).toBe(false)
+  expect(isDue(second, [took], '2026-12-24')).toBe(true)
+  expect(isMissed(second, [took], '2026-12-24', '2026-12-25')).toBe(true)
+  expect(isMissed(first, [took], '2026-12-24', '2026-12-25')).toBe(false)
+  expect(isValidTag(course)).toBe(true)
+  expect(isValidTag(task({ kind: 'course', start: '2026-12-20', days: 0, every: 1, perDay: 1 }))).toBe(false)
 })

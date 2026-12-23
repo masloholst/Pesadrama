@@ -488,3 +488,6 @@ body:has(.period-picker.open) .diary-tags, body:has(.period-picker.open) .compos
 .date-button { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 56px; padding: 0 16px 0 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); font: inherit; font-size: 20px; cursor: pointer; }
 .date-button svg { flex-shrink: 0; width: 22px; height: 22px; }
 .field .calendar { grid-column: 1 / -1; order: 1; }
+/* Two ways to add: a task, or medicine and vitamins */
+.tasks-add { display: grid; gap: 10px; }
+.tasks-add .medicine { background: #3f8f76; }

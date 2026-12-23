@@ -2,6 +2,11 @@ import { dayKey, daysBefore } from './period'
 import type { DiaryEntry, Tag, TaskSchedule } from './types'
 
 const noon = (day: string) => new Date(`${day}T12:00:00`)
+export const COURSE_DAYS = 365
+export const MAX_DOSES = 6
+const daysBetween = (from: string, to: string) => Math.round((noon(to).getTime() - noon(from).getTime()) / 86400000)
+/** The last day of a course. */
+export const courseEnd = ({ start, days }: { start: string; days: number }) => daysBefore(noon(start), 1 - days)
 /** Day 31 in a shorter month (and Feb 29 in an ordinary year) means its last day. */
 const dateIn = (year: number, month: number, day: number) =>
   dayKey(new Date(year, month, Math.min(day, new Date(year, month + 1, 0).getDate())))
@@ -23,6 +28,11 @@ export function lastOccurrence(schedule: TaskSchedule, day: string): string | nu
       return current <= day ? current : dateIn(year - 1, schedule.month, schedule.day)
     }
     case 'once': return schedule.date <= day ? schedule.date : null
+    case 'course': {
+      if (day < schedule.start) return null
+      const passed = Math.min(daysBetween(schedule.start, day), schedule.days - 1)
+      return daysBefore(noon(schedule.start), -(passed - passed % schedule.every))
+    }
   }
 }
 
@@ -37,10 +47,10 @@ export function nextOccurrence(schedule: TaskSchedule, day: string): string | nu
 }
 
 /**
- * The day after the last one on which the task that came up on `occurrence` can be done. A task on a date has only that day.
+ * The day after the last one on which the task that came up on `occurrence` can be done. A task on a date and a dose of medicine have only that day.
  */
 function windowEnd({ schedule }: NonNullable<Tag['task']>, occurrence: string) {
-  if (schedule.kind === 'once') return daysBefore(noon(occurrence), -1)
+  if (schedule.kind === 'once' || schedule.kind === 'course') return daysBefore(noon(occurrence), -1)
   return nextOccurrence(schedule, occurrence)
 }
 
@@ -65,4 +75,11 @@ export function isMissed({ id, task }: Tag, entries: DiaryEntry[], day: string, 
   if (!task || lastOccurrence(task.schedule, day) !== day || (task.schedule.kind !== 'once' && day < task.since)) return false
   const end = windowEnd(task, day)
   return end !== null && end <= today && !doneIn(id, entries, day, end)
+}
+
+/** A medicine taken several times a day is one task per dose: "Ibuprofen 1/2", "Ibuprofen 2/2". */
+export function doses(tag: Tag): Tag[] {
+  const count = tag.task?.schedule.kind === 'course' ? tag.task.schedule.perDay : 1
+  if (count <= 1) return [tag]
+  return Array.from({ length: count }, (_, index) => ({ ...tag, id: `${tag.id}#${index + 1}`, name: `${tag.name} ${index + 1}/${count}` }))
 }

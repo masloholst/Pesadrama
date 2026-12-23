@@ -1,5 +1,6 @@
 import type { AppSettings, DiaryEntry, Measurement, Message, SleepSession, Tag } from './types'
 import { parseWeight } from './logic'
+import { COURSE_DAYS, MAX_DOSES } from './tasks'
 
 export interface JournalBackup {
   version: 1
@@ -32,6 +33,7 @@ function isValidTask(task: Tag['task']) {
     case 'monthly': return within(schedule.day, 1, 31)
     case 'yearly': return within(schedule.month, 0, 11) && within(schedule.day, 1, 31)
     case 'once': return /^\d{4}-\d{2}-\d{2}$/.test(schedule.date)
+    case 'course': return /^\d{4}-\d{2}-\d{2}$/.test(schedule.start) && within(schedule.days, 1, COURSE_DAYS) && within(schedule.every, 1, 31) && within(schedule.perDay, 1, MAX_DOSES)
     default: return false
   }
 }

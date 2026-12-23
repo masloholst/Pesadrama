@@ -8,7 +8,7 @@ import { downloadDiary } from './excelReport'
 import { dayKey, dayLabel, daysBefore, periodBounds, type Period } from './period'
 import { PeriodPicker } from './PeriodPicker'
 import { PastYears, PastYearsSetting } from './PastYears'
-import { isDue, isMissed } from './tasks'
+import { doses, isDue, isMissed } from './tasks'
 import { TagCloud } from './TagCloud'
 import { useSavedView } from './viewMemory'
 import type { DiaryEntry, DiaryYears, DoneTask, Tag } from './types'
@@ -73,7 +73,8 @@ export function DiaryPage({ entries, today, language, openYears, onOpenYears, on
 
   // Tasks go to the newest shown day, which is today unless other dates are chosen.
   const taskDay = days[days.length - 1]
-  const dueTasks = taskDay ? tasks.filter((task) => isDue(task, entries, taskDay)) : []
+  const doseTasks = tasks.flatMap(doses)
+  const dueTasks = taskDay ? doseTasks.filter((task) => isDue(task, entries, taskDay)) : []
   const doneTasks = (day: string) => byDay.get(day)?.tasks ?? []
   const addTask = async ({ id, name }: Tag) => {
     await onSave(taskDay, { tasks: [...doneTasks(taskDay), { id, name }] })
@@ -110,7 +111,7 @@ export function DiaryPage({ entries, today, language, openYears, onOpenYears, on
       return <DiaryDay key={day} day={day} title={day === dayKey(today) ? `${t('today')} · ${dayLabel(day, language, today)}` : dayLabel(day, language, today)}
         lines={diaryLines(byDay.get(day))} onSave={(lines) => onSave(day, { lines })}
         tasks={doneTasks(day)} onRemoveTask={(id) => void onSave(day, { tasks: doneTasks(day).filter((task) => task.id !== id) })}
-        missed={tasks.filter((task) => isMissed(task, entries, day, dayKey(today)))} onDoTask={(task) => void onSave(day, { tasks: [...doneTasks(day), { id: task.id, name: task.name }] })}>
+        missed={doseTasks.filter((task) => isMissed(task, entries, day, dayKey(today)))} onDoTask={(task) => void onSave(day, { tasks: [...doneTasks(day), { id: task.id, name: task.name }] })}>
         {/* The key starts the date afresh when the setting changes or more years arrive. */}
         <PastYears key={`${openYears}-${past.length}`} entries={past} open={openYears} onOpenDay={openDay} />
       </DiaryDay>

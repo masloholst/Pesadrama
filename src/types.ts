@@ -26,6 +26,8 @@ export type TaskSchedule =
   | { kind: 'monthly'; day: number }
   | { kind: 'yearly'; month: number; day: number }
   | { kind: 'once'; date: string }
+  /** Medicine or vitamins: from `start` for `days` days, every `every` days, `perDay` times on each of them. */
+  | { kind: 'course'; start: string; days: number; every: number; perDay: number }
 
 export interface Tag {
   id: string
