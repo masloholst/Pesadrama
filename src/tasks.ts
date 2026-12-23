@@ -77,9 +77,28 @@ export function isMissed({ id, task }: Tag, entries: DiaryEntry[], day: string, 
   return end !== null && end <= today && !doneIn(id, entries, day, end)
 }
 
-/** A medicine taken several times a day is one task per dose: "Ibuprofen 1/2", "Ibuprofen 2/2". */
+/** Hours between doses, so that they spread over the day: 12 for two, 6 for four. */
+export const HOUR_STEPS = [1, 2, 3, 4, 6, 8, 12]
+export const defaultHours = (perDay: number) => [...HOUR_STEPS].reverse().find((hours) => hours * perDay <= 24) ?? 1
+
+/** The clock time of each dose, HH:MM; empty for a course set without a time. */
+export function doseTimes({ perDay, time, hours }: { perDay: number; time?: string; hours?: number }) {
+  if (!time) return []
+  const first = Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
+  const step = (hours ?? defaultHours(perDay)) * 60
+  return Array.from({ length: perDay }, (_, index) => {
+    const minutes = (first + index * step) % (24 * 60)
+    return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+  })
+}
+
+/** A medicine taken several times a day is one task per dose: "Ibuprofen 1/2 · 09:00", "Ibuprofen 2/2 · 21:00". */
 export function doses(tag: Tag): Tag[] {
-  const count = tag.task?.schedule.kind === 'course' ? tag.task.schedule.perDay : 1
-  if (count <= 1) return [tag]
-  return Array.from({ length: count }, (_, index) => ({ ...tag, id: `${tag.id}#${index + 1}`, name: `${tag.name} ${index + 1}/${count}` }))
+  const schedule = tag.task?.schedule
+  if (schedule?.kind !== 'course') return [tag]
+  const times = doseTimes(schedule)
+  const count = schedule.perDay
+  const name = (index: number) => [tag.name + (count > 1 ? ` ${index + 1}/${count}` : ''), times[index]].filter(Boolean).join(' · ')
+  if (count <= 1) return [{ ...tag, name: name(0) }]
+  return Array.from({ length: count }, (_, index) => ({ ...tag, id: `${tag.id}#${index + 1}`, name: name(index) }))
 }

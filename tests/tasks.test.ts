@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { doses, isDue, isMissed, lastOccurrence, nextOccurrence } from '../src/tasks'
+import { defaultHours, doseTimes, doses, isDue, isMissed, lastOccurrence, nextOccurrence } from '../src/tasks'
 import { isValidDiaryEntry, isValidTag } from '../src/backup'
 import { filledDiary } from '../src/diary'
 import type { DiaryEntry, Tag, TaskSchedule } from '../src/types'
@@ -101,4 +101,16 @@ it('gives every dose of a course its own task, from the day it was set', () => {
   expect(isMissed(first, [took], '2026-12-24', '2026-12-25')).toBe(false)
   expect(isValidTag(course)).toBe(true)
   expect(isValidTag(task({ kind: 'course', start: '2026-12-20', days: 0, every: 1, perDay: 1 }))).toBe(false)
+})
+
+it('spreads the doses over the day from the first time', () => {
+  expect([1, 2, 3, 4, 5, 6].map(defaultHours)).toEqual([12, 12, 8, 6, 4, 4])
+  expect(doseTimes({ perDay: 2, time: '21:30' })).toEqual(['21:30', '09:30'])
+  expect(doseTimes({ perDay: 4, time: '08:00', hours: 6 })).toEqual(['08:00', '14:00', '20:00', '02:00'])
+  expect(doseTimes({ perDay: 2 })).toEqual([])
+  const course = task({ kind: 'course', start: '2026-12-23', days: 3, every: 1, perDay: 2, time: '09:00', hours: 12 })
+  expect(doses(course).map((dose) => dose.name)).toEqual(['Task 1/2 · 09:00', 'Task 2/2 · 21:00'])
+  expect(doses(task({ kind: 'course', start: '2026-12-23', days: 3, every: 1, perDay: 1, time: '09:00' }))[0]).toMatchObject({ id: 't', name: 'Task · 09:00' })
+  expect(isValidTag(course)).toBe(true)
+  expect(isValidTag(task({ kind: 'course', start: '2026-12-23', days: 3, every: 1, perDay: 2, time: '25:00' }))).toBe(false)
 })

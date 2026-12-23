@@ -3,7 +3,8 @@ import { Pencil, Pill, Plus, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { DateField } from './DateField'
-import { COURSE_DAYS, MAX_DOSES, courseEnd, doses, isDue, isMissed, lastOccurrence, nextOccurrence } from './tasks'
+import { TimeInput } from './TimeInput'
+import { COURSE_DAYS, HOUR_STEPS, MAX_DOSES, courseEnd, defaultHours, doseTimes, doses, isDue, isMissed, lastOccurrence, nextOccurrence } from './tasks'
 import { dayLabel } from './period'
 import type { DiaryEntry, Tag, TaskSchedule } from './types'
 
@@ -42,7 +43,7 @@ export function TasksDialog({ tasks, entries, today, language, onSave, onDelete,
       case 'monthly': return `${t('every_monthly')} · ${t('dayNumber', { day: schedule.day })}`
       case 'yearly': return `${t('every_yearly')} · ${monthName(schedule.month, language)} ${schedule.day}`
       case 'once': return `${t('every_once')} · ${label(schedule.date)}`
-      case 'course': return `${t('courseText', { days: schedule.days, date: label(schedule.start) })} · ${t(`courseEvery_${schedule.every}`)} · ${t(`perDay_${schedule.perDay}`)}`
+      case 'course': return `${t('courseText', { days: schedule.days, date: label(schedule.start) })} · ${t(`courseEvery_${schedule.every}`)} · ${t(`perDay_${schedule.perDay}`)}${doseTimes(schedule).length ? ` · ${doseTimes(schedule).join(', ')}` : ''}`
     }
   }
   const status = (tag: Tag) => {
@@ -84,6 +85,12 @@ function TaskForm({ task, course, today, language, onSave, onCancel }: {
   const [days, setDays] = useState(schedule?.kind === 'course' ? String(schedule.days) : '7')
   const [every, setEvery] = useState(schedule?.kind === 'course' ? schedule.every : 1)
   const [perDay, setPerDay] = useState(schedule?.kind === 'course' ? schedule.perDay : 1)
+  const [time, setTime] = useState(() => schedule?.kind === 'course' && schedule.time ? schedule.time
+    : new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }))
+  const [hours, setHours] = useState(schedule?.kind === 'course' ? schedule.hours ?? defaultHours(schedule.perDay) : defaultHours(1))
+  const timeOk = /^([01]\d|2[0-3]):[0-5]\d$/.test(time)
+  // More doses than fit in a day at this step: the step goes down with them.
+  const changePerDay = (count: number) => { setPerDay(count); setHours(defaultHours(count)) }
   const dayCountOk = /^\d+$/.test(days) && Number(days) >= 1 && Number(days) <= COURSE_DAYS
   const [weekday, setWeekday] = useState(schedule?.kind === 'weekly' ? schedule.weekday : now.getDay())
   const [month, setMonth] = useState(schedule?.kind === 'yearly' ? schedule.month : now.getMonth())
@@ -100,19 +107,22 @@ function TaskForm({ task, course, today, language, onSave, onCancel }: {
       case 'monthly': return { kind, day: chosenDay }
       case 'yearly': return { kind, month, day: chosenDay }
       case 'once': return { kind, date }
-      case 'course': return { kind, start, days: Number(days), every, perDay }
+      case 'course': return { kind, start, days: Number(days), every, perDay, time, ...(perDay > 1 ? { hours } : {}) }
     }
   }
   const select = (label: string, value: number, options: number[], text: (value: number) => string | number, onChange: (value: number) => void) =>
     <label>{label}<select value={value} onChange={(event) => onChange(Number(event.target.value))}>{options.map((item) => <option key={item} value={item}>{text(item)}</option>)}</select></label>
 
-  return <form onSubmit={(event) => { event.preventDefault(); if (name.trim() && (kind !== 'course' || dayCountOk)) void onSave(name.trim(), chosen()) }}>
+  return <form onSubmit={(event) => { event.preventDefault(); if (name.trim() && (kind !== 'course' || (dayCountOk && timeOk))) void onSave(name.trim(), chosen()) }}>
     <label>{t(course ? 'medicineName' : 'taskName')}<input autoFocus={!task} value={name} maxLength={NAME_LIMIT} onChange={(event) => setName(event.target.value)} required /></label>
     {course ? <>
       <div className="field">{t('courseStart')}<DateField defaultValue={start} language={language} onChange={setStart} /></div>
       <label>{t('courseDays')}<input type="number" inputMode="numeric" min={1} max={COURSE_DAYS} value={days} onChange={(event) => setDays(event.target.value)} required /></label>
       {select(t('howOften'), every, COURSE_EVERY, (value) => t(`courseEvery_${value}`), setEvery)}
-      {select(t('timesADay'), perDay, numbers(MAX_DOSES, 1), (value) => t(`perDay_${value}`), setPerDay)}
+      {select(t('timesADay'), perDay, numbers(MAX_DOSES, 1), (value) => t(`perDay_${value}`), changePerDay)}
+      <label>{t(perDay > 1 ? 'firstDose' : 'doseTime')}<TimeInput label={t(perDay > 1 ? 'firstDose' : 'doseTime')} defaultValue={time} onChange={setTime} /></label>
+      {perDay > 1 && select(t('doseStep'), hours, HOUR_STEPS.filter((step) => step * perDay <= 24), (value) => t('everyHours', { count: value }), setHours)}
+      {perDay > 1 && timeOk && <p className="tasks-empty">{doseTimes({ perDay, time, hours }).join(', ')}</p>}
       {start < today && <p className="tasks-empty">{t('courseFromNow')}</p>}
     </> : <label>{t('howOften')}<select value={kind} onChange={(event) => setKind(event.target.value as TaskSchedule['kind'])}>
       {KINDS.map((value) => <option key={value} value={value}>{t(`every_${value}`)}</option>)}</select></label>}
@@ -121,6 +131,6 @@ function TaskForm({ task, course, today, language, onSave, onCancel }: {
     {(kind === 'monthly' || kind === 'yearly') && select(t('dayOfMonth'), chosenDay, numbers(dayCount, 1), (value) => value, setDay)}
     {kind === 'monthly' && chosenDay > 28 && <p className="tasks-empty">{t('shortMonths')}</p>}
     {kind === 'once' && <div className="field">{t('date')}<DateField defaultValue={date} language={language} onChange={setDate} /></div>}
-    <div className="edit-actions"><button type="button" className="button secondary" onClick={onCancel}>{t('cancel')}</button><button className="button primary" disabled={!name.trim() || (kind === 'course' && !dayCountOk)}>{t('save')}</button></div>
+    <div className="edit-actions"><button type="button" className="button secondary" onClick={onCancel}>{t('cancel')}</button><button className="button primary" disabled={!name.trim() || (kind === 'course' && (!dayCountOk || !timeOk))}>{t('save')}</button></div>
   </form>
 }
