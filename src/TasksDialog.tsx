@@ -29,6 +29,8 @@ export function TasksDialog({ tasks, entries, today, language, onSave, onDelete,
   const { t } = useTranslation()
   const [form, setForm] = useState<Tag | 'new' | null>(null)
   const closeForm = () => setForm(null)
+  // A task whose date is over stays in the diary, green or red, but not in this list.
+  const shown = tasks.filter(({ task }) => task?.schedule.kind !== 'once' || task.schedule.date >= today)
   const label = (day: string) => dayLabel(day, language, new Date(`${today}T12:00:00`))
 
   const scheduleText = (schedule: TaskSchedule) => {
@@ -53,8 +55,8 @@ export function TasksDialog({ tasks, entries, today, language, onSave, onDelete,
     <h2 id="tasks-title">{t(form === 'new' ? 'newTask' : form ? 'editTask' : 'tasks')}</h2>
     {form ? <TaskForm task={form === 'new' ? null : form} today={today} language={language} onCancel={closeForm}
       onSave={async (name, schedule) => { await onSave(form === 'new' ? null : form, name, schedule); closeForm() }} /> : <>
-      {!tasks.length && <p className="tasks-empty">{t('noTasks')}</p>}
-      <ul>{tasks.map((tag) => <li key={tag.id}>
+      {!shown.length && <p className="tasks-empty">{t('noTasks')}</p>}
+      <ul>{shown.map((tag) => <li key={tag.id}>
         <div><strong>{tag.name}</strong><span>{scheduleText(tag.task!.schedule)}</span><small>{status(tag)}</small></div>
         <button type="button" aria-label={`${t('edit')} ${tag.name}`} onClick={() => setForm(tag)}><Pencil /></button>
         <button type="button" aria-label={`${t('delete')} ${tag.name}`} onClick={() => onDelete(tag)}><Trash2 /></button>
