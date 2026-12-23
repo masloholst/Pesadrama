@@ -37,11 +37,10 @@ export function nextOccurrence(schedule: TaskSchedule, day: string): string | nu
 }
 
 /**
- * The day after the last one on which the task that came up on `occurrence` can be done; null while it can always be done.
- * A task on a date has only that day, unless it was made after it.
+ * The day after the last one on which the task that came up on `occurrence` can be done. A task on a date has only that day.
  */
-function windowEnd({ schedule, since }: NonNullable<Tag['task']>, occurrence: string) {
-  if (schedule.kind === 'once') return since > occurrence ? null : daysBefore(noon(occurrence), -1)
+function windowEnd({ schedule }: NonNullable<Tag['task']>, occurrence: string) {
+  if (schedule.kind === 'once') return daysBefore(noon(occurrence), -1)
   return nextOccurrence(schedule, occurrence)
 }
 

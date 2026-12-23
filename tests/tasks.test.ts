@@ -66,10 +66,10 @@ it('marks a task missed on its day once its time is over', () => {
   expect(isMissed(once, [], '2026-12-19', '2026-12-20')).toBe(true)
   expect(isMissed(once, [], '2026-12-18', '2026-12-20')).toBe(false)
   expect(isMissed(once, [done('2026-12-19')], '2026-12-19', '2026-12-23')).toBe(false)
-  // Made after its date: it waits in the field instead.
+  // Also when it was made after its date.
   const late = task({ kind: 'once', date: '2026-12-10' }, '2026-12-19')
-  expect(isDue(late, [], '2026-12-23')).toBe(true)
-  expect(isMissed(late, [], '2026-12-10', '2026-12-23')).toBe(false)
+  expect(isDue(late, [], '2026-12-23')).toBe(false)
+  expect(isMissed(late, [], '2026-12-10', '2026-12-23')).toBe(true)
   const daily = task({ kind: 'daily' }, '2026-12-19')
   expect(isMissed(daily, [], '2026-12-19', '2026-12-20')).toBe(true)
   expect(isMissed(daily, [done('2026-12-19')], '2026-12-19', '2026-12-20')).toBe(false)
