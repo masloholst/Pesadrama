@@ -37,12 +37,33 @@ export function nextOccurrence(schedule: TaskSchedule, day: string): string | nu
 }
 
 /**
+ * The day after the last one on which the task that came up on `occurrence` can be done; null while it can always be done.
+ * A task on a date has only that day, unless it was made after it.
+ */
+function windowEnd({ schedule, since }: NonNullable<Tag['task']>, occurrence: string) {
+  if (schedule.kind === 'once') return since > occurrence ? null : daysBefore(noon(occurrence), -1)
+  return nextOccurrence(schedule, occurrence)
+}
+
+const doneIn = (id: string, entries: DiaryEntry[], from: string, end: string | null) =>
+  entries.some((entry) => entry.id >= from && (end === null || entry.id < end) && entry.tasks?.some((done) => done.id === id))
+
+/**
  * A task waits in the field from the day it comes up until it is added to the
- * diary, and then stays away until it comes up again.
+ * diary, and then stays away until it comes up again. Once its time is over, it is missed instead.
  */
 export function isDue({ id, task }: Tag, entries: DiaryEntry[], day: string) {
   const occurrence = task && lastOccurrence(task.schedule, day)
   if (!task || !occurrence || (task.schedule.kind !== 'once' && occurrence < task.since)) return false
+  const end = windowEnd(task, occurrence)
+  if (end !== null && end <= day) return false
   return !entries.some((entry) => entry.id >= occurrence && entry.tasks?.some((done) => done.id === id)
     && lastOccurrence(task.schedule, entry.id) === occurrence)
+}
+
+/** The task came up on `day`, its time is over by `today`, and it was not done. */
+export function isMissed({ id, task }: Tag, entries: DiaryEntry[], day: string, today: string) {
+  if (!task || lastOccurrence(task.schedule, day) !== day || (task.schedule.kind !== 'once' && day < task.since)) return false
+  const end = windowEnd(task, day)
+  return end !== null && end <= today && !doneIn(id, entries, day, end)
 }

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { isDue, lastOccurrence, nextOccurrence } from '../src/tasks'
+import { isDue, isMissed, lastOccurrence, nextOccurrence } from '../src/tasks'
 import { isValidDiaryEntry, isValidTag } from '../src/backup'
 import { filledDiary } from '../src/diary'
 import type { DiaryEntry, Tag, TaskSchedule } from '../src/types'
@@ -39,8 +39,8 @@ it('keeps a task away until its next date once it is done', () => {
   expect(isDue(monthly, [done('2026-12-05')], '2027-01-01')).toBe(true)
   const once = task({ kind: 'once', date: '2026-12-25' })
   expect(isDue(once, [], '2026-12-24')).toBe(false)
-  expect(isDue(once, [], '2026-12-27')).toBe(true)
-  expect(isDue(once, [done('2026-12-27')], '2027-12-27')).toBe(false)
+  expect(isDue(once, [], '2026-12-25')).toBe(true)
+  expect(isDue(once, [done('2026-12-25')], '2026-12-25')).toBe(false)
 })
 
 it('does not show dates from before the task was made', () => {
@@ -56,4 +56,28 @@ it('keeps a day that has only tasks and checks stored tasks', () => {
   expect(isValidTag(task({ kind: 'weekly', weekday: 3 }))).toBe(true)
   expect(isValidTag(task({ kind: 'weekly', weekday: 9 }))).toBe(false)
   expect(isValidTag({ ...task({ kind: 'daily' }), task: undefined })).toBe(false)
+})
+
+it('marks a task missed on its day once its time is over', () => {
+  const once = task({ kind: 'once', date: '2026-12-19' })
+  expect(isDue(once, [], '2026-12-19')).toBe(true)
+  expect(isDue(once, [], '2026-12-20')).toBe(false)
+  expect(isMissed(once, [], '2026-12-19', '2026-12-19')).toBe(false)
+  expect(isMissed(once, [], '2026-12-19', '2026-12-20')).toBe(true)
+  expect(isMissed(once, [], '2026-12-18', '2026-12-20')).toBe(false)
+  expect(isMissed(once, [done('2026-12-19')], '2026-12-19', '2026-12-23')).toBe(false)
+  // Made after its date: it waits in the field instead.
+  const late = task({ kind: 'once', date: '2026-12-10' }, '2026-12-19')
+  expect(isDue(late, [], '2026-12-23')).toBe(true)
+  expect(isMissed(late, [], '2026-12-10', '2026-12-23')).toBe(false)
+  const daily = task({ kind: 'daily' }, '2026-12-19')
+  expect(isMissed(daily, [], '2026-12-19', '2026-12-20')).toBe(true)
+  expect(isMissed(daily, [done('2026-12-19')], '2026-12-19', '2026-12-20')).toBe(false)
+  expect(isMissed(daily, [], '2026-12-18', '2026-12-20')).toBe(false)
+  // A weekly task can be done any day until it comes up again.
+  const weekly = task({ kind: 'weekly', weekday: 1 }, '2026-12-01')
+  expect(isMissed(weekly, [], '2026-12-14', '2026-12-20')).toBe(false)
+  expect(isMissed(weekly, [], '2026-12-14', '2026-12-21')).toBe(true)
+  expect(isMissed(weekly, [done('2026-12-17')], '2026-12-14', '2026-12-21')).toBe(false)
+  expect(isMissed(weekly, [], '2026-12-15', '2026-12-21')).toBe(false)
 })

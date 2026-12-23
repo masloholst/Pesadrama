@@ -3,7 +3,7 @@ import { Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { DateField } from './DateField'
-import { isDue, nextOccurrence } from './tasks'
+import { isDue, isMissed, lastOccurrence, nextOccurrence } from './tasks'
 import { dayLabel } from './period'
 import type { DiaryEntry, Tag, TaskSchedule } from './types'
 
@@ -43,7 +43,9 @@ export function TasksDialog({ tasks, entries, today, language, onSave, onDelete,
   const status = (tag: Tag) => {
     if (isDue(tag, entries, today)) return t('taskNow')
     const next = nextOccurrence(tag.task!.schedule, today)
-    return next ? t('taskNext', { date: label(next) }) : t('taskDone')
+    if (next) return t('taskNext', { date: label(next) })
+    const last = lastOccurrence(tag.task!.schedule, today)
+    return last && isMissed(tag, entries, last, today) ? t('taskMissed', { date: label(last) }) : t('taskDone')
   }
 
   return <Backdrop onClose={onClose}><div className="edit-card tasks-dialog" role="dialog" aria-modal="true" aria-labelledby="tasks-title">

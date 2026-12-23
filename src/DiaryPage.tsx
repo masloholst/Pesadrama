@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, FileSpreadsheet, FileUp, Settings, X } from 'lucide-react'
+import { Check, ChevronDown, CircleAlert, FileSpreadsheet, FileUp, Settings, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { diaryDays, diaryLines, filledDiary, groupByDate, pastDiaryYears, tagInsertion } from './diary'
 import { LINE_LIMIT, type ImportedDay } from './diaryImport'
@@ -8,7 +8,7 @@ import { downloadDiary } from './excelReport'
 import { dayKey, dayLabel, daysBefore, periodBounds, type Period } from './period'
 import { PeriodPicker } from './PeriodPicker'
 import { PastYears, PastYearsSetting } from './PastYears'
-import { isDue } from './tasks'
+import { isDue, isMissed } from './tasks'
 import { TagCloud } from './TagCloud'
 import { useSavedView } from './viewMemory'
 import type { DiaryEntry, DiaryYears, DoneTask, Tag } from './types'
@@ -109,7 +109,8 @@ export function DiaryPage({ entries, today, language, openYears, onOpenYears, on
       const past = (sameDate.get(day.slice(5)) ?? []).filter((entry) => entry.id < day)
       return <DiaryDay key={day} day={day} title={day === dayKey(today) ? `${t('today')} · ${dayLabel(day, language, today)}` : dayLabel(day, language, today)}
         lines={diaryLines(byDay.get(day))} onSave={(lines) => onSave(day, { lines })}
-        tasks={doneTasks(day)} onRemoveTask={(id) => void onSave(day, { tasks: doneTasks(day).filter((task) => task.id !== id) })}>
+        tasks={doneTasks(day)} onRemoveTask={(id) => void onSave(day, { tasks: doneTasks(day).filter((task) => task.id !== id) })}
+        missed={tasks.filter((task) => isMissed(task, entries, day, dayKey(today)))} onDoTask={(task) => void onSave(day, { tasks: [...doneTasks(day), { id: task.id, name: task.name }] })}>
         {/* The key starts the date afresh when the setting changes or more years arrive. */}
         <PastYears key={`${openYears}-${past.length}`} entries={past} open={openYears} onOpenDay={openDay} />
       </DiaryDay>
@@ -139,7 +140,7 @@ export function DiaryPage({ entries, today, language, openYears, onOpenYears, on
 /** Hints in empty lines. */
 const LINE_HINTS = ['hintDid', 'hintHappened', 'hintIdeas', 'hintProblems', 'hintWishes']
 
-function DiaryDay({ day, title, children, lines, onSave, tasks, onRemoveTask }: { day: string; tasks: DoneTask[]; onRemoveTask: (id: string) => void; title: string; children: React.ReactNode; lines: string[]; onSave: (lines: string[]) => Promise<void> }) {
+function DiaryDay({ day, title, children, lines, onSave, tasks, onRemoveTask, missed, onDoTask }: { day: string; tasks: DoneTask[]; onRemoveTask: (id: string) => void; missed: Tag[]; onDoTask: (task: Tag) => void; title: string; children: React.ReactNode; lines: string[]; onSave: (lines: string[]) => Promise<void> }) {
   const { t } = useTranslation()
   // While the day is being edited the typed text is shown, so an arriving sync cannot disturb it.
   const [draft, setDraft] = useState<string[] | null>(null)
@@ -179,9 +180,12 @@ function DiaryDay({ day, title, children, lines, onSave, tasks, onRemoveTask }: 
         </div>
       </li>)}
     </ol>
-    {tasks.length > 0 && <ul className="done-tasks" aria-label={t('doneTasks')}>{tasks.map((task) => <li key={task.id}>
+    {tasks.length + missed.length > 0 && <ul className="done-tasks" aria-label={t('doneTasks')}>{tasks.map((task) => <li key={task.id}>
       <Check aria-hidden="true" /><span>{task.name}</span>
       <button type="button" aria-label={t('returnTask', { name: task.name })} onClick={() => onRemoveTask(task.id)}><X aria-hidden="true" /></button>
-    </li>)}</ul>}
+    </li>)}
+      {/* A missed task is not stored: it is worked out from its schedule. A tap marks it done on that day. */}
+      {missed.map((task) => <li key={task.id} className="missed"><button type="button" aria-label={t('markDone', { name: task.name })} onClick={() => onDoTask(task)}>
+        <CircleAlert aria-hidden="true" /><span>{task.name}</span></button></li>)}</ul>}
   </article>
 }

@@ -448,7 +448,10 @@ body:has(.period-picker.open) .diary-tags, body:has(.period-picker.open) .compos
 .task-chip { min-height: 42px; max-width: 100%; padding: 8px 16px; border: 0; border-radius: 22px; background: #ffb02e; color: #221500; font: inherit; font-size: 18px; font-weight: 600; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .tasks-empty { margin: 4px; color: var(--muted); font-size: 17px; line-height: 1.4; }
 .done-tasks { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
-.done-tasks li { display: flex; align-items: center; max-width: 100%; padding-left: 13px; border-radius: 22px; background: #ffb02e; color: #221500; font-size: 18px; font-weight: 600; animation: task-in .3s ease-out; }
+.done-tasks li { display: flex; align-items: center; max-width: 100%; padding-left: 13px; border-radius: 22px; background: #4caf6e; color: #04210f; font-size: 18px; font-weight: 600; animation: task-in .3s ease-out; }
+/* Not done in time: red, on the day it was meant for. */
+.done-tasks li.missed { padding: 0; background: #e5484d; color: #fff; animation: none; }
+.done-tasks li.missed button { display: flex; align-items: center; gap: 0; width: auto; height: auto; padding: 0 16px 0 13px; }
 .done-tasks span { min-width: 0; padding: 8px 0 8px 7px; overflow-wrap: anywhere; }
 .done-tasks svg { flex: none; width: 19px; height: 19px; }
 .done-tasks button { display: grid; flex: none; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
