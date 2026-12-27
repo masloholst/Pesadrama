@@ -34,7 +34,7 @@ export function WorksField({ item, applications, saved, onChange }: { item: Appl
       <button type="button" aria-label={`${t('delete')} ${name}`} onClick={() => save(works.filter((other) => other !== name))}><X aria-hidden="true" /></button></span>)}
     <span className="work-add">
       <input value={work} list={list} maxLength={200} placeholder={offered.length ? t('pickWork') : t('workName')} aria-label={t('workName')}
-        onChange={(event) => setWork(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); add() } }} />
+        onChange={(event) => setWork(event.target.value)} onBlur={add} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); add() } }} />
       <datalist id={list}>{offered.map((name) => <option key={name} value={name} />)}</datalist>
       <button type="button" aria-label={t('add')} disabled={!work.trim()} onClick={add}><Plus aria-hidden="true" /></button>
     </span>
