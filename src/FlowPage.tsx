@@ -292,7 +292,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
       <button type="button" className="modal-close" onClick={() => setAskWorks(null)} aria-label={t('cancel')}><X size={18} /></button>
       <h2 id="works-title">{t('whichWorks')}</h2>
       <p className="tasks-empty">{appliedHere(askWorks)!.title}</p>
-      <WorksField item={appliedHere(askWorks)!} applications={applications} onChange={onApplications} />
+      <WorksField item={appliedHere(askWorks)!} applications={applications} language={language} onChange={onApplications} />
       <div className="edit-actions"><button type="button" className="button primary" onClick={() => setAskWorks(null)}>{t('done')}</button></div>
     </div></Backdrop>}
     {applicationsOpen && <ApplicationsDialog applications={applications} today={dayKey(today)} language={language} onChange={onApplications} onClose={() => setApplicationsOpen(false)} />}

@@ -592,3 +592,8 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .open-call-actions { display: flex; gap: 8px; margin: -4px 0 14px; }
 .open-call-actions .replace-call { flex: 1; margin: 0; }
 .applied-call.done { border-color: #5fae7a; color: #8fd4a5; }
+.application-date { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--muted); font-size: 15px; }
+.application-date .calendar { width: 100%; }
+.works-label { color: var(--muted); font-size: 15px; }
+.work-pick { width: 100%; min-height: 40px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; }
+.work-add { flex-wrap: wrap; }

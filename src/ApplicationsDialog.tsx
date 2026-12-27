@@ -2,27 +2,32 @@ import { useState } from 'react'
 import { ExternalLink, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
+import { DateField } from './DateField'
 import { askConfirm } from './dialogStore'
 import { APPLICATION_STATUSES, applicationStats, knownWorks } from './applications'
-import { dayLabel } from './period'
 import type { Application, ApplicationStatus } from './types'
 
 /** The works sent with one application: typed or picked from the ones named before. */
-export function WorksField({ item, applications, onChange }: { item: Application; applications: Application[]; onChange: (applications: Application[]) => Promise<void> }) {
+export function WorksField({ item, applications, language, onChange }: { item: Application; applications: Application[]; language: string; onChange: (applications: Application[]) => Promise<void> }) {
   const { t } = useTranslation()
   const [work, setWork] = useState('')
   const works = item.works ?? []
   const offered = knownWorks(applications).filter((name) => !works.includes(name))
-  const save = (next: string[]) => void onChange(applications.map((other) => other.id === item.id ? { ...other, works: next } : other))
+  const change = (part: Partial<Application>) => void onChange(applications.map((other) => other.id === item.id ? { ...other, ...part } : other))
+  const save = (works: string[]) => change({ works })
   const add = () => { const name = work.trim(); if (name && !works.includes(name)) save([...works, name]); setWork('') }
   const list = `works-${item.id}`
   return <div className="application-works">
+    <div className="application-date"><span>{t('appliedOn')}</span><DateField key={item.day} defaultValue={item.day} language={language} onChange={(day) => change({ day })} /></div>
+    <span className="works-label">{t('worksSent')}</span>
     {works.length > 0 && <div className="work-chips">{works.map((name) => <span key={name}>{name}
       <button type="button" aria-label={`${t('delete')} ${name}`} onClick={() => save(works.filter((other) => other !== name))}><X aria-hidden="true" /></button></span>)}</div>}
     <div className="work-add">
       <input value={work} list={list} maxLength={200} placeholder={t('workName')} aria-label={t('workName')}
         onChange={(event) => setWork(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); add() } }} />
       <datalist id={list}>{offered.map((name) => <option key={name} value={name} />)}</datalist>
+      {offered.length > 0 && <select className="work-pick" value="" aria-label={t('pickWork')} onChange={(event) => { if (event.target.value) save([...works, event.target.value]) }}>
+        <option value="">{t('pickWork')}</option>{offered.map((name) => <option key={name} value={name}>{name}</option>)}</select>}
       <button type="button" className="button secondary" disabled={!work.trim()} onClick={add}>{t('add')}</button>
     </div>
   </div>
@@ -66,8 +71,8 @@ export function ApplicationsDialog({ applications, today, language, onChange, on
         {item.url ? <a href={item.url} target="_blank" rel="noreferrer">{item.title}<ExternalLink aria-hidden="true" /></a> : <strong>{item.title}</strong>}
         <button type="button" className="flow-remove" aria-label={`${t('delete')} ${item.title}`} onClick={() => void remove(item)}><X aria-hidden="true" /></button>
       </div>
-      <small>{t('appliedOn')} {dayLabel(item.day, language, new Date(`${today}T12:00:00`))}{item.deadline ? ` · ${t('deadline')}: ${item.deadline}` : ''}</small>
-      <WorksField item={item} applications={applications} onChange={onChange} />
+      {item.deadline && <small>{t('deadline')}: {item.deadline}</small>}
+      <WorksField item={item} applications={applications} language={language} onChange={onChange} />
       <div className="application-status" role="group" aria-label={t('applicationStatus')}>
         {APPLICATION_STATUSES.map((status) => <button type="button" key={status} aria-pressed={item.status === status} onClick={() => setStatus(item, status)}>{t(`applicationStatus_${status}`)}</button>)}
       </div>
