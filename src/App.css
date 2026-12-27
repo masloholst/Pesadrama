@@ -529,3 +529,12 @@ body:has(.period-picker.open) .diary-tags, body:has(.period-picker.open) .compos
 .flow-switch input:checked + span::after { background: #fff; transform: translateX(18px); }
 .flow-switch input:focus-visible + span { outline: 2px solid #cdb0ea; outline-offset: 2px; }
 .flow-chip .flow-daily { margin-left: 2px; opacity: .6; }
+/* The open call found for the day */
+.open-call { display: flex; flex-direction: column; gap: 4px; margin: 0 0 14px; padding: 14px 16px; border: 1px solid #8f6bb8; border-radius: 14px; background: #2a2231; color: var(--text); text-decoration: none; }
+.open-call small { color: #cdb0ea; font-size: 14px; }
+.open-call strong { display: flex; align-items: flex-start; gap: 8px; font-size: 19px; line-height: 1.3; overflow-wrap: anywhere; }
+.open-call strong svg { flex: none; width: 18px; height: 18px; margin-top: 3px; }
+.open-call span { color: #d6d3da; font-size: 15px; overflow-wrap: anywhere; }
+.open-call p { margin: 6px 0 0; color: var(--muted); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+a.flow-remove { color: inherit; }
+a.flow-remove svg { width: 17px; height: 17px; }

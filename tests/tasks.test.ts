@@ -3,6 +3,7 @@ import { defaultHours, doseTimes, doses, isDue, isMissed, lastOccurrence, nextOc
 import { isValidDiaryEntry, isValidSettings, isValidTag } from '../src/backup'
 import { filledDiary } from '../src/diary'
 import { dropOrder, flowOn, occursOn } from '../src/flow'
+import { isOpenCall } from '../src/openCalls'
 import type { DiaryEntry, Tag, TaskSchedule } from '../src/types'
 
 const task = (schedule: TaskSchedule, since = '2026-01-01'): Tag => ({ id: 't', name: 'Task', color: '#fff', category: 'task', usageCount: 0, task: { schedule, since } })
@@ -142,4 +143,12 @@ it('puts the things of the Flow on their days in their order', () => {
   expect(dropOrder(['a', 'b', 'c'], 'c', 'a', null)).toEqual(['c', 'a', 'b'])
   expect(dropOrder(['a', 'b', 'c'], 'a', null, 'b')).toEqual(['b', 'a', 'c'])
   expect(dropOrder(['a', 'b', 'c'], 'a', null, null)).toEqual(['b', 'c', 'a'])
+})
+
+it('reads only well-formed open calls', () => {
+  const call = { date: '2026-12-28', title: 'Painting prize', url: 'https://example.org/call', deadline: '2027-02-01' }
+  expect(isOpenCall(call)).toBe(true)
+  expect(isOpenCall({ ...call, url: 'javascript:alert(1)' })).toBe(false)
+  expect(isOpenCall({ ...call, date: '28.12.2026' })).toBe(false)
+  expect(isOpenCall({ ...call, fee: 5 })).toBe(false)
 })

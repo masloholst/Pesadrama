@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Plus, Repeat, Settings, X } from 'lucide-react'
+import { Check, ExternalLink, Plus, Repeat, Settings, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { Calendar } from './Calendar'
 import { askConfirm } from './dialogStore'
 import { dropOrder, flowOn, isFlowDone } from './flow'
+import { openCallId, useOpenCalls } from './openCalls'
 import { dayKey, dayLabel } from './period'
 import { TaskForm } from './TasksDialog'
 import { useSavedView } from './viewMemory'
@@ -46,8 +47,11 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily }:
   const day = chosen
   const entry = entries.find((item) => item.id === day)
   const stored = entry?.flow ?? []
-  const things = flowOn(day, entry, daily)
+  const openCall = useOpenCalls().find((call) => call.date === day)
+  // The open call of the day is a thing to apply to, kept by the day only once done.
+  const things = flowOn(day, entry, openCall ? [...daily, { id: openCallId(day), name: `${t('applyTo')} ${openCall.title}`, since: day, schedule: { kind: 'once', date: day } }] : daily)
   const repeating = (id: string) => daily.find((item) => item.id === id)
+  const fixed = (id: string) => id === openCallId(day)
   const order = () => things.map((thing) => thing.id)
 
   const add = async () => {
@@ -60,7 +64,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily }:
   /** The stored things of the day with `thing` done or not; a repeating one is kept only while done. */
   const withDone = (thing: FlowThing, done: boolean) => {
     const others = stored.filter((other) => other.id !== thing.id)
-    if (repeating(thing.id)) return done ? [...others, { id: thing.id, name: thing.name, done: true }] : others
+    if (repeating(thing.id) || fixed(thing.id)) return done ? [...others, { id: thing.id, name: thing.name, done: true }] : others
     return stored.map((other) => other.id === thing.id ? { ...other, done } : other)
   }
   const toggle = (thing: FlowThing) => void onChange(day, { flow: withDone(thing, !isFlowDone(thing)) })
@@ -149,11 +153,12 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily }:
     const carried = drag?.active && drag.id === thing.id
     return <div key={thing.id} data-thing={thing.id} className={`flow-chip ${isFlowDone(thing) ? 'done' : ''} ${carried ? 'carried' : ''}`}
       style={carried ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : undefined}>
-      <button type="button" className="flow-settings" aria-label={`${t('settings')} ${thing.name}`} onClick={() => setEditing(thing)}><Settings aria-hidden="true" /></button>
+      {!fixed(thing.id) && <button type="button" className="flow-settings" aria-label={`${t('settings')} ${thing.name}`} onClick={() => setEditing(thing)}><Settings aria-hidden="true" /></button>}
       <button type="button" className="flow-name" onPointerDown={(event) => startDrag(event, thing)} onContextMenu={(event) => event.preventDefault()}
         onClick={() => { if (Date.now() >= ignoreClickUntil.current) toggle(thing) }}>
         {isFlowDone(thing) && <Check aria-hidden="true" />}<span>{thing.name}</span>{repeating(thing.id) && <Repeat className="flow-daily" aria-label={t('repeats')} />}</button>
-      <button type="button" className="flow-remove" aria-label={`${t('delete')} ${thing.name}`} onClick={() => void remove(thing)}><X aria-hidden="true" /></button>
+      {fixed(thing.id) ? <a className="flow-remove" href={openCall!.url} target="_blank" rel="noreferrer" aria-label={t('openLink')}><ExternalLink aria-hidden="true" /></a>
+        : <button type="button" className="flow-remove" aria-label={`${t('delete')} ${thing.name}`} onClick={() => void remove(thing)}><X aria-hidden="true" /></button>}
     </div>
   }
   const editedItem = editing && repeating(editing.id)
@@ -171,6 +176,12 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily }:
         <button className="button primary" disabled={!name.trim()}>{t('add')}</button>
         <label className="flow-switch"><input type="checkbox" role="switch" checked={everyDay} onChange={(event) => setEveryDay(event.target.checked)} /><span aria-hidden="true" />{t('everyDay')}</label>
       </form>}
+      {openCall && <a className="open-call" href={openCall.url} target="_blank" rel="noreferrer">
+        <small>{t('openCall')}</small>
+        <strong>{openCall.title}<ExternalLink aria-hidden="true" /></strong>
+        {[openCall.organizer, openCall.location, openCall.deadline && `${t('deadline')}: ${openCall.deadline}`, openCall.fee].filter(Boolean).map((line) => <span key={line}>{line}</span>)}
+        {openCall.note && <p>{openCall.note}</p>}
+      </a>}
       {things.length > 0 && <div className={`flow-columns ${drag?.active ? 'dragging' : ''}`} ref={columnsRef}>
         <div className="flow-column"><h3>{t('notDone')}</h3>{things.filter((thing) => !isFlowDone(thing)).map(chip)}</div>
         <div className="flow-column"><h3>{t('done')}</h3>{things.filter(isFlowDone).map(chip)}</div>
