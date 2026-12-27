@@ -59,6 +59,9 @@ export interface DoneTask { id: string; name: string }
 /** A small thing in the Flow; stored with the day it is for. */
 export interface FlowThing { id: string; name: string; done?: boolean }
 
+/** A small thing in the Flow on every day from `since` on; a day keeps it only once it is done. */
+export interface FlowDaily { id: string; name: string; since: string }
+
 export interface DiaryEntry {
   /** The day, YYYY-MM-DD. */
   id: string
@@ -93,6 +96,7 @@ export interface AppSettings {
   theme: Theme
   dayStart: string
   diaryYears?: DiaryYears
+  flowDaily?: FlowDaily[]
   unit: 'kg' | 'lb'
   onboardingComplete: boolean
   defaultsVersion?: number

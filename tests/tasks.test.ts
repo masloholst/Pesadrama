@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { defaultHours, doseTimes, doses, isDue, isMissed, lastOccurrence, nextOccurrence } from '../src/tasks'
-import { isValidDiaryEntry, isValidTag } from '../src/backup'
+import { isValidDiaryEntry, isValidSettings, isValidTag } from '../src/backup'
 import { filledDiary } from '../src/diary'
 import type { DiaryEntry, Tag, TaskSchedule } from '../src/types'
 
@@ -121,4 +121,10 @@ it('keeps a day that has only small things', () => {
   expect(isValidDiaryEntry(day)).toBe(true)
   expect(isValidDiaryEntry({ ...day, flow: [1] })).toBe(false)
   expect(isValidDiaryEntry({ ...day, flow: [{ id: 'f', name: 'Do 1', done: 'yes' }] })).toBe(false)
+})
+
+it('checks the every-day things of the Flow', () => {
+  const settings = { language: 'en', theme: 'dark', unit: 'kg', dayStart: '00:00', onboardingComplete: true, goal: { enabled: false, startGrams: 0, endGrams: 0 } }
+  expect(isValidSettings({ ...settings, flowDaily: [{ id: 'f', name: 'Do', since: '2026-12-27' }] })).toBe(true)
+  expect(isValidSettings({ ...settings, flowDaily: [{ id: 'f', name: 'Do' }] })).toBe(false)
 })

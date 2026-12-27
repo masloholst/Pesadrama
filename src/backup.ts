@@ -70,7 +70,8 @@ export function isValidSettings(item: unknown): item is AppSettings {
     typeof value!.unit === 'string' && ['kg', 'lb'].includes(value!.unit) &&
     typeof value!.dayStart === 'string' && /^\d{2}:\d{2}$/.test(value!.dayStart) &&
     Boolean(value!.goal) && typeof value!.goal!.enabled === 'boolean' &&
-    typeof value!.goal!.startGrams === 'number' && typeof value!.goal!.endGrams === 'number'
+    typeof value!.goal!.startGrams === 'number' && typeof value!.goal!.endGrams === 'number' &&
+    (value!.flowDaily === undefined || (Array.isArray(value!.flowDaily) && value!.flowDaily.every((item) => typeof item?.id === 'string' && typeof item.name === 'string' && typeof item.since === 'string')))
 }
 
 export function parseBackup(source: string): JournalBackup {

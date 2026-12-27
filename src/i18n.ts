@@ -18,7 +18,7 @@ const resources = {
     safeReopen: 'Close or reopen the app', safeOffline: 'Use offline', safeHistory: 'Clear browsing history only',
     lostCookies: 'Clear cookies & site data', lostBrowser: 'Uninstall the browser', lostPhone: 'Lose this phone',
     backupSaved: 'Backup file saved to your downloads',
-    otherActions: 'More', flow: 'Flow', addFlow: 'Add a small thing for this day', flowPlaceholder: 'A small thing to do', add: 'Add', notDone: 'Not done', done: 'Done',
+    otherActions: 'More', flow: 'Flow', everyDay: 'Every day', deleteDailyConfirm: 'Delete “{{name}}” from every day? Days where it is done keep it.', addFlow: 'Add a small thing for this day', flowPlaceholder: 'A small thing to do', add: 'Add', notDone: 'Not done', done: 'Done',
     backupReminder: 'Your journal is only on this device. Save a copy so you do not lose it.', saveCopy: 'Save a copy', later: 'Later',
     tagExists: 'Tag already exists', tagAdded: 'Tag added', backupImported: 'Backup imported',
     tagOptions: 'Right-click or long-press for tag options',
