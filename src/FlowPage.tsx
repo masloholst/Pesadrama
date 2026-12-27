@@ -7,6 +7,7 @@ import { askConfirm } from './dialogStore'
 import { dropOrder, flowOn, isFlowDone } from './flow'
 import { openCallId, openCallOn, SEARCH_PAGE, useOpenCalls } from './openCalls'
 import { SearchSettings } from './SearchSettings'
+import { DailyImages } from './DailyImages'
 import type { SyncBackend } from './sync/types'
 import { dayKey, dayLabel } from './period'
 import { TaskForm } from './TasksDialog'
@@ -222,6 +223,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, c
         ? <>{t('replaceSaved')} <a href={SEARCH_PAGE} target="_blank" rel="noreferrer">{t('openSearch')}</a></>
         : t('replacingCall')}</p>
         : openCall && cloud && <button type="button" className="safety-button replace-call" onClick={() => { setReplaceError(''); setAsking(true) }}><RefreshCw aria-hidden="true" />{t('replaceCall')}</button>}
+      <DailyImages cloud={cloud} day={day} />
       {things.length > 0 && <div className={`flow-columns ${drag?.active ? 'dragging' : ''}`} ref={columnsRef}>
         <div className="flow-column"><h3>{t('notDone')}</h3>{things.filter((thing) => !isFlowDone(thing)).map(chip)}</div>
         <div className="flow-column"><h3>{t('done')}</h3>{things.filter(isFlowDone).map(chip)}</div>

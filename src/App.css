@@ -542,3 +542,14 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .search-dialog textarea { box-sizing: border-box; width: 100%; margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 17px; line-height: 1.4; resize: vertical; }
 .replace-call { width: 100%; min-height: 46px; margin: -4px 0 14px; font-size: 16px; }
 .open-call-status { margin: -4px 0 14px; color: var(--muted); font-size: 15px; line-height: 1.4; }
+.daily-images { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; }
+.daily-images-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.daily-images-head h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; }
+.daily-images-head h3 svg { width: 18px; height: 18px; }
+.daily-image { margin: 12px 0 0; }
+.daily-image img { display: block; width: 100%; height: auto; border-radius: 10px; }
+.daily-image figcaption { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.daily-image figcaption span { color: var(--muted); }
+.daily-image-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.daily-image-actions .button { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.daily-image-actions svg { width: 16px; height: 16px; }

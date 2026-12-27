@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import { AuthFailure, type AuthFailureReason } from './types'
-import type { AuthUser, PullResult, SyncBackend, SyncCollection, SyncRecord } from './types'
+import type { AuthUser, DailyImage, PullResult, SyncBackend, SyncCollection, SyncRecord } from './types'
 
 // The only file that knows about Supabase. Table and policies: supabase/migrations/001_journal_records.sql.
 
@@ -117,21 +117,33 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
       }
     },
 
-    async getSearchPrompt() {
-      const { data, error } = await client.from('open_call_prompts').select('prompt').maybeSingle()
+    async getSearchPrompt(kind = 'search') {
+      const column = kind === 'image' ? 'image_prompt' : 'prompt'
+      const { data, error } = await client.from('open_call_prompts').select(column).maybeSingle()
       if (error) throw error
-      return (data?.prompt as string | undefined) ?? ''
+      return ((data as Record<string, unknown> | null)?.[column] as string | undefined) ?? ''
     },
 
-    async saveSearchPrompt(prompt) {
+    async saveSearchPrompt(prompt, kind = 'search') {
       const userId = await requireUserId()
-      const row = { prompt, updated_at: new Date().toISOString() }
-      // Changed in place: the secret token of the row, which the search reads it by, stays the same.
+      const row = { [kind === 'image' ? 'image_prompt' : 'prompt']: prompt, updated_at: new Date().toISOString() }
+      // Changed in place: the secret token of the row, which the cloud jobs read it by, stays the same.
       const { data, error } = await client.from('open_call_prompts').update(row).eq('user_id', userId).select('user_id')
       if (error) throw error
       if (data.length) return
       const { error: insertError } = await client.from('open_call_prompts').insert({ user_id: userId, ...row })
       if (insertError) throw insertError
+    },
+
+    async getDailyImages(day) {
+      const { data, error } = await client.from('daily_images').select('source, prompt, mime, data').eq('day', day)
+      if (error) throw error
+      const order = ['pollinations', 'gemini', 'dreamina']
+      return (data ?? []).map((row) => ({
+        source: row.source as DailyImage['source'],
+        prompt: row.prompt as string,
+        src: row.data && row.mime ? `data:${row.mime as string};base64,${row.data as string}` : undefined,
+      })).sort((a, b) => order.indexOf(a.source) - order.indexOf(b.source))
     },
 
     async replaceOpenCall(date, reason) {

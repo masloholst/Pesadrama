@@ -65,11 +65,23 @@ export interface SyncBackend {
   /** Returns records changed since `cursor` (all records when `cursor` is null). */
   pull(cursor: string | null): Promise<PullResult>
   /** Extra instructions for the daily open-call search; empty when none are saved. */
-  getSearchPrompt(): Promise<string>
-  saveSearchPrompt(prompt: string): Promise<void>
+  /** Her instructions in the cloud: for the open-call search, or the prompts of the image of the day. */
+  getSearchPrompt(kind?: PromptKind): Promise<string>
+  saveSearchPrompt(prompt: string, kind?: PromptKind): Promise<void>
+  /** The private pictures made for a day, newest source order as stored. */
+  getDailyImages(day: string): Promise<DailyImage[]>
   /** Asks the search for another call that day, saying why this one did not fit.
    * True when the search was started; false when it is saved and starts at the next run. */
   replaceOpenCall(date: string, reason: string): Promise<boolean>
+}
+
+export type PromptKind = 'search' | 'image'
+
+export interface DailyImage {
+  source: 'pollinations' | 'gemini' | 'dreamina'
+  prompt: string
+  /** A data: URL; absent when only a prompt was made. */
+  src?: string
 }
 
 /** A local change waiting to be pushed. Deletions are detected by the record being absent locally. */
