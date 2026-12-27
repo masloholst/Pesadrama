@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ExternalLink, Plus, RefreshCw, Repeat, Search, Settings, X } from 'lucide-react'
+import { Check, ClipboardList, ExternalLink, Plus, RefreshCw, Repeat, Search, Settings, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { Calendar } from './Calendar'
@@ -8,11 +8,12 @@ import { dropOrder, flowOn, isFlowDone } from './flow'
 import { openCallId, openCallOn, SEARCH_PAGE, useOpenCalls } from './openCalls'
 import { SearchSettings } from './SearchSettings'
 import { DailyImages } from './DailyImages'
+import { ApplicationsDialog, WorksField } from './ApplicationsDialog'
 import type { SyncBackend } from './sync/types'
 import { dayKey, dayLabel } from './period'
 import { TaskForm } from './TasksDialog'
 import { useSavedView } from './viewMemory'
-import type { DiaryEntry, FlowDaily, FlowThing, TaskSchedule } from './types'
+import type { Application, DiaryEntry, FlowDaily, FlowThing, TaskSchedule } from './types'
 
 const NAME_LIMIT = 100
 const HOLD_MS = 300
@@ -25,6 +26,9 @@ interface Props {
   language: string
   onChange: (day: string, change: Pick<DiaryEntry, 'flow' | 'flowOrder'>) => Promise<void>
   onDaily: (daily: FlowDaily[]) => Promise<void>
+  /** The open calls she applied to. */
+  applications: Application[]
+  onApplications: (applications: Application[]) => Promise<void>
   /** The cloud, when signed in: it keeps the instructions for the open-call search. */
   cloud: SyncBackend | null
 }
@@ -35,7 +39,7 @@ interface Drag { id: string; pointerId: number; touch: boolean; startX: number; 
  * Small things for each day, added with the + of the day, in two columns: not done and done.
  * A tap moves a thing to the other column; holding it (or dragging with a mouse) moves it anywhere.
  */
-export function FlowPage({ entries, daily, today, language, onChange, onDaily, cloud }: Props) {
+export function FlowPage({ entries, daily, today, language, onChange, onDaily, applications, onApplications, cloud }: Props) {
   const { t } = useTranslation()
   // Today is chosen whenever the page opens.
   const [chosen, setChosen] = useState(() => dayKey(today))
@@ -44,11 +48,14 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, c
   const [everyDay, setEveryDay] = useSavedView('flow-every-day', false)
   const [editing, setEditing] = useState<FlowThing | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
+  const [applicationsOpen, setApplicationsOpen] = useState(false)
+  // The link of the call just ticked as applied, to ask which works went with it.
+  const [askWorks, setAskWorks] = useState<string | null>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
   const dragRef = useRef<Drag | null>(null)
   const columnsRef = useRef<HTMLDivElement>(null)
   const ignoreClickUntil = useRef(0)
-  const marked = new Set(entries.filter((entry) => entry.flow?.length).map((entry) => entry.id))
+  const marked = new Set([...entries.filter((entry) => entry.flow?.length).map((entry) => entry.id), ...applications.map((item) => item.day)])
 
   const day = chosen
   const entry = entries.find((item) => item.id === day)
@@ -89,6 +96,24 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, c
   // Until the list arrives, a done open call is shown as an ordinary thing of the day.
   const fixed = (id: string) => Boolean(openCall) && id === openCallId(day)
   const order = () => things.map((thing) => thing.id)
+  const openCallDone = stored.some((thing) => thing.id === openCallId(day) && isFlowDone(thing))
+  const appliedHere = (url: string) => applications.find((item) => item.url === url)
+  // Ticking the open call of the day means she applied: it goes to the applications, also when ticked before they existed.
+  const applying = useRef(new Set<string>())
+  useEffect(() => {
+    if (!openCall || !openCallDone || appliedHere(openCall.url) || applying.current.has(openCall.url)) return
+    applying.current.add(openCall.url)
+    void onApplications([...applications, { id: crypto.randomUUID(), day, title: openCall.title, url: openCall.url,
+      ...(openCall.organizer ? { organizer: openCall.organizer } : {}), ...(openCall.deadline ? { deadline: openCall.deadline } : {}), status: 'applied' }])
+  })
+  /** Unticking it the same day takes back an application nothing has happened to yet. */
+  const unapply = (thing: FlowThing, done: boolean) => {
+    if (done || !fixed(thing.id) || !openCall) return
+    const item = appliedHere(openCall.url)
+    applying.current.delete(openCall.url)
+    if (item && item.status === 'applied' && item.day === day) void onApplications(applications.filter((other) => other.id !== item.id))
+  }
+  const dayApplications = applications.filter((item) => item.day === day)
 
   const add = async () => {
     const trimmed = name.trim()
@@ -103,7 +128,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, c
     if (repeating(thing.id) || fixed(thing.id)) return done ? [...others, { id: thing.id, name: thing.name, done: true }] : others
     return stored.map((other) => other.id === thing.id ? { ...other, done } : other)
   }
-  const toggle = (thing: FlowThing) => void onChange(day, { flow: withDone(thing, !isFlowDone(thing)) })
+  const toggle = (thing: FlowThing) => { unapply(thing, !isFlowDone(thing)); if (fixed(thing.id) && openCall && !isFlowDone(thing)) setAskWorks(openCall.url); void onChange(day, { flow: withDone(thing, !isFlowDone(thing)) }) }
   const remove = async (thing: FlowThing) => {
     if (!repeating(thing.id)) return onChange(day, { flow: stored.filter((other) => other.id !== thing.id) })
     if (await askConfirm(t('deleteDailyConfirm', { name: thing.name }), t('delete'))) await onDaily(daily.filter((item) => item.id !== thing.id))
@@ -181,6 +206,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, c
       const box = columnsRef.current?.querySelector(`[data-thing="${CSS.escape(other.id)}"]`)?.getBoundingClientRect()
       return box && y < box.top + box.height / 2
     })
+    if (done !== isFlowDone(thing)) unapply(thing, done)
     const flowOrder = dropOrder(order(), thing.id, before?.id ?? null, others.at(-1)?.id ?? null)
     void onChange(day, { flowOrder, ...(done !== isFlowDone(thing) ? { flow: withDone(thing, done) } : {}) })
   }
@@ -201,6 +227,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, c
 
   return <section className="page-section flow-page">
     <button type="button" className="safety-button search-settings" onClick={() => setSearchOpen(true)}><Search aria-hidden="true" />{t('searchSettings')}</button>
+    <button type="button" className="safety-button search-settings" onClick={() => setApplicationsOpen(true)}><ClipboardList aria-hidden="true" />{t('applications')}{applications.length ? ` · ${applications.length}` : ''}</button>
     <Calendar title={t('flow')} selected={chosen} dates={{ from: chosen, to: chosen }} marked={marked} language={language}
       onPick={(picked) => { setChosen(picked); setAdding(null) }} />
     <div className="flow-day">
@@ -223,6 +250,9 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, c
         ? <>{t('replaceSaved')} <a href={SEARCH_PAGE} target="_blank" rel="noreferrer">{t('openSearch')}</a></>
         : t('replacingCall')}</p>
         : openCall && cloud && <button type="button" className="safety-button replace-call" onClick={() => { setReplaceError(''); setAsking(true) }}><RefreshCw aria-hidden="true" />{t('replaceCall')}</button>}
+      {dayApplications.length > 0 && <button type="button" className="day-applications" onClick={() => setApplicationsOpen(true)}>
+        {dayApplications.map((item) => <span key={item.id}><b>{t('appliedTo')}</b> {item.title}{item.works?.length ? ` (${item.works.join(', ')})` : ''} · {t(`applicationStatus_${item.status}`)}</span>)}
+      </button>}
       <DailyImages cloud={cloud} day={day} />
       {things.length > 0 && <div className={`flow-columns ${drag?.active ? 'dragging' : ''}`} ref={columnsRef}>
         <div className="flow-column"><h3>{t('notDone')}</h3>{things.filter((thing) => !isFlowDone(thing)).map(chip)}</div>
@@ -248,6 +278,14 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, c
         <button className="button primary" disabled={sending}>{t('replaceSend')}</button>
       </div>
     </form></Backdrop>}
+    {askWorks && appliedHere(askWorks) && <Backdrop onClose={() => setAskWorks(null)}><div className="edit-card tasks-dialog" role="dialog" aria-modal="true" aria-labelledby="works-title">
+      <button type="button" className="modal-close" onClick={() => setAskWorks(null)} aria-label={t('cancel')}><X size={18} /></button>
+      <h2 id="works-title">{t('whichWorks')}</h2>
+      <p className="tasks-empty">{appliedHere(askWorks)!.title}</p>
+      <WorksField item={appliedHere(askWorks)!} applications={applications} onChange={onApplications} />
+      <div className="edit-actions"><button type="button" className="button primary" onClick={() => setAskWorks(null)}>{t('done')}</button></div>
+    </div></Backdrop>}
+    {applicationsOpen && <ApplicationsDialog applications={applications} today={dayKey(today)} language={language} onChange={onApplications} onClose={() => setApplicationsOpen(false)} />}
     {searchOpen && <SearchSettings cloud={cloud} onClose={() => setSearchOpen(false)} />}
   </section>
 }

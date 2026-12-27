@@ -1,5 +1,6 @@
 import type { AppSettings, DiaryEntry, Measurement, Message, SleepSession, Tag } from './types'
 import { parseWeight } from './logic'
+import { isApplication } from './applications'
 import { COURSE_DAYS, MAX_DOSES } from './tasks'
 
 export interface JournalBackup {
@@ -72,7 +73,8 @@ export function isValidSettings(item: unknown): item is AppSettings {
     typeof value!.dayStart === 'string' && /^\d{2}:\d{2}$/.test(value!.dayStart) &&
     Boolean(value!.goal) && typeof value!.goal!.enabled === 'boolean' &&
     typeof value!.goal!.startGrams === 'number' && typeof value!.goal!.endGrams === 'number' &&
-    (value!.flowDaily === undefined || (Array.isArray(value!.flowDaily) && value!.flowDaily.every((item) => typeof item?.id === 'string' && typeof item.name === 'string' && typeof item.since === 'string' && (item.schedule === undefined || isValidTask({ schedule: item.schedule, since: item.since })))))
+    (value!.flowDaily === undefined || (Array.isArray(value!.flowDaily) && value!.flowDaily.every((item) => typeof item?.id === 'string' && typeof item.name === 'string' && typeof item.since === 'string' && (item.schedule === undefined || isValidTask({ schedule: item.schedule, since: item.since }))))) &&
+    (value!.applications === undefined || (Array.isArray(value!.applications) && value!.applications.every(isApplication)))
 }
 
 export function parseBackup(source: string): JournalBackup {

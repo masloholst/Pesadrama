@@ -62,6 +62,25 @@ export interface FlowThing { id: string; name: string; done?: boolean }
 /** A small thing in the Flow on the days of `schedule` (every day without one) from `since` on; a day keeps it only once it is done. */
 export interface FlowDaily { id: string; name: string; since: string; schedule?: TaskSchedule }
 
+/** Applied, then answered (a reply that is not a decision yet), rejected or accepted. */
+export type ApplicationStatus = 'applied' | 'answered' | 'rejected' | 'accepted'
+
+/** An open call she applied to. */
+export interface Application {
+  id: string
+  /** The day she applied, YYYY-MM-DD. */
+  day: string
+  title: string
+  url?: string
+  organizer?: string
+  deadline?: string
+  /** The names of the works she sent. */
+  works?: string[]
+  status: ApplicationStatus
+  /** The day the status last changed. */
+  statusDay?: string
+}
+
 export interface DiaryEntry {
   /** The day, YYYY-MM-DD. */
   id: string
@@ -99,6 +118,7 @@ export interface AppSettings {
   dayStart: string
   diaryYears?: DiaryYears
   flowDaily?: FlowDaily[]
+  applications?: Application[]
   unit: 'kg' | 'lb'
   onboardingComplete: boolean
   defaultsVersion?: number
