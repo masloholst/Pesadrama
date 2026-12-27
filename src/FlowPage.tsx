@@ -5,7 +5,7 @@ import { Backdrop } from './Backdrop'
 import { Calendar } from './Calendar'
 import { askConfirm } from './dialogStore'
 import { dropOrder, flowOn, isFlowDone } from './flow'
-import { openCallId, openCallOn, useOpenCalls } from './openCalls'
+import { openCallId, openCallOn, SEARCH_PAGE, useOpenCalls } from './openCalls'
 import { SearchSettings } from './SearchSettings'
 import type { SyncBackend } from './sync/types'
 import { dayKey, dayLabel } from './period'
@@ -53,25 +53,33 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, c
   const entry = entries.find((item) => item.id === day)
   const stored = entry?.flow ?? []
   // The link of the call she asked to replace, and when; the search answers within some minutes.
-  const [replacing, setReplacing] = useSavedView<{ day: string; url: string; at: number } | null>('open-call-replacing', null)
+  const [replacing, setReplacing] = useSavedView<{ day: string; url: string; at: number; manual?: boolean } | null>('open-call-replacing', null)
   const waiting = replacing !== null && replacing.day === day
   useEffect(() => {
     if (!replacing) return
-    // Gives up waiting after 20 minutes: the search found nothing, or did not run.
-    const timer = window.setTimeout(() => setReplacing(null), Math.max(0, replacing.at + 20 * 60_000 - Date.now()))
+    // Gives up waiting after 30 minutes: the search found nothing, or did not run.
+    const timer = window.setTimeout(() => setReplacing(null), Math.max(0, replacing.at + 30 * 60_000 - Date.now()))
     return () => window.clearTimeout(timer)
   }, [replacing, setReplacing])
   const openCall = openCallOn(useOpenCalls(waiting), day)
   const [replaceError, setReplaceError] = useState('')
   useEffect(() => { if (replacing && openCall && openCall.url !== replacing.url) setReplacing(null) }, [openCall, replacing, setReplacing])
+  const [asking, setAsking] = useState(false)
+  const [reason, setReason] = useState('')
+  const [sending, setSending] = useState(false)
   const replace = async () => {
     if (!cloud || !openCall) return
     setReplaceError('')
+    setSending(true)
     try {
-      await cloud.replaceOpenCall(day)
-      setReplacing({ day, url: openCall.url, at: Date.now() })
+      const started = await cloud.replaceOpenCall(day, reason.trim())
+      setReplacing({ day, url: openCall.url, at: Date.now(), manual: !started })
+      setAsking(false)
+      setReason('')
     } catch (error) {
       setReplaceError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setSending(false)
     }
   }
   // The open call of the day is a thing to apply to, kept by the day only once done.
@@ -210,9 +218,10 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, c
         {[openCall.organizer, openCall.location, openCall.deadline && `${t('deadline')}: ${openCall.deadline}`, openCall.fee].filter(Boolean).map((line) => <span key={line}>{line}</span>)}
         {openCall.note && <p>{openCall.note}</p>}
       </a>}
-      {waiting ? <p className="open-call-status" role="status">{t('replacingCall')}</p>
-        : openCall && cloud && <button type="button" className="safety-button replace-call" onClick={() => void replace()}><RefreshCw aria-hidden="true" />{t('replaceCall')}</button>}
-      {replaceError && <p className="open-call-status" role="alert">{replaceError}</p>}
+      {waiting ? <p className="open-call-status" role="status">{replacing?.manual
+        ? <>{t('replaceSaved')} <a href={SEARCH_PAGE} target="_blank" rel="noreferrer">{t('openSearch')}</a></>
+        : t('replacingCall')}</p>
+        : openCall && cloud && <button type="button" className="safety-button replace-call" onClick={() => { setReplaceError(''); setAsking(true) }}><RefreshCw aria-hidden="true" />{t('replaceCall')}</button>}
       {things.length > 0 && <div className={`flow-columns ${drag?.active ? 'dragging' : ''}`} ref={columnsRef}>
         <div className="flow-column"><h3>{t('notDone')}</h3>{things.filter((thing) => !isFlowDone(thing)).map(chip)}</div>
         <div className="flow-column"><h3>{t('done')}</h3>{things.filter(isFlowDone).map(chip)}</div>
@@ -225,6 +234,18 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, c
         task: { since: editedItem?.since ?? day, schedule: editedItem ? editedItem.schedule ?? { kind: 'daily' } : { kind: 'once', date: day } } }}
         course={false} today={day} language={language} onCancel={() => setEditing(null)} onSave={(newName, schedule) => saveSettings(editing, newName, schedule)} />
     </div></Backdrop>}
+    {asking && openCall && <Backdrop onClose={() => setAsking(false)}><form className="edit-card tasks-dialog search-dialog" role="dialog" aria-modal="true" aria-labelledby="replace-title"
+      onSubmit={(event) => { event.preventDefault(); void replace() }}>
+      <button type="button" className="modal-close" onClick={() => setAsking(false)} aria-label={t('cancel')}><X size={18} /></button>
+      <h2 id="replace-title">{t('replaceTitle')}</h2>
+      <p className="tasks-empty">{t('replaceHelp')}</p>
+      <textarea value={reason} maxLength={1000} rows={4} aria-label={t('replaceTitle')} placeholder={t('replacePlaceholder')} onChange={(event) => setReason(event.target.value)} />
+      {replaceError && <p className="tasks-empty" role="alert">{replaceError}</p>}
+      <div className="edit-actions">
+        <button type="button" className="button secondary" onClick={() => setAsking(false)}>{t('cancel')}</button>
+        <button className="button primary" disabled={sending}>{t('replaceSend')}</button>
+      </div>
+    </form></Backdrop>}
     {searchOpen && <SearchSettings cloud={cloud} onClose={() => setSearchOpen(false)} />}
   </section>
 }

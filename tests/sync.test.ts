@@ -24,7 +24,7 @@ function createFakeServer() {
       setPassword: async () => undefined,
       getSearchPrompt: async () => '',
       saveSearchPrompt: async () => undefined,
-      replaceOpenCall: async () => undefined,
+      replaceOpenCall: async () => false,
       signOut: async () => undefined,
       deleteAccount: async () => {
         for (const key of rows.keys()) if (key.startsWith(`${owner}/`)) rows.delete(key)

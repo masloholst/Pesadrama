@@ -67,8 +67,9 @@ export interface SyncBackend {
   /** Extra instructions for the daily open-call search; empty when none are saved. */
   getSearchPrompt(): Promise<string>
   saveSearchPrompt(prompt: string): Promise<void>
-  /** Starts the search again for that day; the new call shows in open-calls.json some minutes later. */
-  replaceOpenCall(date: string): Promise<void>
+  /** Asks the search for another call that day, saying why this one did not fit.
+   * True when the search was started; false when it is saved and starts at the next run. */
+  replaceOpenCall(date: string, reason: string): Promise<boolean>
 }
 
 /** A local change waiting to be pushed. Deletions are detected by the record being absent locally. */

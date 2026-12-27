@@ -134,9 +134,13 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
       if (insertError) throw insertError
     },
 
-    async replaceOpenCall(date) {
-      const { error } = await client.functions.invoke('replace-open-call', { body: { date } })
+    async replaceOpenCall(date, reason) {
+      const userId = await requireUserId()
+      // The request stays in the cloud, where the search reads it, with or without a quick start below.
+      const { error } = await client.from('open_call_replacements').insert({ user_id: userId, day: date, reason })
       if (error) throw error
+      const started = await client.functions.invoke('replace-open-call', { body: { date } }).catch(() => ({ error: true }))
+      return !started.error
     },
 
     async pull(cursor): Promise<PullResult> {
