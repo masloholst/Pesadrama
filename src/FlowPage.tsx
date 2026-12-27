@@ -113,6 +113,13 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
     applying.current.delete(openCall.url)
     if (item && item.status === 'applied' && item.day === day) void onApplications(applications.filter((other) => other.id !== item.id))
   }
+  /** The button by the open call: marks it applied and asks for the works; once applied, it opens the works again. */
+  const applyNow = () => {
+    const thing = things.find((item) => item.id === openCallId(day))
+    if (!openCall) return
+    if (thing && !isFlowDone(thing)) toggle(thing)
+    else setAskWorks(openCall.url)
+  }
   const dayApplications = applications.filter((item) => item.day === day)
 
   const add = async () => {
@@ -249,7 +256,10 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
       {waiting ? <p className="open-call-status" role="status">{replacing?.manual
         ? <>{t('replaceSaved')} <a href={SEARCH_PAGE} target="_blank" rel="noreferrer">{t('openSearch')}</a></>
         : t('replacingCall')}</p>
-        : openCall && cloud && <button type="button" className="safety-button replace-call" onClick={() => { setReplaceError(''); setAsking(true) }}><RefreshCw aria-hidden="true" />{t('replaceCall')}</button>}
+        : openCall && <div className="open-call-actions">
+          {cloud && <button type="button" className="safety-button replace-call" onClick={() => { setReplaceError(''); setAsking(true) }}><RefreshCw aria-hidden="true" />{t('replaceCall')}</button>}
+          <button type="button" className={`safety-button replace-call applied-call ${openCallDone ? 'done' : ''}`} onClick={applyNow}><Check aria-hidden="true" />{t(openCallDone ? 'appliedCall' : 'applyCall')}</button>
+        </div>}
       {dayApplications.length > 0 && <button type="button" className="day-applications" onClick={() => setApplicationsOpen(true)}>
         {dayApplications.map((item) => <span key={item.id}><b>{t('appliedTo')}</b> {item.title}{item.works?.length ? ` (${item.works.join(', ')})` : ''} · {t(`applicationStatus_${item.status}`)}</span>)}
       </button>}
