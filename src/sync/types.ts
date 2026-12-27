@@ -64,6 +64,9 @@ export interface SyncBackend {
   push(records: SyncRecord[]): Promise<void>
   /** Returns records changed since `cursor` (all records when `cursor` is null). */
   pull(cursor: string | null): Promise<PullResult>
+  /** Extra instructions for the daily open-call search; empty when none are saved. */
+  getSearchPrompt(): Promise<string>
+  saveSearchPrompt(prompt: string): Promise<void>
 }
 
 /** A local change waiting to be pushed. Deletions are detected by the record being absent locally. */

@@ -117,6 +117,23 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
       }
     },
 
+    async getSearchPrompt() {
+      const { data, error } = await client.from('open_call_prompts').select('prompt').maybeSingle()
+      if (error) throw error
+      return (data?.prompt as string | undefined) ?? ''
+    },
+
+    async saveSearchPrompt(prompt) {
+      const userId = await requireUserId()
+      const row = { prompt, updated_at: new Date().toISOString() }
+      // Changed in place: the secret token of the row, which the search reads it by, stays the same.
+      const { data, error } = await client.from('open_call_prompts').update(row).eq('user_id', userId).select('user_id')
+      if (error) throw error
+      if (data.length) return
+      const { error: insertError } = await client.from('open_call_prompts').insert({ user_id: userId, ...row })
+      if (insertError) throw insertError
+    },
+
     async pull(cursor): Promise<PullResult> {
       const since = cursor ? new Date(new Date(cursor).getTime() - PULL_OVERLAP_MS).toISOString() : null
       const records: SyncRecord[] = []

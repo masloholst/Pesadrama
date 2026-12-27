@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ExternalLink, Plus, Repeat, Settings, X } from 'lucide-react'
+import { Check, ExternalLink, Plus, Repeat, Search, Settings, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { Calendar } from './Calendar'
 import { askConfirm } from './dialogStore'
 import { dropOrder, flowOn, isFlowDone } from './flow'
 import { openCallId, useOpenCalls } from './openCalls'
+import { SearchSettings } from './SearchSettings'
+import type { SyncBackend } from './sync/types'
 import { dayKey, dayLabel } from './period'
 import { TaskForm } from './TasksDialog'
 import { useSavedView } from './viewMemory'
@@ -22,6 +24,8 @@ interface Props {
   language: string
   onChange: (day: string, change: Pick<DiaryEntry, 'flow' | 'flowOrder'>) => Promise<void>
   onDaily: (daily: FlowDaily[]) => Promise<void>
+  /** The cloud, when signed in: it keeps the instructions for the open-call search. */
+  cloud: SyncBackend | null
 }
 
 interface Drag { id: string; pointerId: number; touch: boolean; startX: number; startY: number; dx: number; dy: number; active: boolean; timer?: number }
@@ -30,7 +34,7 @@ interface Drag { id: string; pointerId: number; touch: boolean; startX: number; 
  * Small things for each day, added with the + of the day, in two columns: not done and done.
  * A tap moves a thing to the other column; holding it (or dragging with a mouse) moves it anywhere.
  */
-export function FlowPage({ entries, daily, today, language, onChange, onDaily }: Props) {
+export function FlowPage({ entries, daily, today, language, onChange, onDaily, cloud }: Props) {
   const { t } = useTranslation()
   // Today is chosen whenever the page opens.
   const [chosen, setChosen] = useState(() => dayKey(today))
@@ -38,6 +42,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily }:
   const [name, setName] = useState('')
   const [everyDay, setEveryDay] = useSavedView('flow-every-day', false)
   const [editing, setEditing] = useState<FlowThing | null>(null)
+  const [searchOpen, setSearchOpen] = useState(false)
   const [drag, setDrag] = useState<Drag | null>(null)
   const dragRef = useRef<Drag | null>(null)
   const columnsRef = useRef<HTMLDivElement>(null)
@@ -165,6 +170,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily }:
   const editedItem = editing && repeating(editing.id)
 
   return <section className="page-section flow-page">
+    <button type="button" className="safety-button search-settings" onClick={() => setSearchOpen(true)}><Search aria-hidden="true" />{t('searchSettings')}</button>
     <Calendar title={t('flow')} selected={chosen} dates={{ from: chosen, to: chosen }} marked={marked} language={language}
       onPick={(picked) => { setChosen(picked); setAdding(null) }} />
     <div className="flow-day">
@@ -195,5 +201,6 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily }:
         task: { since: editedItem?.since ?? day, schedule: editedItem ? editedItem.schedule ?? { kind: 'daily' } : { kind: 'once', date: day } } }}
         course={false} today={day} language={language} onCancel={() => setEditing(null)} onSave={(newName, schedule) => saveSettings(editing, newName, schedule)} />
     </div></Backdrop>}
+    {searchOpen && <SearchSettings cloud={cloud} onClose={() => setSearchOpen(false)} />}
   </section>
 }

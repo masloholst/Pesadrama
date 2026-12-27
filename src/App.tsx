@@ -647,7 +647,7 @@ function App() {
         {screen === 'goal' && renderGoalSettings()}
         {screen === 'privacy' && renderPrivacy()}
         {screen === 'flow' && <FlowPage entries={diary} daily={settings.flowDaily ?? []} today={today} language={settings.language}
-          onChange={(day, change) => saveDiary(day, change)} onDaily={(flowDaily) => saveSettings({ ...settings, flowDaily })} />}
+          onChange={(day, change) => saveDiary(day, change)} onDaily={(flowDaily) => saveSettings({ ...settings, flowDaily })} cloud={sync.user ? syncBackend : null} />}
         </>}
       </div>
       <nav className="bottom-nav" aria-label={t('navigation')}>
