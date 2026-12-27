@@ -39,7 +39,7 @@ export function SearchSettings({ cloud, onClose, kind = 'search' }: { cloud: Syn
     onSubmit={(event) => { event.preventDefault(); void save() }}>
     <button type="button" className="modal-close" onClick={onClose} aria-label={t('cancel')}><X size={18} /></button>
     <h2 id="search-title">{t(key('Settings'))}</h2>
-    <p className="tasks-empty">{t(cloud ? key('Help') : 'searchSignIn')}</p>
+    {!cloud && <p className="tasks-empty">{t('searchSignIn')}</p>}
     {cloud && <textarea value={prompt ?? ''} disabled={prompt === null} maxLength={PROMPT_LIMIT} rows={7} aria-label={t(key('Settings'))}
       placeholder={prompt === null ? t('searchLoading') : t(key('Placeholder'))} onChange={(event) => { setPrompt(event.target.value); setStatus('') }} />}
     {status && <p className="tasks-empty" role="status">{status}</p>}

@@ -53,7 +53,6 @@ export function ImageReferences({ cloud }: { cloud: SyncBackend }) {
 
   return <div className="image-references">
     <h3>{t('references')}</h3>
-    <p className="tasks-empty">{t('referencesHelp')}</p>
     {references && references.length > 0 && <div className="reference-grid">{references.map((reference) => <figure key={reference.id}>
       <img src={reference.src} alt={reference.name} />
       <button type="button" aria-label={`${t('delete')} ${reference.name}`} onClick={() => void remove(reference)}><X aria-hidden="true" /></button>

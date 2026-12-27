@@ -282,7 +282,6 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
       onSubmit={(event) => { event.preventDefault(); void replace() }}>
       <button type="button" className="modal-close" onClick={() => setAsking(false)} aria-label={t('cancel')}><X size={18} /></button>
       <h2 id="replace-title">{t('replaceTitle')}</h2>
-      <p className="tasks-empty">{t('replaceHelp')}</p>
       <textarea value={reason} maxLength={1000} rows={4} aria-label={t('replaceTitle')} placeholder={t('replacePlaceholder')} onChange={(event) => setReason(event.target.value)} />
       {replaceError && <p className="tasks-empty" role="alert">{replaceError}</p>}
       <div className="edit-actions">
