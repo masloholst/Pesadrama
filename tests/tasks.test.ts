@@ -114,3 +114,10 @@ it('spreads the doses over the day from the first time', () => {
   expect(isValidTag(course)).toBe(true)
   expect(isValidTag(task({ kind: 'course', start: '2026-12-23', days: 3, every: 1, perDay: 2, time: '25:00' }))).toBe(false)
 })
+
+it('keeps a day that has only small things done', () => {
+  const day: DiaryEntry = { id: '2026-12-27', lines: ['', '', '', '', ''], flow: [{ id: 'f', name: 'Do 1' }] }
+  expect(filledDiary([day])).toHaveLength(1)
+  expect(isValidDiaryEntry(day)).toBe(true)
+  expect(isValidDiaryEntry({ ...day, flow: [1] })).toBe(false)
+})

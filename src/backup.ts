@@ -50,8 +50,10 @@ export function isValidDiaryEntry(item: unknown): item is DiaryEntry {
   const value = item as Partial<DiaryEntry> | null
   return Boolean(value) && typeof value!.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value!.id) &&
     Array.isArray(value!.lines) && value!.lines.every((line) => typeof line === 'string') &&
-    (value!.tasks === undefined || (Array.isArray(value!.tasks) && value!.tasks.every((task) => typeof task?.id === 'string' && typeof task.name === 'string')))
+    isDoneList(value!.tasks) && isDoneList(value!.flow)
 }
+
+const isDoneList = (list: unknown) => list === undefined || (Array.isArray(list) && list.every((task) => typeof task?.id === 'string' && typeof task.name === 'string'))
 
 export function isValidSleepSession(item: unknown): item is SleepSession {
   const value = item as Partial<SleepSession> | null
@@ -68,7 +70,8 @@ export function isValidSettings(item: unknown): item is AppSettings {
     typeof value!.unit === 'string' && ['kg', 'lb'].includes(value!.unit) &&
     typeof value!.dayStart === 'string' && /^\d{2}:\d{2}$/.test(value!.dayStart) &&
     Boolean(value!.goal) && typeof value!.goal!.enabled === 'boolean' &&
-    typeof value!.goal!.startGrams === 'number' && typeof value!.goal!.endGrams === 'number'
+    typeof value!.goal!.startGrams === 'number' && typeof value!.goal!.endGrams === 'number' &&
+    (value!.flow === undefined || (Array.isArray(value!.flow) && value!.flow.every((item) => typeof item?.id === 'string' && typeof item.name === 'string' && typeof item.since === 'string')))
 }
 
 export function parseBackup(source: string): JournalBackup {

@@ -491,3 +491,19 @@ body:has(.period-picker.open) .diary-tags, body:has(.period-picker.open) .compos
 /* Two ways to add: a task, or medicine and vitamins */
 .tasks-add { display: grid; gap: 10px; }
 .tasks-add .medicine { background: #3f8f76; }
+/* Flow: small things for every day */
+.flow-link { font-size: 20px; font-weight: 500; }
+.flow-add { display: flex; gap: 8px; }
+.flow-add input { flex: 1; min-width: 0; height: 52px; padding: 0 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--app-bg); color: var(--text); font: inherit; font-size: 18px; }
+.flow-add .button { width: 52px; height: 52px; padding: 0; display: grid; place-items: center; }
+.flow-items { margin: 12px 0 0; padding: 0; list-style: none; }
+.flow-items li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; border-top: 1px solid var(--border); font-size: 18px; overflow-wrap: anywhere; }
+.flow-items button { display: grid; flex: 0 0 44px; place-items: center; height: 44px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.flow-items svg { width: 20px; height: 20px; }
+.flow-day h2 { margin: 0 0 12px; font-size: 19px; }
+.flow-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.flow-columns > div { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; }
+.flow-columns h3 { margin: 0 0 2px; color: var(--muted); font-size: 15px; font-weight: 500; }
+.flow-chip { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 17px; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.flow-chip.done { border-color: transparent; background: #4caf6e; color: #04210f; font-weight: 600; }
+.flow-chip svg { flex: none; width: 18px; height: 18px; }

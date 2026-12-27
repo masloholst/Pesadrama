@@ -6,7 +6,7 @@ export const DIARY_LINES = 5
 /** Always five lines, whatever was stored. */
 export const diaryLines = (entry?: DiaryEntry) => Array.from({ length: DIARY_LINES }, (_, index) => entry?.lines[index] ?? '')
 
-export const isEmptyDiary = (entry: DiaryEntry) => entry.lines.every((line) => !line.trim()) && !entry.tasks?.length
+export const isEmptyDiary = (entry: DiaryEntry) => entry.lines.every((line) => !line.trim()) && !entry.tasks?.length && !entry.flow?.length
 
 /** Every day with something written, newest first. */
 export const filledDiary = (entries: DiaryEntry[]) =>

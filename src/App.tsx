@@ -31,12 +31,13 @@ import { TagsDialog } from './TagsDialog'
 import { DateField } from './DateField'
 import { TasksDialog } from './TasksDialog'
 import { Backdrop } from './Backdrop'
+import { FlowPage } from './FlowPage'
 import { TagCloud } from './TagCloud'
 import { useSavedScroll, useSavedView } from './viewMemory'
 import './App.css'
 
 type MainScreen = 'chat' | 'analytics' | 'diary'
-type Screen = MainScreen | 'settings' | 'goal' | 'privacy'
+type Screen = MainScreen | 'settings' | 'goal' | 'privacy' | 'flow'
 
 function downloadFile(name: string, content: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }))
@@ -234,6 +235,7 @@ function App() {
     const current = diary.find((item) => item.id === day)
     const entry: DiaryEntry = { ...current, id: day, lines: diaryLines(current), ...change }
     if (!entry.tasks?.length) delete entry.tasks
+    if (!entry.flow?.length) delete entry.flow
     const empty = isEmptyDiary(entry)
     setDiary((current) => [...current.filter((item) => item.id !== day), ...(empty ? [] : [entry])])
     try {
@@ -615,6 +617,7 @@ function App() {
 
   const renderSettings = () => (
     <section className="page-section settings-page">
+      <div className="setting-card"><button className="text-button flow-link" onClick={() => setScreen('flow')}>{t('flow')} <ChevronRight size={14} /></button><p className="privacy-note">{t('flowHelp')}</p></div>
       <DataSafety synced={Boolean(sync.user)} now={clock} language={settings.language} onSave={exportJson} onRestore={importJson} />
       <AccountCard sync={sync} language={settings.language} onSignOut={handleSignOut} onDeleteAccount={handleDeleteAccount} />
       <div className="setting-card"><h2>{t('otherActions')}</h2>
@@ -641,6 +644,8 @@ function App() {
         {screen === 'settings' && renderSettings()}
         {screen === 'goal' && renderGoalSettings()}
         {screen === 'privacy' && renderPrivacy()}
+        {screen === 'flow' && <FlowPage items={settings.flow ?? []} entries={diary} today={today} language={settings.language}
+          onItems={(flow) => saveSettings({ ...settings, flow })} onDone={(day, flow) => saveDiary(day, { flow })} onBack={() => setScreen('settings')} />}
         </>}
       </div>
       <nav className="bottom-nav" aria-label={t('navigation')}>
