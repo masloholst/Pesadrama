@@ -8,7 +8,7 @@ import { dropOrder, flowOn, isFlowDone } from './flow'
 import { openCallId, openCallOn, SEARCH_PAGE, useOpenCalls } from './openCalls'
 import { SearchSettings } from './SearchSettings'
 import { DailyImages } from './DailyImages'
-import { ApplicationsDialog, WorksField } from './ApplicationsDialog'
+import { AppliedDate, ApplicationsDialog, WorksField } from './ApplicationsDialog'
 import type { SyncBackend } from './sync/types'
 import { dayKey, dayLabel } from './period'
 import { TaskForm } from './TasksDialog'
@@ -288,14 +288,15 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
         <button className="button primary" disabled={sending}>{t('replaceSend')}</button>
       </div>
     </form></Backdrop>}
-    {askWorks && appliedHere(askWorks) && <Backdrop onClose={() => setAskWorks(null)}><div className="edit-card tasks-dialog" role="dialog" aria-modal="true" aria-labelledby="works-title">
+    {askWorks && appliedHere(askWorks) && <Backdrop onClose={() => setAskWorks(null)}><div className="edit-card applications-dialog" role="dialog" aria-modal="true" aria-labelledby="works-title">
       <button type="button" className="modal-close" onClick={() => setAskWorks(null)} aria-label={t('cancel')}><X size={18} /></button>
       <h2 id="works-title">{t('whichWorks')}</h2>
       <p className="tasks-empty">{appliedHere(askWorks)!.title}</p>
-      <WorksField item={appliedHere(askWorks)!} applications={applications} language={language} onChange={onApplications} />
+      <AppliedDate item={appliedHere(askWorks)!} applications={applications} language={language} onChange={onApplications} />
+      <WorksField item={appliedHere(askWorks)!} applications={applications} onChange={onApplications} />
       <div className="edit-actions"><button type="button" className="button primary" onClick={() => setAskWorks(null)}>{t('done')}</button></div>
     </div></Backdrop>}
-    {applicationsOpen && <ApplicationsDialog applications={applications} today={dayKey(today)} language={language} onChange={onApplications} onClose={() => setApplicationsOpen(false)} />}
+    {applicationsOpen && <ApplicationsDialog applications={applications} language={language} onChange={onApplications} onClose={() => setApplicationsOpen(false)} />}
     {searchOpen && <SearchSettings cloud={cloud} onClose={() => setSearchOpen(false)} />}
   </section>
 }
