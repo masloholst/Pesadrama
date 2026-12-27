@@ -578,7 +578,7 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .application-table td:first-child { white-space: nowrap; }
 .application-table a { color: var(--text); }
 .application-table tr.status-accepted td { background: #1f2b23; }
-.application-table tr.status-rejected td { color: var(--muted); }
+.application-table tr.status-rejected td, .application-table tr.status-expired td { color: var(--muted); }
 .cell-button { padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; text-decoration: underline dotted; cursor: pointer; }
 .applications-dialog .application-table select { width: auto; height: 34px; padding: 0 28px 0 8px; border-radius: 8px; background-position: right 6px center; background-size: 16px; font-size: 14px; }
 .application-edit { display: flex; flex-direction: column; gap: 10px; }

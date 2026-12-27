@@ -63,7 +63,7 @@ export interface FlowThing { id: string; name: string; done?: boolean }
 export interface FlowDaily { id: string; name: string; since: string; schedule?: TaskSchedule }
 
 /** Applied, then answered (a reply that is not a decision yet), rejected or accepted. */
-export type ApplicationStatus = 'applied' | 'answered' | 'rejected' | 'accepted'
+export type ApplicationStatus = 'applied' | 'answered' | 'rejected' | 'accepted' | 'expired'
 
 /** An open call she applied to. */
 export interface Application {
