@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ClipboardList, ExternalLink, Plus, RefreshCw, Repeat, Search, Settings, X } from 'lucide-react'
+import { Check, ClipboardList, ExternalLink, Plus, RefreshCw, Repeat, Settings, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { Calendar } from './Calendar'
 import { askConfirm } from './dialogStore'
 import { dropOrder, flowOn, isFlowDone } from './flow'
 import { openCallId, openCallOn, SEARCH_PAGE, useOpenCalls } from './openCalls'
-import { SearchSettings } from './SearchSettings'
 import { DailyImages } from './DailyImages'
 import { AppliedDate, ApplicationsDialog, WorksField } from './ApplicationsDialog'
 import type { SyncBackend } from './sync/types'
@@ -47,7 +46,6 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
   const [name, setName] = useState('')
   const [everyDay, setEveryDay] = useSavedView('flow-every-day', false)
   const [editing, setEditing] = useState<FlowThing | null>(null)
-  const [searchOpen, setSearchOpen] = useState(false)
   const [applicationsOpen, setApplicationsOpen] = useState(false)
   // The link of the call just ticked as applied, to ask which works went with it.
   const [askWorks, setAskWorks] = useState<string | null>(null)
@@ -233,7 +231,6 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
   const editedItem = editing && repeating(editing.id)
 
   return <section className="page-section flow-page">
-    <button type="button" className="safety-button search-settings" onClick={() => setSearchOpen(true)}><Search aria-hidden="true" />{t('searchSettings')}</button>
     <button type="button" className="safety-button search-settings" onClick={() => setApplicationsOpen(true)}><ClipboardList aria-hidden="true" />{t('applications')}{applications.length ? ` · ${applications.length}` : ''}</button>
     <Calendar title={t('flow')} selected={chosen} dates={{ from: chosen, to: chosen }} marked={marked} language={language}
       onPick={(picked) => { setChosen(picked); setAdding(null) }} />
@@ -299,6 +296,5 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
       <div className="edit-actions"><button type="button" className="button primary" onClick={() => setAskWorks(null)}>{t('done')}</button></div>
     </div></Backdrop>}
     {applicationsOpen && <ApplicationsDialog applications={applications} language={language} onChange={onApplications} onClose={() => setApplicationsOpen(false)} />}
-    {searchOpen && <SearchSettings cloud={cloud} onClose={() => setSearchOpen(false)} />}
   </section>
 }

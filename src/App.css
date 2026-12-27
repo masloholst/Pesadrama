@@ -557,15 +557,10 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .day-application strong { display: flex; align-items: center; gap: 8px; color: #8fd4a5; font-size: 17px; }
 .day-application strong svg { flex: none; width: 18px; height: 18px; }
 .day-application small { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
-.applications-dialog { box-sizing: border-box; max-height: calc(100dvh - 40px); overflow-y: auto; text-align: left; }
+.applications-dialog { width: min(100%, 680px); box-sizing: border-box; max-height: calc(100dvh - 40px); overflow-y: auto; text-align: left; }
 .application-stats { margin: 4px 0 12px; color: var(--muted); font-size: 15px; }
-.application { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--border); }
-.application.status-accepted .application-title { color: #8fd4a5; }
-.application.status-rejected { opacity: 0.7; }
 .application-title { display: flex; align-items: flex-start; gap: 6px; color: var(--text); font-size: 17px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; text-decoration: none; }
 .application-title svg { flex: none; width: 16px; height: 16px; margin-top: 3px; }
-.application-row { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
-.application-row select { min-height: 40px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 15px; }
 .application-date { flex: 1 1 140px; min-width: 0; }
 .application-date .calendar { margin-top: 8px; }
 .application-works { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -577,3 +572,14 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .work-add button:disabled { opacity: 0.4; }
 .application-date .date-button { height: 40px; padding: 0 10px; border-radius: 10px; font-size: 15px; }
 .application-date .date-button svg { width: 17px; height: 17px; }
+.application-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.application-table th { padding: 6px 6px 8px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 13px; font-weight: 500; text-align: left; }
+.application-table td { padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; overflow-wrap: anywhere; }
+.application-table td:first-child { white-space: nowrap; }
+.application-table a { color: var(--text); }
+.application-table tr.status-accepted td { background: #1f2b23; }
+.application-table tr.status-rejected td { color: var(--muted); }
+.cell-button { padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; text-decoration: underline dotted; cursor: pointer; }
+.applications-dialog .application-table select { width: auto; height: 34px; padding: 0 28px 0 8px; border-radius: 8px; background-position: right 6px center; background-size: 16px; font-size: 14px; }
+.application-edit { display: flex; flex-direction: column; gap: 10px; }
+.application-edit .application-title { margin: 0; }

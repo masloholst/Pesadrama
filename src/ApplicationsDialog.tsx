@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ExternalLink, Plus, X } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { DateField } from './DateField'
@@ -36,30 +36,39 @@ export function WorksField({ item, applications, onChange }: { item: Application
   </div>
 }
 
-/** The open calls she applied to, how each went, and how many were accepted. */
+/** The open calls she applied to as a table, how each went, and how many were accepted. A tap on the date or works edits them. */
 export function ApplicationsDialog({ applications, language, onChange, onClose }: {
   applications: Application[]; language: string; onChange: Save; onClose: () => void
 }) {
   const { t } = useTranslation()
+  const [editing, setEditing] = useState<string | null>(null)
   const stats = applicationStats(applications)
   const sorted = [...applications].sort((a, b) => b.day.localeCompare(a.day))
+  const edited = applications.find((item) => item.id === editing)
+  const short = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(language, { month: 'short', day: 'numeric' })
 
   return <Backdrop onClose={onClose}><div className="edit-card applications-dialog" role="dialog" aria-modal="true" aria-labelledby="applications-title">
     <button type="button" className="modal-close" onClick={onClose} aria-label={t('cancel')}><X size={18} /></button>
     <h2 id="applications-title">{t('applications')}</h2>
-    {sorted.length > 0 && <p className="application-stats">{t('applicationsSummary', stats)}</p>}
-    {sorted.length === 0 && <p className="tasks-empty">{t('noApplications')}</p>}
-    {sorted.map((item) => <section key={item.id} className={`application status-${item.status}`}>
-      {item.url ? <a className="application-title" href={item.url} target="_blank" rel="noreferrer">{item.title}<ExternalLink aria-hidden="true" /></a>
-        : <strong className="application-title">{item.title}</strong>}
-      <div className="application-row">
-        <AppliedDate item={item} applications={applications} language={language} onChange={onChange} />
-        <select value={item.status} aria-label={t('applicationStatus')}
-          onChange={(event) => void onChange(changed(applications, item, { status: event.target.value as ApplicationStatus }))}>
-          {APPLICATION_STATUSES.map((status) => <option key={status} value={status}>{t(`applicationStatus_${status}`)}</option>)}
-        </select>
-      </div>
-      <WorksField item={item} applications={applications} onChange={onChange} />
-    </section>)}
+    {edited ? <div className="application-edit">
+      <p className="application-title">{edited.title}</p>
+      <AppliedDate item={edited} applications={applications} language={language} onChange={onChange} />
+      <WorksField item={edited} applications={applications} onChange={onChange} />
+      <div className="edit-actions"><button type="button" className="button primary" onClick={() => setEditing(null)}>{t('done')}</button></div>
+    </div> : <>
+      {sorted.length > 0 && <p className="application-stats">{t('applicationsSummary', stats)}</p>}
+      {sorted.length === 0 ? <p className="tasks-empty">{t('noApplications')}</p> : <table className="application-table">
+        <thead><tr><th>{t('appliedDate')}</th><th>{t('openCallColumn')}</th><th>{t('worksSent')}</th><th>{t('applicationStatus')}</th></tr></thead>
+        <tbody>{sorted.map((item) => <tr key={item.id} className={`status-${item.status}`}>
+          <td><button type="button" className="cell-button" onClick={() => setEditing(item.id)}>{short(item.day)}</button></td>
+          <td>{item.url ? <a href={item.url} target="_blank" rel="noreferrer">{item.title}</a> : item.title}</td>
+          <td><button type="button" className="cell-button" onClick={() => setEditing(item.id)}>{item.works?.length ? item.works.join(', ') : '+'}</button></td>
+          <td><select value={item.status} aria-label={t('applicationStatus')}
+            onChange={(event) => void onChange(changed(applications, item, { status: event.target.value as ApplicationStatus }))}>
+            {APPLICATION_STATUSES.map((status) => <option key={status} value={status}>{t(`applicationStatus_${status}`)}</option>)}
+          </select></td>
+        </tr>)}</tbody>
+      </table>}
+    </>}
   </div></Backdrop>
 }
