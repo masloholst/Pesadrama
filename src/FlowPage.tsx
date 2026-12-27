@@ -51,7 +51,8 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily }:
   // The open call of the day is a thing to apply to, kept by the day only once done.
   const things = flowOn(day, entry, openCall ? [...daily, { id: openCallId(day), name: `${t('applyTo')} ${openCall.title}`, since: day, schedule: { kind: 'once', date: day } }] : daily)
   const repeating = (id: string) => daily.find((item) => item.id === id)
-  const fixed = (id: string) => id === openCallId(day)
+  // Until the list arrives, a done open call is shown as an ordinary thing of the day.
+  const fixed = (id: string) => Boolean(openCall) && id === openCallId(day)
   const order = () => things.map((thing) => thing.id)
 
   const add = async () => {
@@ -157,7 +158,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily }:
       <button type="button" className="flow-name" onPointerDown={(event) => startDrag(event, thing)} onContextMenu={(event) => event.preventDefault()}
         onClick={() => { if (Date.now() >= ignoreClickUntil.current) toggle(thing) }}>
         {isFlowDone(thing) && <Check aria-hidden="true" />}<span>{thing.name}</span>{repeating(thing.id) && <Repeat className="flow-daily" aria-label={t('repeats')} />}</button>
-      {fixed(thing.id) ? <a className="flow-remove" href={openCall!.url} target="_blank" rel="noreferrer" aria-label={t('openLink')}><ExternalLink aria-hidden="true" /></a>
+      {fixed(thing.id) && openCall ? <a className="flow-remove" href={openCall.url} target="_blank" rel="noreferrer" aria-label={t('openLink')}><ExternalLink aria-hidden="true" /></a>
         : <button type="button" className="flow-remove" aria-label={`${t('delete')} ${thing.name}`} onClick={() => void remove(thing)}><X aria-hidden="true" /></button>}
     </div>
   }
