@@ -617,7 +617,7 @@ function App() {
 
   const renderSettings = () => (
     <section className="page-section settings-page">
-      <div className="setting-card"><button className="text-button flow-link" onClick={() => setScreen('flow')}>{t('flow')} <ChevronRight size={14} /></button><p className="privacy-note">{t('flowHelp')}</p></div>
+      <div className="setting-card"><button className="text-button flow-link" onClick={() => setScreen('flow')}>{t('flow')} <ChevronRight size={14} /></button></div>
       <DataSafety synced={Boolean(sync.user)} now={clock} language={settings.language} onSave={exportJson} onRestore={importJson} />
       <AccountCard sync={sync} language={settings.language} onSignOut={handleSignOut} onDeleteAccount={handleDeleteAccount} />
       <div className="setting-card"><h2>{t('otherActions')}</h2>
