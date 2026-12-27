@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
+import { ImageReferences } from './ImageReferences'
 import type { PromptKind, SyncBackend } from './sync/types'
 
 const PROMPT_LIMIT = 4000
@@ -42,6 +43,7 @@ export function SearchSettings({ cloud, onClose, kind = 'search' }: { cloud: Syn
     {cloud && <textarea value={prompt ?? ''} disabled={prompt === null} maxLength={PROMPT_LIMIT} rows={7} aria-label={t(key('Settings'))}
       placeholder={prompt === null ? t('searchLoading') : t(key('Placeholder'))} onChange={(event) => { setPrompt(event.target.value); setStatus('') }} />}
     {status && <p className="tasks-empty" role="status">{status}</p>}
+    {cloud && kind === 'image' && <ImageReferences cloud={cloud} />}
     <div className="edit-actions">
       <button type="button" className="button secondary" onClick={onClose}>{t('cancel')}</button>
       {cloud && <button className="button primary" disabled={prompt === null || saving}>{t('save')}</button>}

@@ -580,3 +580,12 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .work-chips svg { width: 14px; height: 14px; }
 .work-add { display: flex; gap: 6px; }
 .work-add input { flex: 1; min-width: 0; min-height: 40px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; }
+.image-references { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.image-references h3 { margin: 0; font-size: 17px; }
+.image-references > .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.image-references > .button svg { width: 18px; height: 18px; }
+.reference-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.reference-grid figure { position: relative; margin: 0; }
+.reference-grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
+.reference-grid button { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.65); color: #fff; }
+.reference-grid button svg { width: 15px; height: 15px; }

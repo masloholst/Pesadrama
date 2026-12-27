@@ -70,12 +70,18 @@ export interface SyncBackend {
   saveSearchPrompt(prompt: string, kind?: PromptKind): Promise<void>
   /** The private pictures made for a day, newest source order as stored. */
   getDailyImages(day: string): Promise<DailyImage[]>
+  /** Her private reference pictures for the image of the day, oldest first. */
+  getImageReferences(): Promise<ImageReference[]>
+  addImageReference(name: string, mime: string, data: string): Promise<void>
+  deleteImageReference(id: number): Promise<void>
   /** Asks the search for another call that day, saying why this one did not fit.
    * True when the search was started; false when it is saved and starts at the next run. */
   replaceOpenCall(date: string, reason: string): Promise<boolean>
 }
 
 export type PromptKind = 'search' | 'image'
+
+export interface ImageReference { id: number; name: string; /** A data: URL. */ src: string }
 
 export interface DailyImage {
   source: 'pollinations' | 'gemini' | 'dreamina'

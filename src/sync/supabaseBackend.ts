@@ -146,6 +146,23 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
       })).sort((a, b) => order.indexOf(a.source) - order.indexOf(b.source))
     },
 
+    async getImageReferences() {
+      const { data, error } = await client.from('image_references').select('id, name, mime, data').order('id')
+      if (error) throw error
+      return (data ?? []).map((row) => ({ id: row.id as number, name: row.name as string, src: `data:${row.mime as string};base64,${row.data as string}` }))
+    },
+
+    async addImageReference(name, mime, data) {
+      await requireUserId()
+      const { error } = await client.from('image_references').insert({ name, mime, data })
+      if (error) throw error
+    },
+
+    async deleteImageReference(id) {
+      const { error } = await client.from('image_references').delete().eq('id', id)
+      if (error) throw error
+    },
+
     async replaceOpenCall(date, reason) {
       const userId = await requireUserId()
       // The request stays in the cloud, where the search reads it, with or without a quick start below.
