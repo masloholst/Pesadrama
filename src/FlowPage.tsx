@@ -1,24 +1,34 @@
-import { useState } from 'react'
-import { Check, Plus, Repeat, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Check, Plus, Repeat, Settings, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Backdrop } from './Backdrop'
 import { Calendar } from './Calendar'
 import { askConfirm } from './dialogStore'
+import { dropOrder, flowOn, isFlowDone } from './flow'
 import { dayKey, dayLabel } from './period'
+import { TaskForm } from './TasksDialog'
 import { useSavedView } from './viewMemory'
-import type { DiaryEntry, FlowDaily, FlowThing } from './types'
+import type { DiaryEntry, FlowDaily, FlowThing, TaskSchedule } from './types'
 
 const NAME_LIMIT = 100
+const HOLD_MS = 300
+const MOVE_TOLERANCE = 8
 
 interface Props {
   entries: DiaryEntry[]
   daily: FlowDaily[]
   today: Date
   language: string
-  onChange: (day: string, things: FlowThing[]) => Promise<void>
+  onChange: (day: string, change: Pick<DiaryEntry, 'flow' | 'flowOrder'>) => Promise<void>
   onDaily: (daily: FlowDaily[]) => Promise<void>
 }
 
-/** Small things for each day, added with the + of the day, in two columns: not done and done. A tap moves a thing. */
+interface Drag { id: string; pointerId: number; touch: boolean; startX: number; startY: number; dx: number; dy: number; active: boolean; timer?: number }
+
+/**
+ * Small things for each day, added with the + of the day, in two columns: not done and done.
+ * A tap moves a thing to the other column; holding it (or dragging with a mouse) moves it anywhere.
+ */
 export function FlowPage({ entries, daily, today, language, onChange, onDaily }: Props) {
   const { t } = useTranslation()
   // Today is chosen whenever the page opens.
@@ -26,60 +36,152 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily }:
   const [adding, setAdding] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [everyDay, setEveryDay] = useSavedView('flow-every-day', false)
+  const [editing, setEditing] = useState<FlowThing | null>(null)
+  const [drag, setDrag] = useState<Drag | null>(null)
+  const dragRef = useRef<Drag | null>(null)
+  const columnsRef = useRef<HTMLDivElement>(null)
+  const ignoreClickUntil = useRef(0)
   const marked = new Set(entries.filter((entry) => entry.flow?.length).map((entry) => entry.id))
-  // Things saved before they could be undone were all done.
-  const isDone = (thing: FlowThing) => thing.done !== false
-  const storedOn = (day: string) => entries.find((entry) => entry.id === day)?.flow ?? []
-  const isDaily = (id: string) => daily.some((item) => item.id === id)
-  /** The things of the day, then the every-day ones it does not have yet, not done. */
-  const thingsOn = (day: string) => {
-    const stored = storedOn(day)
-    return [...stored, ...daily.filter((item) => item.since <= day && !stored.some((thing) => thing.id === item.id)).map(({ id, name }) => ({ id, name, done: false }))]
-  }
 
-  const add = async (day: string) => {
+  const day = chosen
+  const entry = entries.find((item) => item.id === day)
+  const stored = entry?.flow ?? []
+  const things = flowOn(day, entry, daily)
+  const repeating = (id: string) => daily.find((item) => item.id === id)
+  const order = () => things.map((thing) => thing.id)
+
+  const add = async () => {
     const trimmed = name.trim()
     if (trimmed && everyDay) await onDaily([...daily, { id: crypto.randomUUID(), name: trimmed, since: day }])
-    else if (trimmed) await onChange(day, [...storedOn(day), { id: crypto.randomUUID(), name: trimmed, done: false }])
+    else if (trimmed) await onChange(day, { flow: [...stored, { id: crypto.randomUUID(), name: trimmed, done: false }] })
     setName('')
     setAdding(null)
   }
-  const toggle = (day: string, thing: FlowThing) => {
-    const others = storedOn(day).filter((other) => other.id !== thing.id)
-    // An every-day thing is kept by the day only while it is done there.
-    if (isDone(thing)) void onChange(day, isDaily(thing.id) ? others : storedOn(day).map((other) => other.id === thing.id ? { ...other, done: false } : other))
-    else void onChange(day, isDaily(thing.id) ? [...others, { ...thing, done: true }] : storedOn(day).map((other) => other.id === thing.id ? { ...other, done: true } : other))
+  /** The stored things of the day with `thing` done or not; a repeating one is kept only while done. */
+  const withDone = (thing: FlowThing, done: boolean) => {
+    const others = stored.filter((other) => other.id !== thing.id)
+    if (repeating(thing.id)) return done ? [...others, { id: thing.id, name: thing.name, done: true }] : others
+    return stored.map((other) => other.id === thing.id ? { ...other, done } : other)
   }
-  const remove = async (day: string, thing: FlowThing) => {
-    if (!isDaily(thing.id)) return onChange(day, storedOn(day).filter((other) => other.id !== thing.id))
+  const toggle = (thing: FlowThing) => void onChange(day, { flow: withDone(thing, !isFlowDone(thing)) })
+  const remove = async (thing: FlowThing) => {
+    if (!repeating(thing.id)) return onChange(day, { flow: stored.filter((other) => other.id !== thing.id) })
     if (await askConfirm(t('deleteDailyConfirm', { name: thing.name }), t('delete'))) await onDaily(daily.filter((item) => item.id !== thing.id))
   }
 
-  const chip = (day: string, thing: FlowThing) => <div key={thing.id} className={`flow-chip ${isDone(thing) ? 'done' : ''}`}>
-    <button type="button" onClick={() => toggle(day, thing)}>{isDone(thing) && <Check aria-hidden="true" />}{thing.name}{isDaily(thing.id) && <Repeat className="flow-daily" aria-label={t('everyDay')} />}</button>
-    <button type="button" className="flow-remove" aria-label={`${t('delete')} ${thing.name}`} onClick={() => void remove(day, thing)}><X aria-hidden="true" /></button>
-  </div>
+  /** Saved from the settings of a thing: "on a date" for this very day keeps it a thing of this day only. */
+  const saveSettings = async (thing: FlowThing, newName: string, schedule: TaskSchedule) => {
+    const item = repeating(thing.id)
+    const onlyHere = schedule.kind === 'once' && schedule.date === day
+    if (onlyHere && !item) await onChange(day, { flow: stored.map((other) => other.id === thing.id ? { ...other, name: newName } : other) })
+    else {
+      const next: FlowDaily = { id: thing.id, name: newName, since: item?.since ?? day, ...(schedule.kind === 'daily' ? {} : { schedule }) }
+      await onDaily(item ? daily.map((other) => other.id === thing.id ? next : other) : [...daily, next])
+      // A thing of this day becomes a repeating one; it stays here only if it was done.
+      if (!item) await onChange(day, { flow: stored.filter((other) => other.id !== thing.id || isFlowDone(other)) })
+    }
+    setEditing(null)
+  }
+
+  useEffect(() => {
+    const columns = columnsRef.current
+    // Non-passive, so that the page does not scroll while a thing is carried.
+    const block = (event: TouchEvent) => { if (dragRef.current?.active) event.preventDefault() }
+    columns?.addEventListener('touchmove', block, { passive: false })
+    return () => columns?.removeEventListener('touchmove', block)
+  })
+
+  const startDrag = (event: React.PointerEvent, thing: FlowThing) => {
+    if (event.button !== 0 || dragRef.current) return
+    const touch = event.pointerType !== 'mouse'
+    const current: Drag = { id: thing.id, pointerId: event.pointerId, touch, startX: event.clientX, startY: event.clientY, dx: 0, dy: 0, active: false }
+    const activate = () => { current.active = true; if (touch) navigator.vibrate?.(12); setDrag({ ...current }) }
+    if (touch) current.timer = window.setTimeout(activate, HOLD_MS)
+    dragRef.current = current
+    const stop = () => {
+      window.clearTimeout(current.timer)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', cancel)
+      dragRef.current = null
+      setDrag(null)
+    }
+    const move = (moved: PointerEvent) => {
+      if (moved.pointerId !== current.pointerId) return
+      current.dx = moved.clientX - current.startX
+      current.dy = moved.clientY - current.startY
+      if (!current.active) {
+        if (Math.hypot(current.dx, current.dy) <= MOVE_TOLERANCE) return
+        // A finger that moves before the hold is scrolling the page.
+        if (touch) return stop()
+        current.active = true
+      }
+      setDrag({ ...current })
+    }
+    const up = (lifted: PointerEvent) => {
+      if (lifted.pointerId !== current.pointerId) return
+      if (current.active) {
+        ignoreClickUntil.current = Date.now() + 400
+        drop(thing, lifted.clientX, lifted.clientY)
+      }
+      stop()
+    }
+    const cancel = (cancelled: PointerEvent) => { if (cancelled.pointerId === current.pointerId) stop() }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', cancel)
+  }
+
+  const drop = (thing: FlowThing, x: number, y: number) => {
+    const columns = [...columnsRef.current?.querySelectorAll<HTMLElement>('.flow-column') ?? []]
+    const column = columns.findIndex((element) => { const box = element.getBoundingClientRect(); return x >= box.left && x <= box.right })
+    const done = column < 0 ? isFlowDone(thing) : column === 1
+    const others = things.filter((other) => other.id !== thing.id && isFlowDone(other) === done)
+    const before = others.find((other) => {
+      const box = columnsRef.current?.querySelector(`[data-thing="${CSS.escape(other.id)}"]`)?.getBoundingClientRect()
+      return box && y < box.top + box.height / 2
+    })
+    const flowOrder = dropOrder(order(), thing.id, before?.id ?? null, others.at(-1)?.id ?? null)
+    void onChange(day, { flowOrder, ...(done !== isFlowDone(thing) ? { flow: withDone(thing, done) } : {}) })
+  }
+
+  const chip = (thing: FlowThing) => {
+    const carried = drag?.active && drag.id === thing.id
+    return <div key={thing.id} data-thing={thing.id} className={`flow-chip ${isFlowDone(thing) ? 'done' : ''} ${carried ? 'carried' : ''}`}
+      style={carried ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : undefined}>
+      <button type="button" className="flow-settings" aria-label={`${t('settings')} ${thing.name}`} onClick={() => setEditing(thing)}><Settings aria-hidden="true" /></button>
+      <button type="button" className="flow-name" onPointerDown={(event) => startDrag(event, thing)} onContextMenu={(event) => event.preventDefault()}
+        onClick={() => { if (Date.now() >= ignoreClickUntil.current) toggle(thing) }}>
+        {isFlowDone(thing) && <Check aria-hidden="true" />}<span>{thing.name}</span>{repeating(thing.id) && <Repeat className="flow-daily" aria-label={t('repeats')} />}</button>
+      <button type="button" className="flow-remove" aria-label={`${t('delete')} ${thing.name}`} onClick={() => void remove(thing)}><X aria-hidden="true" /></button>
+    </div>
+  }
+  const editedItem = editing && repeating(editing.id)
 
   return <section className="page-section flow-page">
     <Calendar title={t('flow')} selected={chosen} dates={{ from: chosen, to: chosen }} marked={marked} language={language}
-      onPick={(day) => { setChosen(day); setAdding(null) }} />
-    {[chosen].map((day) => {
-      const things = thingsOn(day)
-      return <div key={day} className="flow-day">
-        <header>
-          <h2>{day === dayKey(today) ? `${t('today')} · ` : ''}{dayLabel(day, language, today)}</h2>
-          <button type="button" className="flow-plus" aria-label={t('addFlow')} aria-expanded={adding === day} onClick={() => { setName(''); setAdding(adding === day ? null : day) }}><Plus aria-hidden="true" /></button>
-        </header>
-        {adding === day && <form className="flow-add" onSubmit={(event) => { event.preventDefault(); void add(day) }}>
-          <input autoFocus value={name} maxLength={NAME_LIMIT} placeholder={t('flowPlaceholder')} aria-label={t('flowPlaceholder')} onChange={(event) => setName(event.target.value)} />
-          <button className="button primary" disabled={!name.trim()}>{t('add')}</button>
-          <label className="flow-switch"><input type="checkbox" role="switch" checked={everyDay} onChange={(event) => setEveryDay(event.target.checked)} /><span aria-hidden="true" />{t('everyDay')}</label>
-        </form>}
-        {things.length > 0 && <div className="flow-columns">
-          <div><h3>{t('notDone')}</h3>{things.filter((thing) => !isDone(thing)).map((thing) => chip(day, thing))}</div>
-          <div><h3>{t('done')}</h3>{things.filter(isDone).map((thing) => chip(day, thing))}</div>
-        </div>}
-      </div>
-    })}
+      onPick={(picked) => { setChosen(picked); setAdding(null) }} />
+    <div className="flow-day">
+      <header>
+        <h2>{day === dayKey(today) ? `${t('today')} · ` : ''}{dayLabel(day, language, today)}</h2>
+        <button type="button" className="flow-plus" aria-label={t('addFlow')} aria-expanded={adding === day} onClick={() => { setName(''); setAdding(adding === day ? null : day) }}><Plus aria-hidden="true" /></button>
+      </header>
+      {adding === day && <form className="flow-add" onSubmit={(event) => { event.preventDefault(); void add() }}>
+        <input autoFocus value={name} maxLength={NAME_LIMIT} placeholder={t('flowPlaceholder')} aria-label={t('flowPlaceholder')} onChange={(event) => setName(event.target.value)} />
+        <button className="button primary" disabled={!name.trim()}>{t('add')}</button>
+        <label className="flow-switch"><input type="checkbox" role="switch" checked={everyDay} onChange={(event) => setEveryDay(event.target.checked)} /><span aria-hidden="true" />{t('everyDay')}</label>
+      </form>}
+      {things.length > 0 && <div className={`flow-columns ${drag?.active ? 'dragging' : ''}`} ref={columnsRef}>
+        <div className="flow-column"><h3>{t('notDone')}</h3>{things.filter((thing) => !isFlowDone(thing)).map(chip)}</div>
+        <div className="flow-column"><h3>{t('done')}</h3>{things.filter(isFlowDone).map(chip)}</div>
+      </div>}
+    </div>
+    {editing && <Backdrop onClose={() => setEditing(null)}><div className="edit-card tasks-dialog" role="dialog" aria-modal="true" aria-labelledby="flow-title">
+      <button type="button" className="modal-close" onClick={() => setEditing(null)} aria-label={t('cancel')}><X size={18} /></button>
+      <h2 id="flow-title">{t('flowSettings')}</h2>
+      <TaskForm task={{ id: editing.id, name: editing.name, color: '', category: 'task', usageCount: 0,
+        task: { since: editedItem?.since ?? day, schedule: editedItem ? editedItem.schedule ?? { kind: 'daily' } : { kind: 'once', date: day } } }}
+        course={false} today={day} language={language} onCancel={() => setEditing(null)} onSave={(newName, schedule) => saveSettings(editing, newName, schedule)} />
+    </div></Backdrop>}
   </section>
 }

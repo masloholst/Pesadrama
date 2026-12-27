@@ -59,8 +59,8 @@ export interface DoneTask { id: string; name: string }
 /** A small thing in the Flow; stored with the day it is for. */
 export interface FlowThing { id: string; name: string; done?: boolean }
 
-/** A small thing in the Flow on every day from `since` on; a day keeps it only once it is done. */
-export interface FlowDaily { id: string; name: string; since: string }
+/** A small thing in the Flow on the days of `schedule` (every day without one) from `since` on; a day keeps it only once it is done. */
+export interface FlowDaily { id: string; name: string; since: string; schedule?: TaskSchedule }
 
 export interface DiaryEntry {
   /** The day, YYYY-MM-DD. */
@@ -70,6 +70,8 @@ export interface DiaryEntry {
   tasks?: DoneTask[]
   /** Small things of the Flow for that day. */
   flow?: FlowThing[]
+  /** The order the things of the Flow were put in on that day. */
+  flowOrder?: string[]
 }
 
 /** Past years shown under every diary date from the start. */

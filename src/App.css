@@ -504,11 +504,16 @@ body:has(.period-picker.open) .diary-tags, body:has(.period-picker.open) .compos
 .flow-add input { flex: 1; min-width: 0; height: 50px; padding: 0 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 18px; }
 .flow-add .button { height: 50px; padding: 0 16px; font-size: 17px; }
 .flow-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.flow-columns > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.flow-column { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .flow-columns h3 { margin: 0 0 2px; color: var(--muted); font-size: 15px; font-weight: 500; }
 .flow-chip { display: flex; align-items: stretch; min-height: 44px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text); }
 .flow-chip button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-.flow-chip > button:first-child { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; padding: 8px 0 8px 12px; font-size: 17px; text-align: left; overflow-wrap: anywhere; }
+.flow-name { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; padding: 8px 0; font-size: 17px; text-align: left; overflow-wrap: anywhere; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.flow-name span { min-width: 0; }
+.flow-settings { display: grid; flex: 0 0 36px; place-items: center; padding: 0; opacity: .75; }
+.flow-chip.carried { position: relative; z-index: 5; box-shadow: 0 10px 24px #000a; opacity: .92; transition: none; }
+.flow-columns.dragging .flow-chip:not(.carried) { transition: transform .1s; }
+.flow-column { min-height: 60px; }
 .flow-chip.done { border-color: transparent; background: #4caf6e; color: #04210f; font-weight: 600; }
 .flow-chip svg { flex: none; width: 18px; height: 18px; }
 .flow-remove { display: grid; flex: 0 0 38px; place-items: center; padding: 0; opacity: .7; }

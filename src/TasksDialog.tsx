@@ -73,7 +73,7 @@ export function TasksDialog({ tasks, entries, today, language, onSave, onDelete,
   </div></Backdrop>
 }
 
-function TaskForm({ task, course, today, language, onSave, onCancel }: {
+export function TaskForm({ task, course, today, language, onSave, onCancel }: {
   task: Tag | null; course: boolean; today: string; language: string; onSave: (name: string, schedule: TaskSchedule) => Promise<void>; onCancel: () => void
 }) {
   const { t } = useTranslation()

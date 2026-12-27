@@ -236,7 +236,9 @@ function App() {
     const entry: DiaryEntry = { ...current, id: day, lines: diaryLines(current), ...change }
     if (!entry.tasks?.length) delete entry.tasks
     if (!entry.flow?.length) delete entry.flow
-    const empty = isEmptyDiary(entry)
+    if (!entry.flowOrder?.length) delete entry.flowOrder
+    // An order alone is kept too: the repeating things it sorts are not stored with the day.
+    const empty = isEmptyDiary(entry) && !entry.flowOrder
     setDiary((current) => [...current.filter((item) => item.id !== day), ...(empty ? [] : [entry])])
     try {
       if (empty) await db.diary.delete(day)
@@ -645,7 +647,7 @@ function App() {
         {screen === 'goal' && renderGoalSettings()}
         {screen === 'privacy' && renderPrivacy()}
         {screen === 'flow' && <FlowPage entries={diary} daily={settings.flowDaily ?? []} today={today} language={settings.language}
-          onChange={(day, flow) => saveDiary(day, { flow })} onDaily={(flowDaily) => saveSettings({ ...settings, flowDaily })} />}
+          onChange={(day, change) => saveDiary(day, change)} onDaily={(flowDaily) => saveSettings({ ...settings, flowDaily })} />}
         </>}
       </div>
       <nav className="bottom-nav" aria-label={t('navigation')}>

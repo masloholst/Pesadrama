@@ -50,7 +50,8 @@ export function isValidDiaryEntry(item: unknown): item is DiaryEntry {
   const value = item as Partial<DiaryEntry> | null
   return Boolean(value) && typeof value!.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value!.id) &&
     Array.isArray(value!.lines) && value!.lines.every((line) => typeof line === 'string') &&
-    isDoneList(value!.tasks) && isDoneList(value!.flow) && (value!.flow ?? []).every((thing) => thing.done === undefined || typeof thing.done === 'boolean')
+    isDoneList(value!.tasks) && isDoneList(value!.flow) && (value!.flow ?? []).every((thing) => thing.done === undefined || typeof thing.done === 'boolean') &&
+    (value!.flowOrder === undefined || (Array.isArray(value!.flowOrder) && value!.flowOrder.every((id) => typeof id === 'string')))
 }
 
 const isDoneList = (list: unknown) => list === undefined || (Array.isArray(list) && list.every((task) => typeof task?.id === 'string' && typeof task.name === 'string'))
@@ -71,7 +72,7 @@ export function isValidSettings(item: unknown): item is AppSettings {
     typeof value!.dayStart === 'string' && /^\d{2}:\d{2}$/.test(value!.dayStart) &&
     Boolean(value!.goal) && typeof value!.goal!.enabled === 'boolean' &&
     typeof value!.goal!.startGrams === 'number' && typeof value!.goal!.endGrams === 'number' &&
-    (value!.flowDaily === undefined || (Array.isArray(value!.flowDaily) && value!.flowDaily.every((item) => typeof item?.id === 'string' && typeof item.name === 'string' && typeof item.since === 'string')))
+    (value!.flowDaily === undefined || (Array.isArray(value!.flowDaily) && value!.flowDaily.every((item) => typeof item?.id === 'string' && typeof item.name === 'string' && typeof item.since === 'string' && (item.schedule === undefined || isValidTask({ schedule: item.schedule, since: item.since })))))
 }
 
 export function parseBackup(source: string): JournalBackup {

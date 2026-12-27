@@ -2,6 +2,7 @@ import { expect, it } from 'vitest'
 import { defaultHours, doseTimes, doses, isDue, isMissed, lastOccurrence, nextOccurrence } from '../src/tasks'
 import { isValidDiaryEntry, isValidSettings, isValidTag } from '../src/backup'
 import { filledDiary } from '../src/diary'
+import { dropOrder, flowOn, occursOn } from '../src/flow'
 import type { DiaryEntry, Tag, TaskSchedule } from '../src/types'
 
 const task = (schedule: TaskSchedule, since = '2026-01-01'): Tag => ({ id: 't', name: 'Task', color: '#fff', category: 'task', usageCount: 0, task: { schedule, since } })
@@ -127,4 +128,18 @@ it('checks the every-day things of the Flow', () => {
   const settings = { language: 'en', theme: 'dark', unit: 'kg', dayStart: '00:00', onboardingComplete: true, goal: { enabled: false, startGrams: 0, endGrams: 0 } }
   expect(isValidSettings({ ...settings, flowDaily: [{ id: 'f', name: 'Do', since: '2026-12-27' }] })).toBe(true)
   expect(isValidSettings({ ...settings, flowDaily: [{ id: 'f', name: 'Do' }] })).toBe(false)
+})
+
+it('puts the things of the Flow on their days in their order', () => {
+  const weekly = { id: 'w', name: 'Weekly', since: '2026-12-01', schedule: { kind: 'weekly', weekday: 0 } as TaskSchedule }
+  const everyDay = { id: 'd', name: 'Daily', since: '2026-12-27' }
+  expect(occursOn(weekly, '2026-12-27')).toBe(true)
+  expect(occursOn(weekly, '2026-12-28')).toBe(false)
+  expect(occursOn(everyDay, '2026-12-26')).toBe(false)
+  expect(occursOn({ id: 'o', name: 'Once', since: '2026-12-30', schedule: { kind: 'once', date: '2026-12-20' } }, '2026-12-20')).toBe(true)
+  const entry: DiaryEntry = { id: '2026-12-27', lines: [], flow: [{ id: 'a', name: 'A', done: false }, { id: 'd', name: 'Daily', done: true }], flowOrder: ['w', 'a'] }
+  expect(flowOn('2026-12-27', entry, [weekly, everyDay]).map((thing) => [thing.id, thing.done])).toEqual([['w', false], ['a', false], ['d', true]])
+  expect(dropOrder(['a', 'b', 'c'], 'c', 'a', null)).toEqual(['c', 'a', 'b'])
+  expect(dropOrder(['a', 'b', 'c'], 'a', null, 'b')).toEqual(['b', 'a', 'c'])
+  expect(dropOrder(['a', 'b', 'c'], 'a', null, null)).toEqual(['b', 'c', 'a'])
 })
