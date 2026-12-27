@@ -56,8 +56,8 @@ export interface SleepSession {
 
 export interface DoneTask { id: string; name: string }
 
-/** A small thing to do every day, from `since` on. */
-export interface FlowItem { id: string; name: string; since: string }
+/** A small thing in the Flow; stored with the day it is for. */
+export interface FlowThing { id: string; name: string; done?: boolean }
 
 export interface DiaryEntry {
   /** The day, YYYY-MM-DD. */
@@ -65,8 +65,8 @@ export interface DiaryEntry {
   lines: string[]
   /** Tasks done that day, with the names they had then. */
   tasks?: DoneTask[]
-  /** Small things from the Flow done that day. */
-  flow?: DoneTask[]
+  /** Small things of the Flow for that day. */
+  flow?: FlowThing[]
 }
 
 /** Past years shown under every diary date from the start. */
@@ -93,7 +93,6 @@ export interface AppSettings {
   theme: Theme
   dayStart: string
   diaryYears?: DiaryYears
-  flow?: FlowItem[]
   unit: 'kg' | 'lb'
   onboardingComplete: boolean
   defaultsVersion?: number

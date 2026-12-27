@@ -644,8 +644,7 @@ function App() {
         {screen === 'settings' && renderSettings()}
         {screen === 'goal' && renderGoalSettings()}
         {screen === 'privacy' && renderPrivacy()}
-        {screen === 'flow' && <FlowPage items={settings.flow ?? []} entries={diary} today={today} language={settings.language}
-          onItems={(flow) => saveSettings({ ...settings, flow })} onDone={(day, flow) => saveDiary(day, { flow })} onBack={() => setScreen('settings')} />}
+        {screen === 'flow' && <FlowPage entries={diary} today={today} language={settings.language} onChange={(day, flow) => saveDiary(day, { flow })} />}
         </>}
       </div>
       <nav className="bottom-nav" aria-label={t('navigation')}>
