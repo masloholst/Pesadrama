@@ -3,7 +3,7 @@ import { defaultHours, doseTimes, doses, isDue, isMissed, lastOccurrence, nextOc
 import { isValidDiaryEntry, isValidSettings, isValidTag } from '../src/backup'
 import { filledDiary } from '../src/diary'
 import { dropOrder, flowOn, occursOn } from '../src/flow'
-import { isOpenCall } from '../src/openCalls'
+import { isOpenCall, openCallOn } from '../src/openCalls'
 import type { DiaryEntry, Tag, TaskSchedule } from '../src/types'
 
 const task = (schedule: TaskSchedule, since = '2026-01-01'): Tag => ({ id: 't', name: 'Task', color: '#fff', category: 'task', usageCount: 0, task: { schedule, since } })
@@ -151,4 +151,13 @@ it('reads only well-formed open calls', () => {
   expect(isOpenCall({ ...call, url: 'javascript:alert(1)' })).toBe(false)
   expect(isOpenCall({ ...call, date: '28.12.2026' })).toBe(false)
   expect(isOpenCall({ ...call, fee: 5 })).toBe(false)
+})
+
+it('shows the latest call of the day that was not replaced', () => {
+  const old = { date: '2026-12-27', title: 'Old', url: 'https://a.example', replaced: true }
+  const next = { date: '2026-12-27', title: 'New', url: 'https://b.example' }
+  expect(isOpenCall(old)).toBe(true)
+  expect(isOpenCall({ ...next, replaced: 'yes' })).toBe(false)
+  expect(openCallOn([old, next], '2026-12-27')?.title).toBe('New')
+  expect(openCallOn([old], '2026-12-27')).toBeUndefined()
 })

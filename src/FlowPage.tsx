@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ExternalLink, Plus, Repeat, Search, Settings, X } from 'lucide-react'
+import { Check, ExternalLink, Plus, RefreshCw, Repeat, Search, Settings, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { Calendar } from './Calendar'
 import { askConfirm } from './dialogStore'
 import { dropOrder, flowOn, isFlowDone } from './flow'
-import { openCallId, useOpenCalls } from './openCalls'
+import { openCallId, openCallOn, useOpenCalls } from './openCalls'
 import { SearchSettings } from './SearchSettings'
 import type { SyncBackend } from './sync/types'
 import { dayKey, dayLabel } from './period'
@@ -52,7 +52,28 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, c
   const day = chosen
   const entry = entries.find((item) => item.id === day)
   const stored = entry?.flow ?? []
-  const openCall = useOpenCalls().find((call) => call.date === day)
+  // The link of the call she asked to replace, and when; the search answers within some minutes.
+  const [replacing, setReplacing] = useSavedView<{ day: string; url: string; at: number } | null>('open-call-replacing', null)
+  const waiting = replacing !== null && replacing.day === day
+  useEffect(() => {
+    if (!replacing) return
+    // Gives up waiting after 20 minutes: the search found nothing, or did not run.
+    const timer = window.setTimeout(() => setReplacing(null), Math.max(0, replacing.at + 20 * 60_000 - Date.now()))
+    return () => window.clearTimeout(timer)
+  }, [replacing, setReplacing])
+  const openCall = openCallOn(useOpenCalls(waiting), day)
+  const [replaceError, setReplaceError] = useState('')
+  useEffect(() => { if (replacing && openCall && openCall.url !== replacing.url) setReplacing(null) }, [openCall, replacing, setReplacing])
+  const replace = async () => {
+    if (!cloud || !openCall) return
+    setReplaceError('')
+    try {
+      await cloud.replaceOpenCall(day)
+      setReplacing({ day, url: openCall.url, at: Date.now() })
+    } catch (error) {
+      setReplaceError(error instanceof Error ? error.message : String(error))
+    }
+  }
   // The open call of the day is a thing to apply to, kept by the day only once done.
   const things = flowOn(day, entry, openCall ? [...daily, { id: openCallId(day), name: `${t('applyTo')} ${openCall.title}`, since: day, schedule: { kind: 'once', date: day } }] : daily)
   const repeating = (id: string) => daily.find((item) => item.id === id)
@@ -189,6 +210,9 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, c
         {[openCall.organizer, openCall.location, openCall.deadline && `${t('deadline')}: ${openCall.deadline}`, openCall.fee].filter(Boolean).map((line) => <span key={line}>{line}</span>)}
         {openCall.note && <p>{openCall.note}</p>}
       </a>}
+      {waiting ? <p className="open-call-status" role="status">{t('replacingCall')}</p>
+        : openCall && cloud && <button type="button" className="safety-button replace-call" onClick={() => void replace()}><RefreshCw aria-hidden="true" />{t('replaceCall')}</button>}
+      {replaceError && <p className="open-call-status" role="alert">{replaceError}</p>}
       {things.length > 0 && <div className={`flow-columns ${drag?.active ? 'dragging' : ''}`} ref={columnsRef}>
         <div className="flow-column"><h3>{t('notDone')}</h3>{things.filter((thing) => !isFlowDone(thing)).map(chip)}</div>
         <div className="flow-column"><h3>{t('done')}</h3>{things.filter(isFlowDone).map(chip)}</div>

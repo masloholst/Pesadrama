@@ -12,6 +12,8 @@ export interface OpenCall {
   location?: string
   /** Why it fits. */
   note?: string
+  /** She asked for another one instead; kept so the search never offers it again. */
+  replaced?: boolean
 }
 
 const text = (value: unknown) => typeof value === 'string' && value.trim() !== ''
@@ -21,15 +23,26 @@ export function isOpenCall(item: unknown): item is OpenCall {
   const value = item as Partial<OpenCall> | null
   return Boolean(value) && typeof value!.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value!.date) && text(value!.title) &&
     typeof value!.url === 'string' && /^https?:\/\//.test(value!.url) &&
-    [value!.organizer, value!.deadline, value!.fee, value!.location, value!.note].every(optional)
+    [value!.organizer, value!.deadline, value!.fee, value!.location, value!.note].every(optional) &&
+    (value!.replaced === undefined || typeof value!.replaced === 'boolean')
 }
 
 /** The flow thing of the open call of a day. */
 export const openCallId = (date: string) => `open-call-${date}`
 
-/** open-calls.json on the site; it is not stored offline, so a new one shows as soon as it is published. */
-export function useOpenCalls() {
+/** The call shown for a day: the latest one found for it that was not replaced. */
+export const openCallOn = (calls: OpenCall[], day: string) => calls.filter((call) => call.date === day && !call.replaced).at(-1)
+
+/** open-calls.json on the site; it is not stored offline, so a new one shows as soon as it is published.
+ * While `watching`, it is read again every half minute. */
+export function useOpenCalls(watching = false) {
   const [calls, setCalls] = useState<OpenCall[]>([])
+  const [round, setRound] = useState(0)
+  useEffect(() => {
+    if (!watching) return
+    const timer = window.setInterval(() => setRound((value) => value + 1), 30_000)
+    return () => window.clearInterval(timer)
+  }, [watching])
   useEffect(() => {
     let live = true
     fetch(`${import.meta.env.BASE_URL}open-calls.json`, { cache: 'no-cache' })
@@ -37,6 +50,6 @@ export function useOpenCalls() {
       .then((data: unknown) => { if (live && Array.isArray(data)) setCalls(data.filter(isOpenCall)) })
       .catch(() => undefined)
     return () => { live = false }
-  }, [])
+  }, [round])
   return calls
 }

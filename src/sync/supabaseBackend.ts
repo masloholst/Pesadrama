@@ -134,6 +134,11 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
       if (insertError) throw insertError
     },
 
+    async replaceOpenCall(date) {
+      const { error } = await client.functions.invoke('replace-open-call', { body: { date } })
+      if (error) throw error
+    },
+
     async pull(cursor): Promise<PullResult> {
       const since = cursor ? new Date(new Date(cursor).getTime() - PULL_OVERLAP_MS).toISOString() : null
       const records: SyncRecord[] = []
