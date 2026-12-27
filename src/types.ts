@@ -119,6 +119,8 @@ export interface AppSettings {
   diaryYears?: DiaryYears
   flowDaily?: FlowDaily[]
   applications?: Application[]
+  /** Names of her works offered when she says what she sent; kept even when an application is deleted. */
+  savedWorks?: string[]
   unit: 'kg' | 'lb'
   onboardingComplete: boolean
   defaultsVersion?: number

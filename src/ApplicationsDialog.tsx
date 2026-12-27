@@ -6,7 +6,8 @@ import { DateField } from './DateField'
 import { APPLICATION_STATUSES, applicationStats, knownWorks } from './applications'
 import type { Application, ApplicationStatus } from './types'
 
-type Save = (applications: Application[]) => Promise<void>
+/** Saves the applications, and the lasting list of works when a new name was typed. */
+type Save = (applications: Application[], savedWorks?: string[]) => Promise<void>
 const changed = (applications: Application[], item: Application, part: Partial<Application>) =>
   applications.map((other) => other.id === item.id ? { ...other, ...part } : other)
 
@@ -16,12 +17,16 @@ export function AppliedDate({ item, applications, language, onChange }: { item: 
 }
 
 /** The works sent with one application: typed, or picked from the ones named before. */
-export function WorksField({ item, applications, onChange }: { item: Application; applications: Application[]; onChange: Save }) {
+export function WorksField({ item, applications, saved, onChange }: { item: Application; applications: Application[]; saved: string[]; onChange: Save }) {
   const { t } = useTranslation()
   const [work, setWork] = useState('')
   const works = item.works ?? []
-  const offered = knownWorks(applications).filter((name) => !works.includes(name))
-  const save = (next: string[]) => void onChange(changed(applications, item, { works: next }))
+  const known = [...new Set([...saved, ...knownWorks(applications)])]
+  const offered = known.filter((name) => !works.includes(name))
+  const save = (next: string[]) => {
+    const added = next.filter((name) => !known.includes(name))
+    void onChange(changed(applications, item, { works: next }), added.length ? [...known, ...added] : undefined)
+  }
   const add = () => { const name = work.trim(); if (name && !works.includes(name)) save([...works, name]); setWork('') }
   const list = `works-${item.id}`
   return <div className="application-works">
@@ -37,8 +42,8 @@ export function WorksField({ item, applications, onChange }: { item: Application
 }
 
 /** The open calls she applied to as a table, how each went, and how many were accepted. A tap on the date or works edits them. */
-export function ApplicationsDialog({ applications, language, onChange, onClose }: {
-  applications: Application[]; language: string; onChange: Save; onClose: () => void
+export function ApplicationsDialog({ applications, saved, language, onChange, onClose }: {
+  applications: Application[]; saved: string[]; language: string; onChange: Save; onClose: () => void
 }) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState<string | null>(null)
@@ -53,7 +58,7 @@ export function ApplicationsDialog({ applications, language, onChange, onClose }
     {edited ? <div className="application-edit">
       <p className="application-title">{edited.title}</p>
       <AppliedDate item={edited} applications={applications} language={language} onChange={onChange} />
-      <WorksField item={edited} applications={applications} onChange={onChange} />
+      <WorksField item={edited} applications={applications} saved={saved} onChange={onChange} />
       <div className="edit-actions"><button type="button" className="button primary" onClick={() => setEditing(null)}>{t('done')}</button></div>
     </div> : <>
       {sorted.length > 0 && <p className="application-stats">{t('applicationsSummary', stats)}</p>}

@@ -27,7 +27,8 @@ interface Props {
   onDaily: (daily: FlowDaily[]) => Promise<void>
   /** The open calls she applied to. */
   applications: Application[]
-  onApplications: (applications: Application[]) => Promise<void>
+  onApplications: (applications: Application[], savedWorks?: string[]) => Promise<void>
+  savedWorks: string[]
   /** The cloud, when signed in: it keeps the instructions for the open-call search. */
   cloud: SyncBackend | null
 }
@@ -38,7 +39,7 @@ interface Drag { id: string; pointerId: number; touch: boolean; startX: number; 
  * Small things for each day, added with the + of the day, in two columns: not done and done.
  * A tap moves a thing to the other column; holding it (or dragging with a mouse) moves it anywhere.
  */
-export function FlowPage({ entries, daily, today, language, onChange, onDaily, applications, onApplications, cloud }: Props) {
+export function FlowPage({ entries, daily, today, language, onChange, onDaily, applications, onApplications, savedWorks, cloud }: Props) {
   const { t } = useTranslation()
   // Today is chosen whenever the page opens.
   const [chosen, setChosen] = useState(() => dayKey(today))
@@ -119,6 +120,15 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
     else setAskWorks(openCall.url)
   }
   // The application of the open call shows in its done thing; others of the day get a line.
+  /** Takes the application of the open call back: it was ticked by mistake. */
+  const notApplied = async () => {
+    const thing = things.find((item) => item.id === openCallId(day))
+    const item = openCall && appliedHere(openCall.url)
+    setAskWorks(null)
+    if (openCall) applying.current.delete(openCall.url)
+    if (item) await onApplications(applications.filter((other) => other.id !== item.id))
+    if (thing) await onChange(day, { flow: withDone(thing, false) })
+  }
   const dayApplications = applications.filter((item) => item.day === day && !(openCall && item.url === openCall.url && openCallDone))
   const openCallApplication = openCall && openCallDone ? appliedHere(openCall.url) : undefined
 
@@ -135,7 +145,9 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
     if (repeating(thing.id) || fixed(thing.id)) return done ? [...others, { id: thing.id, name: thing.name, done: true }] : others
     return stored.map((other) => other.id === thing.id ? { ...other, done } : other)
   }
-  const toggle = (thing: FlowThing) => { unapply(thing, !isFlowDone(thing)); if (fixed(thing.id) && openCall && !isFlowDone(thing)) setAskWorks(openCall.url); void onChange(day, { flow: withDone(thing, !isFlowDone(thing)) }) }
+  const toggle = (thing: FlowThing) => {
+    if (fixed(thing.id) && isFlowDone(thing) && openCall) return setAskWorks(openCall.url)
+    unapply(thing, !isFlowDone(thing)); if (fixed(thing.id) && openCall && !isFlowDone(thing)) setAskWorks(openCall.url); void onChange(day, { flow: withDone(thing, !isFlowDone(thing)) }) }
   const remove = async (thing: FlowThing) => {
     if (!repeating(thing.id)) return onChange(day, { flow: stored.filter((other) => other.id !== thing.id) })
     if (await askConfirm(t('deleteDailyConfirm', { name: thing.name }), t('delete'))) await onDaily(daily.filter((item) => item.id !== thing.id))
@@ -213,6 +225,8 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
       const box = columnsRef.current?.querySelector(`[data-thing="${CSS.escape(other.id)}"]`)?.getBoundingClientRect()
       return box && y < box.top + box.height / 2
     })
+    // The applied open call stays done; it is taken back only with Not applied.
+    if (fixed(thing.id) && isFlowDone(thing) && !done) return
     if (done !== isFlowDone(thing)) unapply(thing, done)
     const flowOrder = dropOrder(order(), thing.id, before?.id ?? null, others.at(-1)?.id ?? null)
     void onChange(day, { flowOrder, ...(done !== isFlowDone(thing) ? { flow: withDone(thing, done) } : {}) })
@@ -294,9 +308,12 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
       <h2 id="works-title">{t('whichWorks')}</h2>
       <p className="tasks-empty">{appliedHere(askWorks)!.title}</p>
       <AppliedDate item={appliedHere(askWorks)!} applications={applications} language={language} onChange={onApplications} />
-      <WorksField item={appliedHere(askWorks)!} applications={applications} onChange={onApplications} />
-      <div className="edit-actions"><button type="button" className="button primary" onClick={() => setAskWorks(null)}>{t('done')}</button></div>
+      <WorksField item={appliedHere(askWorks)!} applications={applications} saved={savedWorks} onChange={onApplications} />
+      <div className="edit-actions">
+        {openCall?.url === askWorks && <button type="button" className="button secondary" onClick={() => void notApplied()}>{t('notApplied')}</button>}
+        <button type="button" className="button primary" onClick={() => setAskWorks(null)}>{t('done')}</button>
+      </div>
     </div></Backdrop>}
-    {applicationsOpen && <ApplicationsDialog applications={applications} language={language} onChange={onApplications} onClose={() => setApplicationsOpen(false)} />}
+    {applicationsOpen && <ApplicationsDialog applications={applications} saved={savedWorks} language={language} onChange={onApplications} onClose={() => setApplicationsOpen(false)} />}
   </section>
 }
