@@ -247,7 +247,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
         <button className="button primary" disabled={!name.trim()}>{t('add')}</button>
         <label className="flow-switch"><input type="checkbox" role="switch" checked={everyDay} onChange={(event) => setEveryDay(event.target.checked)} /><span aria-hidden="true" />{t('everyDay')}</label>
       </form>}
-      {openCall && <a className="open-call" href={openCall.url} target="_blank" rel="noreferrer">
+      {openCall && !openCallDone && <a className="open-call" href={openCall.url} target="_blank" rel="noreferrer">
         <small>{t('openCall')}</small>
         <strong>{openCall.title}<ExternalLink aria-hidden="true" /></strong>
         {[openCall.organizer, openCall.location, openCall.deadline && `${t('deadline')}: ${openCall.deadline}`, openCall.fee].filter(Boolean).map((line) => <span key={line}>{line}</span>)}
@@ -256,13 +256,15 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
       {waiting ? <p className="open-call-status" role="status">{replacing?.manual
         ? <>{t('replaceSaved')} <a href={SEARCH_PAGE} target="_blank" rel="noreferrer">{t('openSearch')}</a></>
         : t('replacingCall')}</p>
-        : openCall && <div className="open-call-actions">
+        : openCall && !openCallDone && <div className="open-call-actions">
           {cloud && <button type="button" className="safety-button replace-call" onClick={() => { setReplaceError(''); setAsking(true) }}><RefreshCw aria-hidden="true" />{t('replaceCall')}</button>}
-          <button type="button" className={`safety-button replace-call applied-call ${openCallDone ? 'done' : ''}`} onClick={applyNow}><Check aria-hidden="true" />{t(openCallDone ? 'appliedCall' : 'applyCall')}</button>
+          <button type="button" className="safety-button replace-call applied-call" onClick={applyNow}><Check aria-hidden="true" />{t('applyCall')}</button>
         </div>}
-      {dayApplications.length > 0 && <button type="button" className="day-applications" onClick={() => setApplicationsOpen(true)}>
-        {dayApplications.map((item) => <span key={item.id}><b>{t('appliedTo')}</b> {item.title}{item.works?.length ? ` (${item.works.join(', ')})` : ''} · {t(`applicationStatus_${item.status}`)}</span>)}
-      </button>}
+      {dayApplications.map((item) => <button type="button" key={item.id} className="day-application"
+        onClick={() => { if (item.url && item.url === openCall?.url) setAskWorks(item.url); else setApplicationsOpen(true) }}>
+        <strong><Check aria-hidden="true" />{t('appliedShort')}{item.works?.length ? ` · ${item.works.join(', ')}` : ''}</strong>
+        <small>{item.title}</small>
+      </button>)}
       <DailyImages cloud={cloud} day={day} />
       {things.length > 0 && <div className={`flow-columns ${drag?.active ? 'dragging' : ''}`} ref={columnsRef}>
         <div className="flow-column"><h3>{t('notDone')}</h3>{things.filter((thing) => !isFlowDone(thing)).map(chip)}</div>

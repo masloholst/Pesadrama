@@ -553,7 +553,10 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .daily-image-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .daily-image-actions .button { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .daily-image-actions svg { width: 16px; height: 16px; }
-.day-applications { display: flex; flex-direction: column; gap: 4px; width: 100%; margin: 0 0 14px; padding: 10px 14px; border: 1px solid #5fae7a; border-radius: 14px; background: transparent; color: var(--text); font: inherit; font-size: 15px; text-align: left; }
+.day-application { display: flex; flex-direction: column; gap: 2px; width: 100%; margin: 0 0 14px; padding: 12px 16px; border: 1px solid #5fae7a; border-radius: 14px; background: #1f2b23; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.day-application strong { display: flex; align-items: center; gap: 8px; color: #8fd4a5; font-size: 17px; }
+.day-application strong svg { flex: none; width: 18px; height: 18px; }
+.day-application small { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
 .applications-dialog { box-sizing: border-box; max-height: calc(100dvh - 40px); overflow-y: auto; text-align: left; }
 .application-stats { margin: 4px 0 12px; color: var(--muted); font-size: 15px; }
 .application { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--border); }
