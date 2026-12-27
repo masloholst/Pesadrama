@@ -118,7 +118,9 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
     if (thing && !isFlowDone(thing)) toggle(thing)
     else setAskWorks(openCall.url)
   }
-  const dayApplications = applications.filter((item) => item.day === day)
+  // The application of the open call shows in its done thing; others of the day get a line.
+  const dayApplications = applications.filter((item) => item.day === day && !(openCall && item.url === openCall.url && openCallDone))
+  const openCallApplication = openCall && openCallDone ? appliedHere(openCall.url) : undefined
 
   const add = async () => {
     const trimmed = name.trim()
@@ -220,10 +222,11 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
     const carried = drag?.active && drag.id === thing.id
     return <div key={thing.id} data-thing={thing.id} className={`flow-chip ${isFlowDone(thing) ? 'done' : ''} ${carried ? 'carried' : ''}`}
       style={carried ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : undefined}>
+      {fixed(thing.id) && openCallApplication && <button type="button" className="flow-settings" aria-label={t('whichWorks')} onClick={() => setAskWorks(openCallApplication.url!)}><Settings aria-hidden="true" /></button>}
       {!fixed(thing.id) && <button type="button" className="flow-settings" aria-label={`${t('settings')} ${thing.name}`} onClick={() => setEditing(thing)}><Settings aria-hidden="true" /></button>}
       <button type="button" className="flow-name" onPointerDown={(event) => startDrag(event, thing)} onContextMenu={(event) => event.preventDefault()}
         onClick={() => { if (Date.now() >= ignoreClickUntil.current) toggle(thing) }}>
-        {isFlowDone(thing) && <Check aria-hidden="true" />}<span>{thing.name}</span>{repeating(thing.id) && <Repeat className="flow-daily" aria-label={t('repeats')} />}</button>
+        {isFlowDone(thing) && <Check aria-hidden="true" />}<span>{fixed(thing.id) && openCallApplication ? `${t('appliedShort')}: ${openCallApplication.title}${openCallApplication.works?.length ? ` · ${openCallApplication.works.join(', ')}` : ''}` : thing.name}</span>{repeating(thing.id) && <Repeat className="flow-daily" aria-label={t('repeats')} />}</button>
       {fixed(thing.id) && openCall ? <a className="flow-remove" href={openCall.url} target="_blank" rel="noreferrer" aria-label={t('openLink')}><ExternalLink aria-hidden="true" /></a>
         : <button type="button" className="flow-remove" aria-label={`${t('delete')} ${thing.name}`} onClick={() => void remove(thing)}><X aria-hidden="true" /></button>}
     </div>
