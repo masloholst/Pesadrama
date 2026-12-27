@@ -6,8 +6,9 @@ import { monthDays, type MarkedDates } from './period'
 const noon = (day: string) => new Date(`${day}T12:00:00`)
 
 /** One month; the days from `dates.from` to `dates.to` are marked. Days after `last` cannot be chosen. */
-export function Calendar({ title, selected, dates, last, language, onPick }: {
-  title: string; selected: string; dates: MarkedDates; last?: string; language: string; onPick: (day: string) => void
+export function Calendar({ title, selected, dates, last, marked, language, onPick }: {
+  /** Days with something on them get a dot. */
+  title: string; selected: string; dates: MarkedDates; last?: string; marked?: Set<string>; language: string; onPick: (day: string) => void
 }) {
   const { t } = useTranslation()
   const monthOf = (day: string) => new Date(noon(day).getFullYear(), noon(day).getMonth(), 1)
@@ -34,7 +35,7 @@ export function Calendar({ title, selected, dates, last, language, onPick }: {
       {weekdays.map((name) => <span key={name} aria-hidden="true">{name}</span>)}
       {days.map((day, index) => {
         const edge = day === dates.from || day === dates.to
-        const state = `${day >= dates.from && day <= dates.to ? 'in-range' : ''} ${day === dates.from ? 'start' : ''} ${day === dates.to ? 'end' : ''}`
+        const state = `${day >= dates.from && day <= dates.to ? 'in-range' : ''} ${day === dates.from ? 'start' : ''} ${day === dates.to ? 'end' : ''} ${marked?.has(day) ? 'marked' : ''}`
         return <button type="button" key={day} data-day={day} className={state} disabled={last !== undefined && day > last} aria-pressed={edge}
           aria-label={noon(day).toLocaleDateString(language, { month: 'long', day: 'numeric', year: 'numeric' })}
           style={index === 0 ? { gridColumnStart: month.getDay() + 1 } : undefined} onClick={() => onPick(day)}><i>{Number(day.slice(8))}</i></button>

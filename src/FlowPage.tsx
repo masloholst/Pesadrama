@@ -1,10 +1,8 @@
 import { useState } from 'react'
 import { Check, Plus, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { diaryDays } from './diary'
-import { dayKey, dayLabel, type Period } from './period'
-import { PeriodPicker } from './PeriodPicker'
-import { useSavedView } from './viewMemory'
+import { Calendar } from './Calendar'
+import { dayKey, dayLabel } from './period'
 import type { DiaryEntry, FlowThing } from './types'
 
 const NAME_LIMIT = 100
@@ -19,11 +17,11 @@ interface Props {
 /** Small things for each day, added with the + of the day, in two columns: not done and done. A tap moves a thing. */
 export function FlowPage({ entries, today, language, onChange }: Props) {
   const { t } = useTranslation()
-  const [period, setPeriod] = useSavedView<Period>('flow-period', { kind: 'week' })
+  // Today is chosen whenever the page opens.
+  const [chosen, setChosen] = useState(() => dayKey(today))
   const [adding, setAdding] = useState<string | null>(null)
   const [name, setName] = useState('')
-  // The same days as in the diary, newest first.
-  const days = diaryDays(entries.filter((entry) => entry.flow?.length), today, period).reverse()
+  const marked = new Set(entries.filter((entry) => entry.flow?.length).map((entry) => entry.id))
   // Things saved before they could be undone were all done.
   const isDone = (thing: FlowThing) => thing.done !== false
   const thingsOn = (day: string) => entries.find((entry) => entry.id === day)?.flow ?? []
@@ -43,8 +41,9 @@ export function FlowPage({ entries, today, language, onChange }: Props) {
   </div>
 
   return <section className="page-section flow-page">
-    <PeriodPicker name="flow" period={period} today={today} language={language} onChange={setPeriod} />
-    {days.map((day) => {
+    <Calendar title={t('flow')} selected={chosen} dates={{ from: chosen, to: chosen }} marked={marked} language={language}
+      onPick={(day) => { setChosen(day); setAdding(null) }} />
+    {[chosen].map((day) => {
       const things = thingsOn(day)
       return <div key={day} className="flow-day">
         <header>

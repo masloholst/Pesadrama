@@ -512,3 +512,6 @@ body:has(.period-picker.open) .diary-tags, body:has(.period-picker.open) .compos
 .flow-chip.done { border-color: transparent; background: #4caf6e; color: #04210f; font-weight: 600; }
 .flow-chip svg { flex: none; width: 18px; height: 18px; }
 .flow-remove { display: grid; flex: 0 0 38px; place-items: center; padding: 0; opacity: .7; }
+.calendar-days button { position: relative; }
+.calendar-days .marked::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #e0c8f5; }
+.flow-page .calendar-title { display: none; }
