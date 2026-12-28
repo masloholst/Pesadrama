@@ -135,6 +135,13 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
     const text = [postponeReason.trim() && `${t('postponeWhy')}: ${postponeReason.trim()}`, details, openCall.url].filter(Boolean).join('\n\n')
     void onLater([...later.filter((other) => other.id !== postponeId), { id: postponeId, day, title: openCall.title, text }])
     setPostponing(false)
+    // A postponed call is kept for later, not rejected: look for another one for today right away.
+    if (!cloud) return
+    const url = openCall.url
+    const why = postponeReason.trim() ? ` (${postponeReason.trim()})` : ''
+    void cloud.replaceOpenCall(day, `Postponed, not rejected: she keeps this call for later${why}. Find another one for today; do not add a rule against calls like this one.`)
+      .then((started) => setReplacing({ day, url, at: Date.now(), manual: !started }))
+      .catch((error: unknown) => setReplaceError(error instanceof Error ? error.message : String(error)))
   }
   const applyNow = () => {
     const thing = things.find((item) => item.id === openCallId(day))
