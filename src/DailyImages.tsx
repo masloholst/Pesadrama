@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Copy, ExternalLink, ImageIcon, Settings, X } from 'lucide-react'
+import { Copy, Download, ExternalLink, ImageIcon, Settings, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { askConfirm } from './dialogStore'
@@ -100,10 +100,13 @@ export function DailyImages({ cloud, day, adding }: { cloud: SyncBackend | null;
         </div>
         {own.length === 0 && <p className="tasks-empty">{t('noImages')}</p>}
         {own.map((image) => <figure key={image.source} className="daily-image">
-          {image.src && <a href={image.src} target="_blank" rel="noreferrer"><img src={image.src} alt={image.prompt} loading="lazy" /></a>}
+          {image.src && <img src={image.src} alt={image.prompt} loading="lazy" />}
           <figcaption>
             <strong>{t(`imageSource_${image.source}`)}</strong>
             <span>{image.prompt}</span>
+            {image.src && <span className="daily-image-actions">
+              <a className="button secondary" href={image.src} download={`${theme?.name || 'image'}-${day}-${image.source}.${image.src.slice(11, image.src.indexOf(';')).replace('jpeg', 'jpg')}`}><Download aria-hidden="true" />{t('saveImage')}</a>
+            </span>}
             {image.source === 'dreamina' && <span className="daily-image-actions">
               <button type="button" className="button secondary" onClick={() => copy(`${image.theme}`, image.prompt)}><Copy aria-hidden="true" />{t(copied === `${image.theme}` ? 'copied' : 'copyPrompt')}</button>
               <a className="button secondary" href={DREAMINA} target="_blank" rel="noreferrer"><ExternalLink aria-hidden="true" />Dreamina</a>
