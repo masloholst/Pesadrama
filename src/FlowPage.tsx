@@ -142,19 +142,26 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
   /** The button by the open call: marks it applied and asks for the works; once applied, it opens the works again. */
   const postponeId = openCall ? `postponed-${openCall.url}` : ''
   const postponed = later.some((item) => item.id === postponeId)
+  /** A postponed call is kept for later, not rejected: another one is looked for today right away, once per call. */
+  const findAfterPostpone = (url: string, reason: string) => {
+    const asked = `pesadrama-postpone-search-${day}-${url}`
+    if (!cloud || localStorage.getItem(asked)) return
+    localStorage.setItem(asked, '1')
+    void cloud.replaceOpenCall(day, `Postponed, not rejected: she keeps this call for later${reason ? ` (${reason})` : ''}. Find another one for today; do not add a rule against calls like this one.`)
+      .then((started) => setReplacing({ day, url, at: Date.now(), manual: !started }))
+      .catch((error: unknown) => { localStorage.removeItem(asked); setReplaceError(error instanceof Error ? error.message : String(error)) })
+  }
+  // Postponed before this search existed, or on another device: start it now.
+  useEffect(() => {
+    if (openCall && postponed && !waiting && !openCallDone && day === dayKey(today)) findAfterPostpone(openCall.url, '')
+  })
   const postpone = () => {
     if (!openCall) return
     const details = [openCall.organizer, openCall.location, openCall.deadline && `${t('deadline')}: ${openCall.deadline}`, openCall.fee, openCall.note].filter(Boolean).join('\n')
     const text = [postponeReason.trim() && `${t('postponeWhy')}: ${postponeReason.trim()}`, details, openCall.url].filter(Boolean).join('\n\n')
     void onLater([...later.filter((other) => other.id !== postponeId), { id: postponeId, day, title: openCall.title, text }])
     setPostponing(false)
-    // A postponed call is kept for later, not rejected: look for another one for today right away.
-    if (!cloud) return
-    const url = openCall.url
-    const why = postponeReason.trim() ? ` (${postponeReason.trim()})` : ''
-    void cloud.replaceOpenCall(day, `Postponed, not rejected: she keeps this call for later${why}. Find another one for today; do not add a rule against calls like this one.`)
-      .then((started) => setReplacing({ day, url, at: Date.now(), manual: !started }))
-      .catch((error: unknown) => setReplaceError(error instanceof Error ? error.message : String(error)))
+    findAfterPostpone(openCall.url, postponeReason.trim())
   }
   const applyNow = () => {
     const thing = things.find((item) => item.id === openCallId(day))
