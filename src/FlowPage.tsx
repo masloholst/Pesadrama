@@ -341,7 +341,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
         <small>{item.title}</small>
       </button>)}
       {(things.length > 0 || cloud) && <div className={`flow-columns ${drag?.active ? 'dragging' : ''}`} ref={columnsRef}>
-        <div className="flow-column"><h3>{t('notDone')}</h3><DailyImages cloud={cloud} day={day} adding={newTheme} doneSlot={doneSlot} /><DailyPrompts cloud={cloud} day={day} adding={newPrompt} onApply={(title, url) => void applyFromPrompt(title, url)} applied={(url) => Boolean(appliedHere(url))}
+        <div className="flow-column"><h3>{t('notDone')}</h3><DailyImages cloud={cloud} day={day} adding={newTheme} doneSlot={doneSlot} /><DailyPrompts cloud={cloud} day={day} adding={newPrompt} onApply={(title, url) => void applyFromPrompt(title, url)} applied={(url) => Boolean(appliedHere(url))} doneSlot={doneSlot}
           later={later} onLater={(item) => void onLater([...later.filter((other) => other.id !== item.id), item])} />{things.filter((thing) => !isFlowDone(thing) && !fixed(thing.id)).map(chip)}</div>
         <div className="flow-column"><h3>{t('done')}</h3><div ref={setDoneSlot} className="flow-done-images" />{things.filter(isFlowDone).map(chip)}</div>
       </div>}

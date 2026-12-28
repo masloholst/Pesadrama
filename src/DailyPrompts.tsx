@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Bookmark, BookmarkCheck, Check, Settings, Sparkles, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
@@ -65,9 +66,10 @@ function PromptSettings({ cloud, item, onSaved, onDeleted, onClose }: {
 }
 
 /** Her daily prompts and what the cloud found or did for them this day; only she sees them, signed in. */
-export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, applied }: {
+export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, applied, doneSlot }: {
   cloud: SyncBackend | null; day: string; /** Grows when she asks for a new prompt. */ adding: number; later: LaterItem[]; onLater: (item: LaterItem) => void
   onApply: (title: string, url: string) => void; applied: (url: string) => boolean
+  /** Where an answer goes once she applied to its place: the Done column. */ doneSlot: HTMLElement | null
 }) {
   const { t } = useTranslation()
   const [items, setItems] = useState<DailyPrompt[]>([])
@@ -97,7 +99,8 @@ export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, appl
   return <>
     {items.map((item) => {
       const result = results.find((other) => other.prompt === item.id)
-      return <section key={item.id} className="daily-images" aria-label={item.name}>
+      const place = result && applyPlace(result.result, `${item.id}-${day}`)
+      const card = <section key={item.id} className="daily-images" aria-label={item.name}>
         <div className="daily-images-head">
           <h3><Sparkles aria-hidden="true" />{item.name}</h3>
           <button type="button" className="icon-button" onClick={() => setEditing(item)} aria-label={t('dailyPrompt')}><Settings aria-hidden="true" /></button>
@@ -107,12 +110,11 @@ export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, appl
           {later.some((other) => other.id === `${item.id}-${day}`)
             ? <p className="later-saved"><BookmarkCheck aria-hidden="true" />{t('savedForLater')}</p>
             : <button type="button" className="add-theme later-button" onClick={() => onLater({ id: `${item.id}-${day}`, day, title: item.name, text: result.result })}><Bookmark aria-hidden="true" />{t('saveForLater')}</button>}
-          {(() => {
-            const place = applyPlace(result.result, `${item.id}-${day}`)
-            return <button type="button" className="add-theme later-button" onClick={() => onApply(place.title, place.url)}><Check aria-hidden="true" />{t(applied(place.url) ? 'appliedShort' : 'applyCall')}</button>
-          })()}
+          {place && <button type="button" className="add-theme later-button" onClick={() => onApply(place.title, place.url)}><Check aria-hidden="true" />{t(applied(place.url) ? 'appliedShort' : 'applyCall')}</button>}
         </> : <p className="tasks-empty">{t('noPromptResult')}</p>}
       </section>
+      // Once she applied to the place of the answer, it is done.
+      return place && applied(place.url) && doneSlot ? createPortal(card, doneSlot, item.id) : card
     })}
     {editing && <PromptSettings cloud={cloud} item={editing === 'new' ? null : editing} onSaved={saved}
       onDeleted={(id) => setItems((list) => list.filter((other) => other.id !== id))} onClose={() => setEditing(null)} />}
