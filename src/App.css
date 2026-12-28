@@ -652,3 +652,4 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .open-call-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: -4px 0 14px; }
 .open-call-actions .replace-call { flex: 1 1 140px; width: auto; margin: 0; }
 .open-call-actions .replace-call:disabled { opacity: .6; cursor: default; }
+.flow-done-images { display: contents; }

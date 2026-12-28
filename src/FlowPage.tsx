@@ -86,6 +86,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
   const [asking, setAsking] = useState(false)
   const [reason, setReason] = useState('')
   const [postponing, setPostponing] = useState(false)
+  const [doneSlot, setDoneSlot] = useState<HTMLDivElement | null>(null)
   const [postponeReason, setPostponeReason] = useState('')
   const [sending, setSending] = useState(false)
   const replace = async () => {
@@ -340,9 +341,9 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
         <small>{item.title}</small>
       </button>)}
       {(things.length > 0 || cloud) && <div className={`flow-columns ${drag?.active ? 'dragging' : ''}`} ref={columnsRef}>
-        <div className="flow-column"><h3>{t('notDone')}</h3><DailyImages cloud={cloud} day={day} adding={newTheme} /><DailyPrompts cloud={cloud} day={day} adding={newPrompt} onApply={(title, url) => void applyFromPrompt(title, url)} applied={(url) => Boolean(appliedHere(url))}
+        <div className="flow-column"><h3>{t('notDone')}</h3><DailyImages cloud={cloud} day={day} adding={newTheme} doneSlot={doneSlot} /><DailyPrompts cloud={cloud} day={day} adding={newPrompt} onApply={(title, url) => void applyFromPrompt(title, url)} applied={(url) => Boolean(appliedHere(url))}
           later={later} onLater={(item) => void onLater([...later.filter((other) => other.id !== item.id), item])} />{things.filter((thing) => !isFlowDone(thing) && !fixed(thing.id)).map(chip)}</div>
-        <div className="flow-column"><h3>{t('done')}</h3>{things.filter(isFlowDone).map(chip)}</div>
+        <div className="flow-column"><h3>{t('done')}</h3><div ref={setDoneSlot} className="flow-done-images" />{things.filter(isFlowDone).map(chip)}</div>
       </div>}
     </div>
     {editing && <Backdrop onClose={() => setEditing(null)}><div className="edit-card tasks-dialog" role="dialog" aria-modal="true" aria-labelledby="flow-title">

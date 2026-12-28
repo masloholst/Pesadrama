@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Copy, Download, ExternalLink, ImageIcon, Settings, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
@@ -79,7 +80,9 @@ function PictureFeedback({ cloud, image, onSaved }: { cloud: SyncBackend; image:
 }
 
 /** The private pictures of the day, one card per theme, made each morning from its prompt; only she sees them, signed in. */
-export function DailyImages({ cloud, day, adding }: { cloud: SyncBackend | null; day: string; /** Grows when she asks for a new theme. */ adding: number }) {
+export function DailyImages({ cloud, day, adding, doneSlot }: {
+  cloud: SyncBackend | null; day: string; /** Grows when she asks for a new theme. */ adding: number; /** Where the pictures with a note go: the Done column. */ doneSlot: HTMLElement | null
+}) {
   const { t } = useTranslation()
   const [themes, setThemes] = useState<ImageTheme[]>([])
   const [images, setImages] = useState<DailyImage[]>([])
@@ -110,15 +113,15 @@ export function DailyImages({ cloud, day, adding }: { cloud: SyncBackend | null;
     ? list.map((other) => other.id === theme.id ? theme : other) : [...list, theme])
   const shown: (ImageTheme | null)[] = themes.length ? themes : [null]
 
-  return <>
-    {shown.map((theme) => {
-      const own = images.filter((image) => theme ? image.theme === theme.id : true)
-      return <section key={theme?.id ?? 'none'} className="daily-images" aria-label={theme?.name || t('imageOfDay')}>
+  // A picture she wrote a note about is dealt with: it moves to the Done column.
+  const isDone = (image: DailyImage) => Boolean(image.src && image.feedback)
+  const section = (theme: ImageTheme | null, own: DailyImage[], done: boolean) =>
+      <section key={`${theme?.id ?? 'none'}-${done}`} className="daily-images" aria-label={theme?.name || t('imageOfDay')}>
         <div className="daily-images-head">
           <h3><ImageIcon aria-hidden="true" />{theme?.name || t('imageOfDay')}</h3>
           <button type="button" className="icon-button" onClick={() => setEditing(theme ?? 'new')} aria-label={t('imageSettings')}><Settings aria-hidden="true" /></button>
         </div>
-        {own.length === 0 && <p className="tasks-empty">{t('noImages')}</p>}
+        {own.length === 0 && <p className="tasks-empty">{t(done ? 'noImages' : 'allImagesNoted')}</p>}
         {own.map((image) => <figure key={image.source} className="daily-image">
           {image.src && <img src={image.src} alt={image.prompt} loading="lazy" />}
           <figcaption>
@@ -137,7 +140,17 @@ export function DailyImages({ cloud, day, adding }: { cloud: SyncBackend | null;
           </figcaption>
         </figure>)}
       </section>
+
+  return <>
+    {shown.map((theme) => {
+      const own = images.filter((image) => theme ? image.theme === theme.id : true)
+      const todo = own.filter((image) => !isDone(image))
+      return todo.length || !own.length ? section(theme, todo, own.length === 0) : section(theme, [], false)
     })}
+    {doneSlot && createPortal(shown.map((theme) => {
+      const done = images.filter((image) => (theme ? image.theme === theme.id : true) && isDone(image))
+      return done.length ? section(theme, done, true) : null
+    }), doneSlot)}
     {editing && <ThemeSettings cloud={cloud} theme={editing === 'new' ? null : editing} onSaved={saved}
       onDeleted={(id) => setThemes((list) => list.filter((other) => other.id !== id))} onClose={() => setEditing(null)} />}
   </>
