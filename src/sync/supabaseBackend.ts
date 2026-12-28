@@ -179,11 +179,16 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
     },
 
     async getGallery() {
-      const { data, error } = await client.from('daily_images').select('id, day, theme_id, source, prompt').not('data', 'is', null)
+      const { data, error } = await client.from('daily_images').select('id, day, theme_id, source, prompt, kept').not('data', 'is', null)
         .order('day', { ascending: false }).order('id', { ascending: false })
       if (error) throw error
       return (data ?? []).map((row) => ({ id: row.id as number, day: row.day as string, theme: (row.theme_id as number | null) ?? null,
-        source: row.source as DailyImage['source'], prompt: row.prompt as string }))
+        source: row.source as DailyImage['source'], prompt: row.prompt as string, kept: Boolean(row.kept) }))
+    },
+
+    async keepAsReference(id, theme) {
+      const { error } = await client.rpc('keep_as_reference', { p_image: id, p_theme: theme })
+      if (error) throw error
     },
 
     async getGalleryImage(id) {
@@ -200,7 +205,7 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
     async getDailyImages(day) {
       const { data, error } = await client.from('daily_images').select('theme_id, source, prompt, mime, data').eq('day', day)
       if (error) throw error
-      const order = ['cloudflare', 'gemini', 'pollinations', 'dreamina']
+      const order = ['comfyui', 'cloudflare', 'gemini', 'pollinations', 'dreamina']
       return (data ?? []).map((row) => ({
         theme: (row.theme_id as number | null) ?? null,
         source: row.source as DailyImage['source'],

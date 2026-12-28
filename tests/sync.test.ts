@@ -31,6 +31,7 @@ function createFakeServer() {
       getPromptResults: async () => [],
       getGallery: async () => [],
       setReferenceRole: async () => {},
+      keepAsReference: async () => {},
       getGalleryImage: async () => '',
       deleteGalleryImage: async () => {},
       getImageThemes: async () => [],
