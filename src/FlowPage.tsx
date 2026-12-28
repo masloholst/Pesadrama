@@ -397,7 +397,8 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
       </div>
     </div></Backdrop>}
     {galleryOpen && cloud && <GalleryDialog cloud={cloud} language={language} onClose={() => setGalleryOpen(false)} />}
-    {laterOpen && <LaterDialog items={later} language={language} onChange={onLater} onClose={() => setLaterOpen(false)} />}
+    {laterOpen && <LaterDialog items={later} language={language} onChange={onLater} onClose={() => setLaterOpen(false)}
+      applied={(url) => Boolean(appliedHere(url))} onApply={(title, url) => { setLaterOpen(false); void applyFromPrompt(title, url) }} />}
     {applicationsOpen && <ApplicationsDialog applications={applications} saved={savedWorks} language={language} onChange={onApplications} onClose={() => setApplicationsOpen(false)} />}
   </section>
 }

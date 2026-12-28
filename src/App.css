@@ -550,7 +550,8 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .later-button { margin: 10px 0 0; }
 .later-saved { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; color: var(--muted); font-size: 14px; }
 .later-saved svg { width: 15px; height: 15px; }
-.later-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.later-item { margin: 0 0 14px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface, #17171a); }
+.later-item:last-child { margin-bottom: 0; }
 .later-item header { display: flex; align-items: center; gap: 8px; }
 .later-item header strong { flex: 1; }
 .later-item header small { color: var(--muted); }
