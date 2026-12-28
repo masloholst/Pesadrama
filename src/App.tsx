@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, CircleAlert, Copy, Download, Ellipsis, Globe, LineChart, NotebookPen, MessageSquare, Pencil, Send, Settings2, Settings, Smartphone, Trash2, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, CircleAlert, Copy, Download, Ellipsis, Globe, LineChart, NotebookPen, MessageSquare, Pencil, Send, Settings2, Settings, Smartphone, Trash2, Waves, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import './i18n'
 import { db, DEFAULT_SETTINGS, initializeDatabase } from './database'
@@ -36,8 +36,8 @@ import { TagCloud } from './TagCloud'
 import { useSavedScroll, useSavedView } from './viewMemory'
 import './App.css'
 
-type MainScreen = 'chat' | 'analytics' | 'diary'
-type Screen = MainScreen | 'settings' | 'goal' | 'privacy' | 'flow'
+type MainScreen = 'chat' | 'analytics' | 'diary' | 'flow'
+type Screen = MainScreen | 'settings' | 'goal' | 'privacy'
 
 function downloadFile(name: string, content: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }))
@@ -619,7 +619,6 @@ function App() {
 
   const renderSettings = () => (
     <section className="page-section settings-page">
-      <div className="setting-card"><button className="text-button flow-link" onClick={() => setScreen('flow')}>{t('flow')} <ChevronRight size={14} /></button></div>
       <DataSafety synced={Boolean(sync.user)} now={clock} language={settings.language} onSave={exportJson} onRestore={importJson} />
       <AccountCard sync={sync} language={settings.language} onSignOut={handleSignOut} onDeleteAccount={handleDeleteAccount} />
       <div className="setting-card"><h2>{t('otherActions')}</h2>
@@ -657,6 +656,7 @@ function App() {
         <button className={screen === 'chat' ? 'active' : ''} onClick={() => openTab('chat')}><MessageSquare size={19} />{t('chat')}</button>
         <button className={screen === 'analytics' ? 'active' : ''} onClick={() => openTab('analytics')}><LineChart size={19} />{t('analytics')}</button>
         <button className={screen === 'diary' ? 'active' : ''} onClick={() => openTab('diary')}><NotebookPen size={19} />{t('diary')}</button>
+        <button className={screen === 'flow' ? 'active' : ''} onClick={() => openTab('flow')}><Waves size={19} />{t('flow')}</button>
       </nav>
       {tagSettings && <TagsDialog tags={diaryTags} onAdd={() => { setTagNameDraft(''); setNewTagDialog(true) }} onEdit={(tag) => void handleTagContext(tag)} onDelete={(tag) => void deleteTag(tag)} onClose={() => setTagSettings(false)} />}
       {taskSettings && <TasksDialog tasks={tasks} entries={diary} today={dayKey(today)} language={settings.language} onSave={saveTask} onDelete={(task) => void deleteTag(task)} onClose={() => setTaskSettings(false)} />}
