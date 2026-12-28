@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
-import { Bookmark, BookmarkCheck, Settings, Sparkles, X } from 'lucide-react'
+import { Bookmark, BookmarkCheck, Check, Settings, Sparkles, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { askConfirm } from './dialogStore'
@@ -14,6 +14,14 @@ export function Answer({ text }: { text: string }) {
   return <p className="prompt-result">{text.split(/(https?:\/\/[^\s)]+)/g).map((part, index) => index % 2
     ? <a key={index} href={part} target="_blank" rel="noreferrer">{part}</a>
     : <Fragment key={index}>{part}</Fragment>)}</p>
+}
+
+/** The place an answer suggests: its first link, and a name from its first line. Without a link the answer itself stands for it. */
+function applyPlace(text: string, fallback: string) {
+  const url = text.match(/https?:\/\/[^\s)]+/)?.[0] ?? `answer:${fallback}`
+  const first = (text.split('\n').find((line) => line.trim()) ?? '').replace(/https?:\/\/[^\s)]+/g, '').replace(/[\s—–:-]+$/, '').trim()
+  const title = (first.includes(': ') ? first.slice(first.indexOf(': ') + 2) : first).slice(0, 300)
+  return { url, title: title || fallback }
 }
 
 /** The name and text of one daily prompt. */
@@ -57,8 +65,9 @@ function PromptSettings({ cloud, item, onSaved, onDeleted, onClose }: {
 }
 
 /** Her daily prompts and what the cloud found or did for them this day; only she sees them, signed in. */
-export function DailyPrompts({ cloud, day, adding, later, onLater }: {
+export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, applied }: {
   cloud: SyncBackend | null; day: string; /** Grows when she asks for a new prompt. */ adding: number; later: LaterItem[]; onLater: (item: LaterItem) => void
+  onApply: (title: string, url: string) => void; applied: (url: string) => boolean
 }) {
   const { t } = useTranslation()
   const [items, setItems] = useState<DailyPrompt[]>([])
@@ -98,6 +107,10 @@ export function DailyPrompts({ cloud, day, adding, later, onLater }: {
           {later.some((other) => other.id === `${item.id}-${day}`)
             ? <p className="later-saved"><BookmarkCheck aria-hidden="true" />{t('savedForLater')}</p>
             : <button type="button" className="add-theme later-button" onClick={() => onLater({ id: `${item.id}-${day}`, day, title: item.name, text: result.result })}><Bookmark aria-hidden="true" />{t('saveForLater')}</button>}
+          {(() => {
+            const place = applyPlace(result.result, `${item.id}-${day}`)
+            return <button type="button" className="add-theme later-button" onClick={() => onApply(place.title, place.url)}><Check aria-hidden="true" />{t(applied(place.url) ? 'appliedShort' : 'applyCall')}</button>
+          })()}
         </> : <p className="tasks-empty">{t('noPromptResult')}</p>}
       </section>
     })}

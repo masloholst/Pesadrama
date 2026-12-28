@@ -98,6 +98,8 @@ export interface SyncBackend {
   /** Asks the search for another call that day, saying why this one did not fit.
    * True when the search was started; false when it is saved and starts at the next run. */
   replaceOpenCall(date: string, reason: string): Promise<boolean>
+  /** Puts her whole list of applications in the cloud, where the morning searches read it to avoid repeats. */
+  replaceApplications(items: { id: string; day: string; title: string; url: string; works: string; status: string }[]): Promise<void>
 }
 
 export interface DailyPrompt { id: number; name: string; prompt: string }

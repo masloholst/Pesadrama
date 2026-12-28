@@ -245,6 +245,11 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
       if (error) throw error
     },
 
+    async replaceApplications(items) {
+      const { error } = await client.rpc('replace_my_applications', { p_items: items })
+      if (error) throw error
+    },
+
     async replaceOpenCall(date, reason) {
       const userId = await requireUserId()
       // The request stays in the cloud, where the search reads it, with or without a quick start below.

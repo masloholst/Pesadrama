@@ -25,6 +25,7 @@ function createFakeServer() {
       getSearchPrompt: async () => '',
       saveSearchPrompt: async () => undefined,
       replaceOpenCall: async () => false,
+      replaceApplications: async () => {},
       getDailyPrompts: async () => [],
       saveDailyPrompt: async () => 1,
       deleteDailyPrompt: async () => {},

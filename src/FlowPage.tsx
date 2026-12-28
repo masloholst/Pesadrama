@@ -111,6 +111,19 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
   const order = () => things.map((thing) => thing.id)
   const openCallDone = stored.some((thing) => thing.id === openCallId(day) && isFlowDone(thing))
   const appliedHere = (url: string) => applications.find((item) => item.url === url)
+  // The cloud keeps a copy of where she applied and with what, so the morning searches do not repeat them.
+  const history = JSON.stringify(applications.map((item) => ({ id: item.id, day: item.day, title: item.title, url: item.url ?? '', works: (item.works ?? []).join(', '), status: item.status })))
+  const sentHistory = useRef('')
+  useEffect(() => {
+    if (!cloud || history === sentHistory.current) return
+    sentHistory.current = history
+    cloud.replaceApplications(JSON.parse(history)).catch(() => { sentHistory.current = '' })
+  }, [cloud, history])
+  /** "I applied" under a daily answer: the place goes to the applications, then she picks the works she sent. */
+  const applyFromPrompt = async (title: string, url: string) => {
+    if (!appliedHere(url)) await onApplications([...applications, { id: crypto.randomUUID(), day, title, url, status: 'applied' }])
+    setAskWorks(url)
+  }
   // Ticking the open call of the day means she applied: it goes to the applications, also when ticked before they existed.
   const applying = useRef(new Set<string>())
   useEffect(() => {
@@ -320,7 +333,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
         <small>{item.title}</small>
       </button>)}
       {(things.length > 0 || cloud) && <div className={`flow-columns ${drag?.active ? 'dragging' : ''}`} ref={columnsRef}>
-        <div className="flow-column"><h3>{t('notDone')}</h3><DailyImages cloud={cloud} day={day} adding={newTheme} /><DailyPrompts cloud={cloud} day={day} adding={newPrompt}
+        <div className="flow-column"><h3>{t('notDone')}</h3><DailyImages cloud={cloud} day={day} adding={newTheme} /><DailyPrompts cloud={cloud} day={day} adding={newPrompt} onApply={(title, url) => void applyFromPrompt(title, url)} applied={(url) => Boolean(appliedHere(url))}
           later={later} onLater={(item) => void onLater([...later.filter((other) => other.id !== item.id), item])} />{things.filter((thing) => !isFlowDone(thing) && !fixed(thing.id)).map(chip)}</div>
         <div className="flow-column"><h3>{t('done')}</h3>{things.filter(isFlowDone).map(chip)}</div>
       </div>}
@@ -357,7 +370,9 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
     {askWorks && appliedHere(askWorks) && <Backdrop onClose={() => setAskWorks(null)}><div className="edit-card applications-dialog" role="dialog" aria-modal="true" aria-labelledby="works-title">
       <button type="button" className="modal-close" onClick={() => setAskWorks(null)} aria-label={t('cancel')}><X size={18} /></button>
       <h2 id="works-title">{t('whichWorks')}</h2>
-      <p className="tasks-empty">{appliedHere(askWorks)!.title}</p>
+      {openCall?.url === askWorks ? <p className="tasks-empty">{appliedHere(askWorks)!.title}</p>
+        : <input key={askWorks} defaultValue={appliedHere(askWorks)!.title} maxLength={300} aria-label={t('applicationName')} placeholder={t('applicationName')}
+          onBlur={(event) => { const item = appliedHere(askWorks)!; const title = event.target.value.trim(); if (title && title !== item.title) void onApplications(applications.map((other) => other.id === item.id ? { ...other, title } : other)) }} />}
       <AppliedDate item={appliedHere(askWorks)!} applications={applications} language={language} onChange={onApplications} />
       <WorksField item={appliedHere(askWorks)!} applications={applications} saved={savedWorks} onChange={onApplications} />
       <div className="edit-actions">
