@@ -52,7 +52,7 @@ export function GalleryDialog({ cloud, language, onClose }: { cloud: SyncBackend
     {open ? <div className="gallery-view">
       {srcs[open.id] ? <img src={srcs[open.id]} alt={open.prompt} /> : <p>{t('searchLoading')}</p>}
       <p><strong>{name(open)}</strong> · {short(open.day)} · {t(`imageSource_${open.source}`)}</p>
-      <p>{open.prompt}</p>
+      <details className="prompt-fold"><summary>{t('showPrompt')}</summary><p>{open.prompt}</p></details>
       <div className="edit-actions">
         <button type="button" className="button secondary" onClick={() => setOpen(null)}><ArrowLeft aria-hidden="true" />{t('back')}</button>
         <button type="button" className="button secondary" onClick={() => void remove(open)}><Trash2 aria-hidden="true" />{t('delete')}</button>

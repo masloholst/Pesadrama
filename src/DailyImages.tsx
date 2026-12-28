@@ -103,7 +103,7 @@ export function DailyImages({ cloud, day, adding }: { cloud: SyncBackend | null;
           {image.src && <img src={image.src} alt={image.prompt} loading="lazy" />}
           <figcaption>
             <strong>{t(`imageSource_${image.source}`)}</strong>
-            <span>{image.prompt}</span>
+            <details className="prompt-fold"><summary>{t('showPrompt')}</summary><span>{image.prompt}</span></details>
             {image.src && <span className="daily-image-actions">
               <a className="button secondary" href={image.src} download={`${theme?.name || 'image'}-${day}-${image.source}.${image.src.slice(11, image.src.indexOf(';')).replace('jpeg', 'jpg')}`}><Download aria-hidden="true" />{t('saveImage')}</a>
             </span>}
