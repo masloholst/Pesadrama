@@ -79,20 +79,29 @@ function PictureFeedback({ cloud, image, onSaved }: { cloud: SyncBackend; image:
       setStatus(feedback || picture ? t('feedbackSaved') : '')
     } catch (error) { setStatus(errorText(error)) }
   }
-  // A pasted or chosen picture is saved at once, with the words written so far.
-  const addPicture = async (picked: File | undefined | null) => {
-    if (!picked || !picked.type.startsWith('image/')) return
-    try { await save(text.current?.value ?? image.feedback, `data:image/jpeg;base64,${await shrink(picked)}`) } catch (error) { setStatus(errorText(error)) }
+  // Pictures are kept one data: URL per line; a pasted or chosen one is saved at once, with the words written so far.
+  const pictures = image.feedbackImage ? image.feedbackImage.split('\n') : []
+  const addPictures = async (picked: (File | null)[]) => {
+    const files = picked.filter((item): item is File => Boolean(item?.type.startsWith('image/')))
+    if (!files.length) return
+    try {
+      const added = await Promise.all(files.map(async (item) => `data:image/jpeg;base64,${await shrink(item)}`))
+      await save(text.current?.value ?? image.feedback, [...pictures, ...added].slice(-6).join('\n'))
+    } catch (error) { setStatus(errorText(error)) }
   }
   return <span className="picture-feedback">
     <textarea ref={text} key={image.id} className="reference-role" rows={2} defaultValue={image.feedback} maxLength={2000} placeholder={t('feedbackPlaceholder')} aria-label={t('feedbackPlaceholder')}
       onBlur={(event) => void save(event.target.value)}
-      onPaste={(event) => { const picked = [...event.clipboardData.files].find((item) => item.type.startsWith('image/')); if (picked) { event.preventDefault(); void addPicture(picked) } }} />
-    {image.feedbackImage ? <span className="feedback-picture">
-      <img src={image.feedbackImage} alt={t('feedbackPicture')} />
-      <button type="button" aria-label={`${t('delete')} ${t('feedbackPicture')}`} onClick={() => void save(text.current?.value ?? image.feedback, '')}><X aria-hidden="true" /></button>
-    </span> : <button type="button" className="add-theme later-button" onClick={() => file.current?.click()}><ImagePlus aria-hidden="true" />{t('feedbackAddPicture')}</button>}
-    <input ref={file} type="file" accept="image/*" hidden onChange={(event) => { void addPicture(event.target.files?.[0]); event.target.value = '' }} />
+      onPaste={(event) => {
+        const picked = [...event.clipboardData.items].filter((item) => item.kind === 'file' && item.type.startsWith('image/')).map((item) => item.getAsFile())
+        if (picked.length) { event.preventDefault(); void addPictures(picked) }
+      }} />
+    {pictures.length > 0 && <span className="feedback-pictures">{pictures.map((picture, index) => <span key={index} className="feedback-picture">
+      <img src={picture} alt={t('feedbackPicture')} />
+      <button type="button" aria-label={`${t('delete')} ${t('feedbackPicture')}`} onClick={() => void save(text.current?.value ?? image.feedback, pictures.filter((_, other) => other !== index).join('\n'))}><X aria-hidden="true" /></button>
+    </span>)}</span>}
+    {pictures.length < 6 && <button type="button" className="add-theme later-button" onClick={() => file.current?.click()}><ImagePlus aria-hidden="true" />{t('feedbackAddPicture')}</button>}
+    <input ref={file} type="file" accept="image/*" multiple hidden onChange={(event) => { void addPictures([...(event.target.files ?? [])]); event.target.value = '' }} />
     {status ? <small role="status">{status}</small> : (image.feedback || image.feedbackImage) && image.feedbackDone && <small>{t('feedbackDone')}</small>}
   </span>
 }

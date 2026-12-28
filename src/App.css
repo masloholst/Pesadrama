@@ -666,3 +666,5 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .picture-feedback .later-button { align-self: flex-start; }
 
 .flow-done-images > .daily-images .day-seen strong { color: var(--muted); }
+.feedback-pictures { display: flex; flex-wrap: wrap; gap: 8px; }
+.feedback-pictures .feedback-picture img { max-width: 160px; max-height: 160px; }
