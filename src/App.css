@@ -623,8 +623,8 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .reference-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; width: 100%; }
 .reference-grid figure { position: relative; margin: 0; }
 .reference-grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
-.reference-grid button { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: rgb(0 0 0 / 60%); color: #fff; cursor: pointer; }
-.reference-grid button svg { width: 14px; height: 14px; }
+.reference-grid .reference-delete { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: rgb(0 0 0 / 60%); color: #fff; cursor: pointer; }
+.reference-grid .reference-delete svg { width: 14px; height: 14px; }
 .image-references .button { display: inline-flex; align-items: center; gap: 8px; }
 .image-references .button svg { width: 18px; height: 18px; }
 
@@ -636,3 +636,9 @@ a.flow-remove svg { width: 17px; height: 17px; }
   .search-dialog textarea { min-height: 220px; font-size: 18px; }
   .reference-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
+
+.reference-open { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.reference-zoom { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; background: rgb(0 0 0 / .9); }
+.reference-zoom img { max-width: 100%; max-height: calc(100dvh - 190px); object-fit: contain; border-radius: 10px; }
+.reference-zoom .reference-role { width: min(100%, 700px); min-height: 80px; font-size: 17px; }
+.reference-zoom-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / .15); color: #fff; cursor: pointer; }
