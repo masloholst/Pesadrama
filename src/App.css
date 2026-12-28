@@ -656,3 +656,5 @@ a.flow-remove svg { width: 17px; height: 17px; }
 
 .gallery-group { margin-top: 14px; }
 .gallery-group h3 { margin: 0 0 8px; font-size: 17px; font-weight: 600; }
+.flow-done-images > .daily-images { border-color: #5fae7a; background: #1f2b23; }
+.flow-done-images > .daily-images .day-application { margin-bottom: 10px; border-color: #5fae7a55; background: #1a241d; }
