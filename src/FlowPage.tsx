@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bookmark, CalendarDays, Check, ClipboardList, ExternalLink, Plus, RefreshCw, Repeat, Settings, X } from 'lucide-react'
+import { Bookmark, CalendarDays, Check, Images, ClipboardList, ExternalLink, Plus, RefreshCw, Repeat, Settings, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { Calendar } from './Calendar'
@@ -9,6 +9,7 @@ import { openCallId, openCallOn, SEARCH_PAGE, useOpenCalls } from './openCalls'
 import { DailyImages } from './DailyImages'
 import { DailyPrompts } from './DailyPrompts'
 import { LaterDialog } from './LaterDialog'
+import { GalleryDialog } from './GalleryDialog'
 import { AppliedDate, ApplicationsDialog, WorksField } from './ApplicationsDialog'
 import type { SyncBackend } from './sync/types'
 import { dayKey, dayLabel } from './period'
@@ -57,6 +58,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
   const [askWorks, setAskWorks] = useState<string | null>(null)
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [laterOpen, setLaterOpen] = useState(false)
+  const [galleryOpen, setGalleryOpen] = useState(false)
   // Each press of an add button at the top asks the images or prompts below to open a new one.
   const [newTheme, setNewTheme] = useState(0)
   const [newPrompt, setNewPrompt] = useState(0)
@@ -262,6 +264,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
       <button type="button" className="safety-button flow-calendar-toggle" aria-label={t('flow')} aria-expanded={calendarOpen} onClick={() => setCalendarOpen(!calendarOpen)}><CalendarDays aria-hidden="true" /></button>
       <button type="button" className="safety-button search-settings" onClick={() => setApplicationsOpen(true)}><ClipboardList aria-hidden="true" />{t('applications')}{applications.length ? ` · ${applications.length}` : ''}</button>
       <button type="button" className="safety-button search-settings" onClick={() => setLaterOpen(true)}><Bookmark aria-hidden="true" />{t('later')}{later.length ? ` · ${later.length}` : ''}</button>
+      {cloud && <button type="button" className="safety-button flow-calendar-toggle" aria-label={t('gallery')} title={t('gallery')} onClick={() => setGalleryOpen(true)}><Images aria-hidden="true" /></button>}
     </div>
     {calendarOpen && <Calendar title={t('flow')} selected={chosen} dates={{ from: chosen, to: chosen }} marked={marked} language={language}
       onPick={(picked) => { setChosen(picked); setAdding(null); setCalendarOpen(false) }} />}
@@ -332,6 +335,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
         <button type="button" className="button primary" onClick={() => setAskWorks(null)}>{t('done')}</button>
       </div>
     </div></Backdrop>}
+    {galleryOpen && cloud && <GalleryDialog cloud={cloud} language={language} onClose={() => setGalleryOpen(false)} />}
     {laterOpen && <LaterDialog items={later} language={language} onChange={onLater} onClose={() => setLaterOpen(false)} />}
     {applicationsOpen && <ApplicationsDialog applications={applications} saved={savedWorks} language={language} onChange={onApplications} onClose={() => setApplicationsOpen(false)} />}
   </section>

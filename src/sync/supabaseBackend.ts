@@ -178,6 +178,25 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
       return (data ?? []).map((row) => ({ prompt: row.prompt_id as number, result: row.result as string }))
     },
 
+    async getGallery() {
+      const { data, error } = await client.from('daily_images').select('id, day, theme_id, source, prompt').not('data', 'is', null)
+        .order('day', { ascending: false }).order('id', { ascending: false })
+      if (error) throw error
+      return (data ?? []).map((row) => ({ id: row.id as number, day: row.day as string, theme: (row.theme_id as number | null) ?? null,
+        source: row.source as DailyImage['source'], prompt: row.prompt as string }))
+    },
+
+    async getGalleryImage(id) {
+      const { data, error } = await client.from('daily_images').select('mime, data').eq('id', id).single()
+      if (error) throw error
+      return `data:${data.mime as string};base64,${data.data as string}`
+    },
+
+    async deleteGalleryImage(id) {
+      const { error } = await client.from('daily_images').delete().eq('id', id)
+      if (error) throw error
+    },
+
     async getDailyImages(day) {
       const { data, error } = await client.from('daily_images').select('theme_id, source, prompt, mime, data').eq('day', day)
       if (error) throw error
