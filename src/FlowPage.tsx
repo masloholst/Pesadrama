@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bookmark, CalendarDays, Check, Images, ClipboardList, ExternalLink, Plus, RefreshCw, Repeat, Settings, X } from 'lucide-react'
+import { Bookmark, CalendarDays, Clock, Check, Images, ClipboardList, ExternalLink, Plus, RefreshCw, Repeat, Settings, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { Calendar } from './Calendar'
@@ -85,6 +85,8 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
   useEffect(() => { if (replacing && openCall && openCall.url !== replacing.url) setReplacing(null) }, [openCall, replacing, setReplacing])
   const [asking, setAsking] = useState(false)
   const [reason, setReason] = useState('')
+  const [postponing, setPostponing] = useState(false)
+  const [postponeReason, setPostponeReason] = useState('')
   const [sending, setSending] = useState(false)
   const replace = async () => {
     if (!cloud || !openCall) return
@@ -125,6 +127,15 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
     if (item && item.status === 'applied' && item.day === day) void onApplications(applications.filter((other) => other.id !== item.id))
   }
   /** The button by the open call: marks it applied and asks for the works; once applied, it opens the works again. */
+  const postponeId = openCall ? `postponed-${openCall.url}` : ''
+  const postponed = later.some((item) => item.id === postponeId)
+  const postpone = () => {
+    if (!openCall) return
+    const details = [openCall.organizer, openCall.location, openCall.deadline && `${t('deadline')}: ${openCall.deadline}`, openCall.fee, openCall.note].filter(Boolean).join('\n')
+    const text = [postponeReason.trim() && `${t('postponeWhy')}: ${postponeReason.trim()}`, details, openCall.url].filter(Boolean).join('\n\n')
+    void onLater([...later.filter((other) => other.id !== postponeId), { id: postponeId, day, title: openCall.title, text }])
+    setPostponing(false)
+  }
   const applyNow = () => {
     const thing = things.find((item) => item.id === openCallId(day))
     if (!openCall) return
@@ -293,6 +304,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
         : t('replacingCall')}</p>
         : openCall && !openCallDone && <div className="open-call-actions">
           {cloud && <button type="button" className="safety-button replace-call" onClick={() => { setReplaceError(''); setAsking(true) }}><RefreshCw aria-hidden="true" />{t('replaceCall')}</button>}
+          <button type="button" className="safety-button replace-call" disabled={postponed} onClick={() => { setPostponeReason(''); setPostponing(true) }}><Clock aria-hidden="true" />{t(postponed ? 'postponed' : 'postpone')}</button>
           <button type="button" className="safety-button replace-call applied-call" onClick={applyNow}><Check aria-hidden="true" />{t('applyCall')}</button>
         </div>}
       {dayApplications.map((item) => <button type="button" key={item.id} className="day-application"
@@ -313,6 +325,17 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
         task: { since: editedItem?.since ?? day, schedule: editedItem ? editedItem.schedule ?? { kind: 'daily' } : { kind: 'once', date: day } } }}
         course={false} today={day} language={language} onCancel={() => setEditing(null)} onSave={(newName, schedule) => saveSettings(editing, newName, schedule)} />
     </div></Backdrop>}
+    {postponing && openCall && <Backdrop onClose={() => setPostponing(false)}><form className="edit-card tasks-dialog search-dialog" role="dialog" aria-modal="true" aria-labelledby="postpone-title"
+      onSubmit={(event) => { event.preventDefault(); postpone() }}>
+      <button type="button" className="modal-close" onClick={() => setPostponing(false)} aria-label={t('cancel')}><X size={18} /></button>
+      <h2 id="postpone-title">{t('postponeTitle')}</h2>
+      <p className="tasks-empty">{t('postponeHelp')}</p>
+      <textarea value={postponeReason} maxLength={1000} rows={4} autoFocus aria-label={t('postponeTitle')} placeholder={t('postponePlaceholder')} onChange={(event) => setPostponeReason(event.target.value)} />
+      <div className="edit-actions">
+        <button type="button" className="button secondary" onClick={() => setPostponing(false)}>{t('cancel')}</button>
+        <button className="button primary"><Clock aria-hidden="true" />{t('postpone')}</button>
+      </div>
+    </form></Backdrop>}
     {asking && openCall && <Backdrop onClose={() => setAsking(false)}><form className="edit-card tasks-dialog search-dialog" role="dialog" aria-modal="true" aria-labelledby="replace-title"
       onSubmit={(event) => { event.preventDefault(); void replace() }}>
       <button type="button" className="modal-close" onClick={() => setAsking(false)} aria-label={t('cancel')}><X size={18} /></button>

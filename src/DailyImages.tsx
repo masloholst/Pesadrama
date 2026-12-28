@@ -19,13 +19,14 @@ function ThemeSettings({ cloud, theme, onSaved, onDeleted, onClose }: {
   const [id, setId] = useState(theme?.id)
   const [name, setName] = useState(theme?.name ?? '')
   const [prompt, setPrompt] = useState(theme?.prompt ?? '')
+  const [avoid, setAvoid] = useState(theme?.avoid ?? '')
   const [status, setStatus] = useState('')
   const [saving, setSaving] = useState(false)
 
   const save = async () => {
     setSaving(true)
     try {
-      const saved = { name: name.trim() || t('imageOfDay'), prompt: prompt.trim() }
+      const saved = { name: name.trim() || t('imageOfDay'), prompt: prompt.trim(), avoid: avoid.trim() }
       const newId = await cloud.saveImageTheme({ id, ...saved })
       onSaved({ id: newId, ...saved })
       // A new theme stays open, so references can be added to it; a changed one is done.
@@ -50,6 +51,8 @@ function ThemeSettings({ cloud, theme, onSaved, onDeleted, onClose }: {
     <input value={name} maxLength={100} aria-label={t('themeName')} placeholder={t('themeName')} onChange={(event) => { setName(event.target.value); setStatus('') }} />
     <textarea value={prompt} maxLength={PROMPT_LIMIT} rows={6} aria-label={t('imageSettings')} placeholder={t('imagePlaceholder')}
       onChange={(event) => { setPrompt(event.target.value); setStatus('') }} />
+    <label className="field"><span>{t('themeAvoid')}</span>
+      <textarea value={avoid} maxLength={PROMPT_LIMIT} rows={3} placeholder={t('themeAvoidPlaceholder')} onChange={(event) => { setAvoid(event.target.value); setStatus('') }} /></label>
     {status && <p className="tasks-empty" role="status">{status}</p>}
     {id !== undefined ? <ImageReferences cloud={cloud} theme={id} /> : <p className="tasks-empty">{t('saveForReferences')}</p>}
     <div className="edit-actions">
@@ -57,6 +60,22 @@ function ThemeSettings({ cloud, theme, onSaved, onDeleted, onClose }: {
       <button className="button primary" disabled={saving}>{t('save')}</button>
     </div>
   </form></Backdrop>
+}
+
+/** Her note under a picture: what she likes, what not, what to change. The morning task reads it. */
+function PictureFeedback({ cloud, image, onSaved }: { cloud: SyncBackend; image: DailyImage; onSaved: (feedback: string) => void }) {
+  const { t } = useTranslation()
+  const [status, setStatus] = useState('')
+  const save = async (text: string) => {
+    const feedback = text.trim().slice(0, 2000)
+    if (feedback === image.feedback) return
+    try { await cloud.setImageFeedback(image.id, feedback); onSaved(feedback); setStatus(feedback ? t('feedbackSaved') : '') } catch (error) { setStatus(errorText(error)) }
+  }
+  return <span className="picture-feedback">
+    <textarea key={image.id} className="reference-role" rows={2} defaultValue={image.feedback} maxLength={2000} placeholder={t('feedbackPlaceholder')} aria-label={t('feedbackPlaceholder')}
+      onBlur={(event) => void save(event.target.value)} />
+    {status ? <small role="status">{status}</small> : image.feedback && image.feedbackDone && <small>{t('feedbackDone')}</small>}
+  </span>
 }
 
 /** The private pictures of the day, one card per theme, made each morning from its prompt; only she sees them, signed in. */
@@ -110,6 +129,7 @@ export function DailyImages({ cloud, day, adding }: { cloud: SyncBackend | null;
                 onKept={() => setImages((list) => list.map((other) => other.id === image.id ? { ...other, kept: true } : other))} />
               <a className="button secondary" href={image.src} download={`${theme?.name || 'image'}-${day}-${image.source}.${image.src.slice(11, image.src.indexOf(';')).replace('jpeg', 'jpg')}`}><Download aria-hidden="true" />{t('saveImage')}</a>
             </span>}
+            {image.src && <PictureFeedback cloud={cloud} image={image} onSaved={(feedback) => setImages((list) => list.map((other) => other.id === image.id ? { ...other, feedback, feedbackDone: false } : other))} />}
             {image.source === 'dreamina' && <span className="daily-image-actions">
               <button type="button" className="button secondary" onClick={() => copy(`${image.theme}`, image.prompt)}><Copy aria-hidden="true" />{t(copied === `${image.theme}` ? 'copied' : 'copyPrompt')}</button>
               <a className="button secondary" href={DREAMINA} target="_blank" rel="noreferrer"><ExternalLink aria-hidden="true" />Dreamina</a>

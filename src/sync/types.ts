@@ -70,7 +70,9 @@ export interface SyncBackend {
   /** Her themes of the image of the day, oldest first; each makes its own pictures every morning. */
   getImageThemes(): Promise<ImageTheme[]>
   /** Adds a theme (no id) or changes one; returns its id. */
-  saveImageTheme(theme: { id?: number; name: string; prompt: string }): Promise<number>
+  saveImageTheme(theme: { id?: number; name: string; prompt: string; avoid: string }): Promise<number>
+  /** Her note under a made picture; the morning task takes it into account. */
+  setImageFeedback(id: number, feedback: string): Promise<void>
   deleteImageTheme(id: number): Promise<void>
   /** Her daily prompts: what the cloud looks for or does every morning. */
   getDailyPrompts(): Promise<DailyPrompt[]>
@@ -100,7 +102,7 @@ export interface SyncBackend {
 
 export interface DailyPrompt { id: number; name: string; prompt: string }
 export interface PromptResult { prompt: number; result: string }
-export interface ImageTheme { id: number; name: string; prompt: string }
+export interface ImageTheme { id: number; name: string; prompt: string; avoid: string }
 
 export interface ImageReference { id: number; name: string; /** What it is for, such as background or colour; empty for the whole look. */ role: string; /** A data: URL. */ src: string }
 
@@ -110,6 +112,9 @@ export interface DailyImage {
   id: number
   /** Made a reference, so it is not deleted after a week. */
   kept: boolean
+  feedback: string
+  /** The morning task has taken the note into account. */
+  feedbackDone: boolean
   /** The theme it was made for. */
   theme: number | null
   source: 'comfyui' | 'cloudflare' | 'pollinations' | 'gemini' | 'dreamina'

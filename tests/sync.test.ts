@@ -32,6 +32,7 @@ function createFakeServer() {
       getGallery: async () => [],
       setReferenceRole: async () => {},
       keepAsReference: async () => {},
+      setImageFeedback: async () => {},
       getGalleryImage: async () => '',
       deleteGalleryImage: async () => {},
       getImageThemes: async () => [],
