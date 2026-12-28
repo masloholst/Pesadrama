@@ -5,7 +5,7 @@ import { Backdrop } from './Backdrop'
 import { Calendar } from './Calendar'
 import { askConfirm } from './dialogStore'
 import { dropOrder, flowOn, isFlowDone } from './flow'
-import { openCallId, openCallOn, SEARCH_PAGE, useOpenCalls } from './openCalls'
+import { openCallId, openCallOn, useOpenCalls } from './openCalls'
 import { DailyImages } from './DailyImages'
 import { DailyPrompts } from './DailyPrompts'
 import { LaterDialog } from './LaterDialog'
@@ -339,7 +339,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
         {openCall.note && <p>{openCall.note}</p>}
       </a>}
       {waiting ? <p className="open-call-status" role="status">{replacing?.manual
-        ? <>{t('replaceSaved')} <a href={SEARCH_PAGE} target="_blank" rel="noreferrer">{t('openSearch')}</a></>
+        ? t('replaceSaved')
         : t('replacingCall')}</p>
         : openCall && !openCallDone && <div className="open-call-actions">
           {cloud && <button type="button" className="safety-button replace-call" onClick={() => { setReplaceError(''); setAsking(true) }}><RefreshCw aria-hidden="true" />{t('replaceCall')}</button>}

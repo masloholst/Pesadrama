@@ -27,8 +27,6 @@ export function isOpenCall(item: unknown): item is OpenCall {
     (value!.replaced === undefined || typeof value!.replaced === 'boolean')
 }
 
-/** The page of the daily search in Claude, where Run now starts it at once. */
-export const SEARCH_PAGE = 'https://claude.ai/code/routines/trig_019cjLFXPPomkXBCEqu6ab7M'
 
 /** The flow thing of the open call of a day. */
 export const openCallId = (date: string) => `open-call-${date}`

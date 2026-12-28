@@ -115,13 +115,13 @@ export interface DailyImage {
   /** Made a reference, so it is not deleted after a week. */
   kept: boolean
   feedback: string
-  /** The morning task has taken the note into account. */
+  /** The note has been taken into account. */
   feedbackDone: boolean
   /** A picture she added to the note, as a data: URL, or empty. */
   feedbackImage: string
   /** The theme it was made for. */
   theme: number | null
-  source: 'comfyui' | 'cloudflare' | 'pollinations' | 'gemini' | 'dreamina'
+  source: 'home' | 'cloud' | 'cloud2' | 'web'
   prompt: string
   /** A data: URL; absent when only a prompt was made. */
   src?: string

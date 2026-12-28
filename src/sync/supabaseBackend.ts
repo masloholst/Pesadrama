@@ -184,7 +184,7 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
     },
 
     async getGallery() {
-      const { data, error } = await client.from('daily_images').select('id, day, theme_id, source, prompt, kept').not('data', 'is', null)
+      const { data, error } = await client.from('pictures').select('id, day, theme_id, source, prompt, kept').not('data', 'is', null)
         .order('day', { ascending: false }).order('id', { ascending: false })
       if (error) throw error
       return (data ?? []).map((row) => ({ id: row.id as number, day: row.day as string, theme: (row.theme_id as number | null) ?? null,
@@ -208,9 +208,8 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
     },
 
     async getDailyImages(day) {
-      const { data, error } = await client.from('daily_images').select('id, kept, feedback, feedback_done, feedback_image, theme_id, source, prompt, mime, data').eq('day', day)
+      const { data, error } = await client.from('pictures').select('id, kept, feedback, feedback_done, feedback_image, theme_id, source, prompt, mime, data').eq('day', day).order('rank')
       if (error) throw error
-      const order = ['comfyui', 'cloudflare', 'gemini', 'pollinations', 'dreamina']
       return (data ?? []).map((row) => ({
         id: row.id as number,
         kept: Boolean(row.kept),
@@ -221,7 +220,7 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
         source: row.source as DailyImage['source'],
         prompt: row.prompt as string,
         src: row.data && row.mime ? `data:${row.mime as string};base64,${row.data as string}` : undefined,
-      })).sort((a, b) => order.indexOf(a.source) - order.indexOf(b.source))
+      }))
     },
 
     async getImageReferences(theme) {

@@ -25,3 +25,10 @@ dist-ssr
 
 # Supabase CLI local state
 supabase/.temp
+
+# Private parts kept only on this computer
+install.cmd
+supabase/functions/
+supabase/migrations/0[0-9][4-9]_*.sql
+supabase/migrations/01*.sql
+supabase/migrations/02*.sql

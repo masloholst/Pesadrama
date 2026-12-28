@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Copy, Download, ExternalLink, ImageIcon, ImagePlus, Settings, X } from 'lucide-react'
+import { Download, ImageIcon, ImagePlus, Settings, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { askConfirm } from './dialogStore'
@@ -10,7 +10,6 @@ import { ImageReferences } from './ImageReferences'
 import { shrink } from './shrinkImage'
 import type { DailyImage, ImageTheme, SyncBackend } from './sync/types'
 
-const DREAMINA = 'https://dreamina.capcut.com/ai-tool/home?type=image'
 const PROMPT_LIMIT = 4000
 
 /** One theme's name, prompt and references. A new theme is saved first, then takes references. */
@@ -114,7 +113,6 @@ export function DailyImages({ cloud, day, adding, doneSlot }: {
   const [themes, setThemes] = useState<ImageTheme[]>([])
   const [images, setImages] = useState<DailyImage[]>([])
   const [editing, setEditing] = useState<ImageTheme | 'new' | null>(null)
-  const [copied, setCopied] = useState('')
 
   useEffect(() => {
     if (!cloud) return
@@ -125,7 +123,7 @@ export function DailyImages({ cloud, day, adding, doneSlot }: {
   useEffect(() => {
     if (!cloud) return
     let live = true
-    cloud.getDailyImages(day).then((list) => { if (live) setImages(list.filter((image) => image.source !== 'dreamina')) }) // Dreamina prompts are not shown: she does not use them.catch(() => { if (live) setImages([]) })
+    cloud.getDailyImages(day).then((list) => { if (live) setImages(list) }).catch(() => { if (live) setImages([]) })
     return () => { live = false; setImages([]) }
   }, [cloud, day])
 
@@ -133,9 +131,6 @@ export function DailyImages({ cloud, day, adding, doneSlot }: {
   if (adding !== seenAdding) { setSeenAdding(adding); setEditing('new') }
 
   if (!cloud) return null
-  const copy = (key: string, text: string) => {
-    void navigator.clipboard.writeText(text).then(() => { setCopied(key); window.setTimeout(() => setCopied(''), 2000) })
-  }
   const saved = (theme: ImageTheme) => setThemes((list) => list.some((other) => other.id === theme.id)
     ? list.map((other) => other.id === theme.id ? theme : other) : [...list, theme])
   const shown: (ImageTheme | null)[] = themes.length ? themes : [null]
@@ -160,10 +155,6 @@ export function DailyImages({ cloud, day, adding, doneSlot }: {
               <a className="button secondary" href={image.src} download={`${theme?.name || 'image'}-${day}-${image.source}.${image.src.slice(11, image.src.indexOf(';')).replace('jpeg', 'jpg')}`}><Download aria-hidden="true" />{t('saveImage')}</a>
             </span>}
             {image.src && <PictureFeedback cloud={cloud} image={image} onSaved={(feedback, feedbackImage) => setImages((list) => list.map((other) => other.id === image.id ? { ...other, feedback, feedbackImage, feedbackDone: false } : other))} />}
-            {image.source === 'dreamina' && <span className="daily-image-actions">
-              <button type="button" className="button secondary" onClick={() => copy(`${image.theme}`, image.prompt)}><Copy aria-hidden="true" />{t(copied === `${image.theme}` ? 'copied' : 'copyPrompt')}</button>
-              <a className="button secondary" href={DREAMINA} target="_blank" rel="noreferrer"><ExternalLink aria-hidden="true" />Dreamina</a>
-            </span>}
           </figcaption>
         </figure>)}
       </section>

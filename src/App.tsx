@@ -37,6 +37,9 @@ import { useSavedScroll, useSavedView } from './viewMemory'
 import './App.css'
 
 type MainScreen = 'chat' | 'analytics' | 'diary' | 'flow'
+
+/** Flow is a private section, shown only to its owner's account. */
+const FLOW_OWNER = '4078dc7d-7520-4cf1-8cbd-54363483339a'
 type Screen = MainScreen | 'settings' | 'goal' | 'privacy'
 
 function downloadFile(name: string, content: string, type: string) {
@@ -142,6 +145,7 @@ function App() {
   }
 
   const sync = useSync(syncBackend, refresh)
+  const flowOpen = sync.user?.id === FLOW_OWNER
 
   /** Queue local edits for the cloud; must follow every write to messages, tags or settings. */
   const recordChange = async (collection: SyncCollection, ids: string[]) => {
@@ -638,14 +642,14 @@ function App() {
       <div className={`main-content ${screen === 'chat' || screen === 'diary' ? 'chat-content' : ''}`}>
         {/* Pages wait for the journal, so that they open at the right place. */}
         {loaded && <>
-        {screen === 'chat' && renderChat()}
+        {(screen === 'chat' || (screen === 'flow' && !flowOpen)) && renderChat()}
         {screen === 'analytics' && <Analytics messages={messages} measurements={measurements} settings={settings} now={clock} onError={setAppError} />}
         {screen === 'diary' && <DiaryPage openYears={settings.diaryYears ?? []} onOpenYears={(diaryYears) => void saveSettings({ ...settings, diaryYears })} entries={diary} today={today} language={settings.language} onSave={saveDiary} onError={setAppError}
           onImport={importDiary} tasks={tasks} onTaskSettings={() => setTaskSettings(true)} onTagSettings={() => setTagSettings(true)} tags={diaryTags} onTagOptions={(tag) => void handleTagContext(tag)} onReorderTags={reorderTags} />}
         {screen === 'settings' && renderSettings()}
         {screen === 'goal' && renderGoalSettings()}
         {screen === 'privacy' && renderPrivacy()}
-        {screen === 'flow' && <FlowPage entries={diary} daily={settings.flowDaily ?? []} today={today} language={settings.language}
+        {screen === 'flow' && flowOpen && <FlowPage entries={diary} daily={settings.flowDaily ?? []} today={today} language={settings.language}
           onChange={(day, change) => saveDiary(day, change)} onDaily={(flowDaily) => saveSettings({ ...settings, flowDaily })}
           applications={settings.applications ?? []} savedWorks={settings.savedWorks ?? []}
           onApplications={(applications, savedWorks) => saveSettings({ ...settings, applications, ...(savedWorks ? { savedWorks } : {}) })}
@@ -657,7 +661,7 @@ function App() {
         <button className={screen === 'chat' ? 'active' : ''} onClick={() => openTab('chat')}><MessageSquare size={19} />{t('chat')}</button>
         <button className={screen === 'analytics' ? 'active' : ''} onClick={() => openTab('analytics')}><LineChart size={19} />{t('analytics')}</button>
         <button className={screen === 'diary' ? 'active' : ''} onClick={() => openTab('diary')}><NotebookPen size={19} />{t('diary')}</button>
-        <button className={screen === 'flow' ? 'active' : ''} onClick={() => openTab('flow')}><Waves size={19} />{t('flow')}</button>
+        {flowOpen && <button className={screen === 'flow' ? 'active' : ''} onClick={() => openTab('flow')}><Waves size={19} />{t('flow')}</button>}
       </nav>
       {tagSettings && <TagsDialog tags={diaryTags} onAdd={() => { setTagNameDraft(''); setNewTagDialog(true) }} onEdit={(tag) => void handleTagContext(tag)} onDelete={(tag) => void deleteTag(tag)} onClose={() => setTagSettings(false)} />}
       {taskSettings && <TasksDialog tasks={tasks} entries={diary} today={dayKey(today)} language={settings.language} onSave={saveTask} onDelete={(task) => void deleteTag(task)} onClose={() => setTaskSettings(false)} />}
