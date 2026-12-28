@@ -28,16 +28,22 @@ export function WorksField({ item, applications, saved, onChange }: { item: Appl
     void onChange(changed(applications, item, { works: next }), added.length ? [...known, ...added] : undefined)
   }
   const add = () => { const name = work.trim(); if (name && !works.includes(name)) save([...works, name]); setWork('') }
-  const list = `works-${item.id}`
+  const typed = work.trim().toLowerCase()
+  const suggested = offered.filter((name) => name.toLowerCase().includes(typed))
   return <div className="application-works">
-    {works.map((name) => <span key={name} className="work-chip">{name}
-      <button type="button" aria-label={`${t('delete')} ${name}`} onClick={() => save(works.filter((other) => other !== name))}><X aria-hidden="true" /></button></span>)}
-    <span className="work-add">
-      <input value={work} list={list} maxLength={200} placeholder={offered.length ? t('pickWork') : t('workName')} aria-label={t('workName')}
-        onChange={(event) => setWork(event.target.value)} onBlur={add} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); add() } }} />
-      <datalist id={list}>{offered.map((name) => <option key={name} value={name} />)}</datalist>
-      <button type="button" aria-label={t('add')} disabled={!work.trim()} onClick={add}><Plus aria-hidden="true" /></button>
-    </span>
+    <div className="work-row">
+      {works.map((name) => <span key={name} className="work-chip">{name}
+        <button type="button" aria-label={`${t('delete')} ${name}`} onClick={() => save(works.filter((other) => other !== name))}><X aria-hidden="true" /></button></span>)}
+      <span className="work-add">
+        <input value={work} maxLength={200} placeholder={t('workName')} aria-label={t('workName')}
+          onChange={(event) => setWork(event.target.value)} onBlur={add} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); add() } }} />
+        <button type="button" aria-label={t('add')} disabled={!work.trim()} onClick={add}><Plus aria-hidden="true" /></button>
+      </span>
+    </div>
+    {suggested.length > 0 && <div className="work-row" aria-label={t('pickWork')}>
+      {suggested.map((name) => <button key={name} type="button" className="work-suggest" onMouseDown={(event) => event.preventDefault()}
+        onClick={() => { save([...works, name]); setWork('') }}><Plus aria-hidden="true" />{name}</button>)}
+    </div>}
   </div>
 }
 

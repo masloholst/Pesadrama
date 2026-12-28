@@ -563,7 +563,13 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .application-title svg { flex: none; width: 16px; height: 16px; margin-top: 3px; }
 .application-date { flex: 1 1 140px; min-width: 0; }
 .application-date .calendar { margin-top: 8px; }
-.application-works { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.application-works { display: flex; flex-direction: column; gap: 8px; }
+.work-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.work-suggest { display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px 5px 8px; border: 1px dashed var(--border); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
+.work-suggest:hover { border-color: #8f6bb8; color: var(--text); }
+.work-suggest svg { width: 14px; height: 14px; }
+.applications-dialog .application-date { flex: none; margin-bottom: 10px; }
+.applications-dialog .work-add input { height: 32px; padding: 0; border: 0; border-radius: 0; background: transparent; font-size: 15px; }
 .work-chip { display: inline-flex; align-items: center; gap: 2px; padding: 3px 3px 3px 10px; border: 1px solid #8f6bb8; border-radius: 999px; font-size: 14px; }
 .work-chip button, .work-add button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
 .work-chip svg, .work-add svg { width: 15px; height: 15px; }
