@@ -125,7 +125,7 @@ export function DailyImages({ cloud, day, adding, doneSlot }: {
   useEffect(() => {
     if (!cloud) return
     let live = true
-    cloud.getDailyImages(day).then((list) => { if (live) setImages(list) }).catch(() => { if (live) setImages([]) })
+    cloud.getDailyImages(day).then((list) => { if (live) setImages(list.filter((image) => image.source !== 'dreamina')) }) // Dreamina prompts are not shown: she does not use them.catch(() => { if (live) setImages([]) })
     return () => { live = false; setImages([]) }
   }, [cloud, day])
 
