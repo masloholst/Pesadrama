@@ -548,6 +548,11 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .add-theme svg { width: 15px; height: 15px; }
 .prompt-result { margin: 8px 0 0; font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .prompt-result a { color: var(--text); }
+.flow-top { display: flex; gap: 8px; align-items: stretch; margin-bottom: 12px; }
+.flow-top .search-settings { flex: 1; width: auto; margin-bottom: 0; }
+.flow-calendar-toggle { flex: none; display: grid; place-items: center; width: auto; min-height: 50px; padding: 0 16px; }
+.flow-calendar-toggle[aria-expanded="true"] { border-color: #8f6bb8; }
+.flow-calendar-toggle svg { width: 20px; height: 20px; }
 .daily-images-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .daily-images-head h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; }
 .daily-images-head h3 svg { width: 18px; height: 18px; }

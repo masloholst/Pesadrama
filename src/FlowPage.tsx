@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ClipboardList, ExternalLink, Plus, RefreshCw, Repeat, Settings, X } from 'lucide-react'
+import { CalendarDays, Check, ClipboardList, ExternalLink, Plus, RefreshCw, Repeat, Settings, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { Calendar } from './Calendar'
@@ -51,6 +51,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
   const [applicationsOpen, setApplicationsOpen] = useState(false)
   // The link of the call just ticked as applied, to ask which works went with it.
   const [askWorks, setAskWorks] = useState<string | null>(null)
+  const [calendarOpen, setCalendarOpen] = useState(false)
   const [drag, setDrag] = useState<Drag | null>(null)
   const dragRef = useRef<Drag | null>(null)
   const columnsRef = useRef<HTMLDivElement>(null)
@@ -249,9 +250,12 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
   const editedItem = editing && repeating(editing.id)
 
   return <section className="page-section flow-page">
-    <button type="button" className="safety-button search-settings" onClick={() => setApplicationsOpen(true)}><ClipboardList aria-hidden="true" />{t('applications')}{applications.length ? ` · ${applications.length}` : ''}</button>
-    <Calendar title={t('flow')} selected={chosen} dates={{ from: chosen, to: chosen }} marked={marked} language={language}
-      onPick={(picked) => { setChosen(picked); setAdding(null) }} />
+    <div className="flow-top">
+      <button type="button" className="safety-button flow-calendar-toggle" aria-label={t('flow')} aria-expanded={calendarOpen} onClick={() => setCalendarOpen(!calendarOpen)}><CalendarDays aria-hidden="true" /></button>
+      <button type="button" className="safety-button search-settings" onClick={() => setApplicationsOpen(true)}><ClipboardList aria-hidden="true" />{t('applications')}{applications.length ? ` · ${applications.length}` : ''}</button>
+    </div>
+    {calendarOpen && <Calendar title={t('flow')} selected={chosen} dates={{ from: chosen, to: chosen }} marked={marked} language={language}
+      onPick={(picked) => { setChosen(picked); setAdding(null); setCalendarOpen(false) }} />}
     <div className="flow-day">
       <header>
         <h2>{day === dayKey(today) ? `${t('today')} · ` : ''}{dayLabel(day, language, today)}</h2>
