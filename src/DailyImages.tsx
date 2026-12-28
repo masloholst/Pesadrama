@@ -113,8 +113,8 @@ export function DailyImages({ cloud, day, adding, doneSlot }: {
     ? list.map((other) => other.id === theme.id ? theme : other) : [...list, theme])
   const shown: (ImageTheme | null)[] = themes.length ? themes : [null]
 
-  // A picture she wrote a note about is dealt with: it moves to the Done column.
-  const isDone = (image: DailyImage) => Boolean(image.src && image.feedback)
+  // A picture she wrote a note about or made a reference is dealt with: it moves to the Done column.
+  const isDone = (image: DailyImage) => Boolean(image.src && (image.feedback || image.kept))
   const section = (theme: ImageTheme | null, own: DailyImage[], done: boolean) =>
       <section key={`${theme?.id ?? 'none'}-${done}`} className="daily-images" aria-label={theme?.name || t('imageOfDay')}>
         <div className="daily-images-head">
