@@ -1,18 +1,75 @@
 import { useEffect, useState } from 'react'
-import { Copy, ExternalLink, ImageIcon, Settings } from 'lucide-react'
+import { Copy, ExternalLink, ImageIcon, Plus, Settings, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { SearchSettings } from './SearchSettings'
-import type { DailyImage, SyncBackend } from './sync/types'
+import { Backdrop } from './Backdrop'
+import { askConfirm } from './dialogStore'
+import { errorText } from './errorText'
+import { ImageReferences } from './ImageReferences'
+import type { DailyImage, ImageTheme, SyncBackend } from './sync/types'
 
 const DREAMINA = 'https://dreamina.capcut.com/ai-tool/home?type=image'
+const PROMPT_LIMIT = 4000
 
-/** The private pictures of the day, made each morning from her prompts; only she sees them, signed in. */
+/** One theme's name, prompt and references. A new theme is saved first, then takes references. */
+function ThemeSettings({ cloud, theme, onSaved, onDeleted, onClose }: {
+  cloud: SyncBackend; theme: ImageTheme | null; onSaved: (theme: ImageTheme) => void; onDeleted: (id: number) => void; onClose: () => void
+}) {
+  const { t } = useTranslation()
+  const [id, setId] = useState(theme?.id)
+  const [name, setName] = useState(theme?.name ?? '')
+  const [prompt, setPrompt] = useState(theme?.prompt ?? '')
+  const [status, setStatus] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const save = async () => {
+    setSaving(true)
+    try {
+      const saved = { name: name.trim() || t('imageOfDay'), prompt: prompt.trim() }
+      const newId = await cloud.saveImageTheme({ id, ...saved })
+      setId(newId)
+      onSaved({ id: newId, ...saved })
+      setStatus(t('imageSaved'))
+    } catch (error) {
+      setStatus(errorText(error))
+    } finally {
+      setSaving(false)
+    }
+  }
+  const remove = async () => {
+    if (id === undefined || !await askConfirm(t('deleteThemeConfirm', { name: name || t('imageOfDay') }), t('delete'))) return
+    try { await cloud.deleteImageTheme(id); onDeleted(id); onClose() } catch (error) { setStatus(errorText(error)) }
+  }
+
+  return <Backdrop onClose={onClose}><form className="edit-card tasks-dialog search-dialog" role="dialog" aria-modal="true" aria-labelledby="theme-title"
+    onSubmit={(event) => { event.preventDefault(); void save() }}>
+    <button type="button" className="modal-close" onClick={onClose} aria-label={t('cancel')}><X size={18} /></button>
+    <h2 id="theme-title">{t('imageSettings')}</h2>
+    <input value={name} maxLength={100} aria-label={t('themeName')} placeholder={t('themeName')} onChange={(event) => { setName(event.target.value); setStatus('') }} />
+    <textarea value={prompt} maxLength={PROMPT_LIMIT} rows={6} aria-label={t('imageSettings')} placeholder={t('imagePlaceholder')}
+      onChange={(event) => { setPrompt(event.target.value); setStatus('') }} />
+    {status && <p className="tasks-empty" role="status">{status}</p>}
+    {id !== undefined ? <ImageReferences cloud={cloud} theme={id} /> : <p className="tasks-empty">{t('saveForReferences')}</p>}
+    <div className="edit-actions">
+      {id !== undefined && <button type="button" className="button secondary" onClick={() => void remove()}>{t('delete')}</button>}
+      <button className="button primary" disabled={saving}>{t('save')}</button>
+    </div>
+  </form></Backdrop>
+}
+
+/** The private pictures of the day, one card per theme, made each morning from its prompt; only she sees them, signed in. */
 export function DailyImages({ cloud, day }: { cloud: SyncBackend | null; day: string }) {
   const { t } = useTranslation()
+  const [themes, setThemes] = useState<ImageTheme[]>([])
   const [images, setImages] = useState<DailyImage[]>([])
-  const [settings, setSettings] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const [editing, setEditing] = useState<ImageTheme | 'new' | null>(null)
+  const [copied, setCopied] = useState('')
 
+  useEffect(() => {
+    if (!cloud) return
+    let live = true
+    cloud.getImageThemes().then((list) => { if (live) setThemes(list) }).catch(() => { if (live) setThemes([]) })
+    return () => { live = false }
+  }, [cloud])
   useEffect(() => {
     if (!cloud) return
     let live = true
@@ -21,27 +78,37 @@ export function DailyImages({ cloud, day }: { cloud: SyncBackend | null; day: st
   }, [cloud, day])
 
   if (!cloud) return null
-  const copy = (text: string) => {
-    void navigator.clipboard.writeText(text).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000) })
+  const copy = (key: string, text: string) => {
+    void navigator.clipboard.writeText(text).then(() => { setCopied(key); window.setTimeout(() => setCopied(''), 2000) })
   }
+  const saved = (theme: ImageTheme) => setThemes((list) => list.some((other) => other.id === theme.id)
+    ? list.map((other) => other.id === theme.id ? theme : other) : [...list, theme])
+  const shown: (ImageTheme | null)[] = themes.length ? themes : [null]
 
-  return <section className="daily-images" aria-label={t('imageOfDay')}>
-    <div className="daily-images-head">
-      <h3><ImageIcon aria-hidden="true" />{t('imageOfDay')}</h3>
-      <button type="button" className="icon-button" onClick={() => setSettings(true)} aria-label={t('imageSettings')}><Settings aria-hidden="true" /></button>
-    </div>
-    {images.length === 0 && <p className="tasks-empty">{t('noImages')}</p>}
-    {images.map((image) => <figure key={image.source} className="daily-image">
-      {image.src && <a href={image.src} target="_blank" rel="noreferrer"><img src={image.src} alt={image.prompt} loading="lazy" /></a>}
-      <figcaption>
-        <strong>{t(`imageSource_${image.source}`)}</strong>
-        <span>{image.prompt}</span>
-        {image.source === 'dreamina' && <span className="daily-image-actions">
-          <button type="button" className="button secondary" onClick={() => copy(image.prompt)}><Copy aria-hidden="true" />{t(copied ? 'copied' : 'copyPrompt')}</button>
-          <a className="button secondary" href={DREAMINA} target="_blank" rel="noreferrer"><ExternalLink aria-hidden="true" />Dreamina</a>
-        </span>}
-      </figcaption>
-    </figure>)}
-    {settings && <SearchSettings cloud={cloud} kind="image" onClose={() => setSettings(false)} />}
-  </section>
+  return <>
+    {shown.map((theme) => {
+      const own = images.filter((image) => theme ? image.theme === theme.id : true)
+      return <section key={theme?.id ?? 'none'} className="daily-images" aria-label={theme?.name || t('imageOfDay')}>
+        <div className="daily-images-head">
+          <h3><ImageIcon aria-hidden="true" />{theme?.name || t('imageOfDay')}</h3>
+          <button type="button" className="icon-button" onClick={() => setEditing(theme ?? 'new')} aria-label={t('imageSettings')}><Settings aria-hidden="true" /></button>
+        </div>
+        {own.length === 0 && <p className="tasks-empty">{t('noImages')}</p>}
+        {own.map((image) => <figure key={image.source} className="daily-image">
+          {image.src && <a href={image.src} target="_blank" rel="noreferrer"><img src={image.src} alt={image.prompt} loading="lazy" /></a>}
+          <figcaption>
+            <strong>{t(`imageSource_${image.source}`)}</strong>
+            <span>{image.prompt}</span>
+            {image.source === 'dreamina' && <span className="daily-image-actions">
+              <button type="button" className="button secondary" onClick={() => copy(`${image.theme}`, image.prompt)}><Copy aria-hidden="true" />{t(copied === `${image.theme}` ? 'copied' : 'copyPrompt')}</button>
+              <a className="button secondary" href={DREAMINA} target="_blank" rel="noreferrer"><ExternalLink aria-hidden="true" />Dreamina</a>
+            </span>}
+          </figcaption>
+        </figure>)}
+      </section>
+    })}
+    {themes.length > 0 && <button type="button" className="add-theme" onClick={() => setEditing('new')}><Plus aria-hidden="true" />{t('addTheme')}</button>}
+    {editing && <ThemeSettings cloud={cloud} theme={editing === 'new' ? null : editing} onSaved={saved}
+      onDeleted={(id) => setThemes((list) => list.filter((other) => other.id !== id))} onClose={() => setEditing(null)} />}
+  </>
 }

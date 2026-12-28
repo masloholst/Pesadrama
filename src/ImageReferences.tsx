@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ImagePlus, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { askConfirm } from './dialogStore'
+import { errorText } from './errorText'
 import type { ImageReference, SyncBackend } from './sync/types'
 
 const MAX_SIDE = 1280
@@ -20,15 +21,15 @@ async function shrink(file: File) {
 }
 
 /** Private reference pictures: the image of the day follows their look. */
-export function ImageReferences({ cloud }: { cloud: SyncBackend }) {
+export function ImageReferences({ cloud, theme }: { cloud: SyncBackend; theme: number }) {
   const { t } = useTranslation()
   const [references, setReferences] = useState<ImageReference[] | null>(null)
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
 
-  const load = () => cloud.getImageReferences().then(setReferences).catch((error: Error) => { setReferences([]); setStatus(error.message) })
-  useEffect(() => { void load() }, [cloud]) // eslint-disable-line react-hooks/exhaustive-deps
+  const load = () => cloud.getImageReferences(theme).then(setReferences).catch((error: Error) => { setReferences([]); setStatus(error.message) })
+  useEffect(() => { void load() }, [cloud, theme]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const upload = async (files: FileList | null) => {
     if (!files?.length) return
@@ -36,11 +37,11 @@ export function ImageReferences({ cloud }: { cloud: SyncBackend }) {
     setStatus('')
     try {
       const room = MAX_REFERENCES - (references?.length ?? 0)
-      for (const file of [...files].slice(0, Math.max(0, room))) await cloud.addImageReference(file.name.slice(0, 200), 'image/jpeg', await shrink(file))
+      for (const file of [...files].slice(0, Math.max(0, room))) await cloud.addImageReference(theme, file.name.slice(0, 200), 'image/jpeg', await shrink(file))
       if (files.length > room) setStatus(t('referencesLimit', { count: MAX_REFERENCES }))
       await load()
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : String(error))
+      setStatus(errorText(error))
     } finally {
       setBusy(false)
       if (input.current) input.current.value = ''
@@ -48,7 +49,7 @@ export function ImageReferences({ cloud }: { cloud: SyncBackend }) {
   }
   const remove = async (reference: ImageReference) => {
     if (!await askConfirm(t('deleteReferenceConfirm'), t('delete'))) return
-    try { await cloud.deleteImageReference(reference.id); await load() } catch (error) { setStatus(error instanceof Error ? error.message : String(error)) }
+    try { await cloud.deleteImageReference(reference.id); await load() } catch (error) { setStatus(errorText(error)) }
   }
 
   return <div className="image-references">

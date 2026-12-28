@@ -65,25 +65,31 @@ export interface SyncBackend {
   /** Returns records changed since `cursor` (all records when `cursor` is null). */
   pull(cursor: string | null): Promise<PullResult>
   /** Extra instructions for the daily open-call search; empty when none are saved. */
-  /** Her instructions in the cloud: for the open-call search, or the prompts of the image of the day. */
-  getSearchPrompt(kind?: PromptKind): Promise<string>
-  saveSearchPrompt(prompt: string, kind?: PromptKind): Promise<void>
-  /** The private pictures made for a day, newest source order as stored. */
+  getSearchPrompt(): Promise<string>
+  saveSearchPrompt(prompt: string): Promise<void>
+  /** Her themes of the image of the day, oldest first; each makes its own pictures every morning. */
+  getImageThemes(): Promise<ImageTheme[]>
+  /** Adds a theme (no id) or changes one; returns its id. */
+  saveImageTheme(theme: { id?: number; name: string; prompt: string }): Promise<number>
+  deleteImageTheme(id: number): Promise<void>
+  /** The private pictures made for a day, in source order. */
   getDailyImages(day: string): Promise<DailyImage[]>
-  /** Her private reference pictures for the image of the day, oldest first. */
-  getImageReferences(): Promise<ImageReference[]>
-  addImageReference(name: string, mime: string, data: string): Promise<void>
+  /** Her private reference pictures of one theme, oldest first. */
+  getImageReferences(theme: number): Promise<ImageReference[]>
+  addImageReference(theme: number, name: string, mime: string, data: string): Promise<void>
   deleteImageReference(id: number): Promise<void>
   /** Asks the search for another call that day, saying why this one did not fit.
    * True when the search was started; false when it is saved and starts at the next run. */
   replaceOpenCall(date: string, reason: string): Promise<boolean>
 }
 
-export type PromptKind = 'search' | 'image'
+export interface ImageTheme { id: number; name: string; prompt: string }
 
 export interface ImageReference { id: number; name: string; /** A data: URL. */ src: string }
 
 export interface DailyImage {
+  /** The theme it was made for. */
+  theme: number | null
   source: 'pollinations' | 'gemini' | 'dreamina'
   prompt: string
   /** A data: URL; absent when only a prompt was made. */

@@ -117,16 +117,15 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
       }
     },
 
-    async getSearchPrompt(kind = 'search') {
-      const column = kind === 'image' ? 'image_prompt' : 'prompt'
-      const { data, error } = await client.from('open_call_prompts').select(column).maybeSingle()
+    async getSearchPrompt() {
+      const { data, error } = await client.from('open_call_prompts').select('prompt').maybeSingle()
       if (error) throw error
-      return ((data as Record<string, unknown> | null)?.[column] as string | undefined) ?? ''
+      return (data?.prompt as string | undefined) ?? ''
     },
 
-    async saveSearchPrompt(prompt, kind = 'search') {
+    async saveSearchPrompt(prompt) {
       const userId = await requireUserId()
-      const row = { [kind === 'image' ? 'image_prompt' : 'prompt']: prompt, updated_at: new Date().toISOString() }
+      const row = { prompt, updated_at: new Date().toISOString() }
       // Changed in place: the secret token of the row, which the cloud jobs read it by, stays the same.
       const { data, error } = await client.from('open_call_prompts').update(row).eq('user_id', userId).select('user_id')
       if (error) throw error
@@ -135,26 +134,46 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
       if (insertError) throw insertError
     },
 
+    async getImageThemes() {
+      const { data, error } = await client.from('image_themes').select('id, name, prompt').order('id')
+      if (error) throw error
+      return (data ?? []).map((row) => ({ id: row.id as number, name: row.name as string, prompt: row.prompt as string }))
+    },
+
+    async saveImageTheme({ id, name, prompt }) {
+      await requireUserId()
+      const query = id === undefined ? client.from('image_themes').insert({ name, prompt }) : client.from('image_themes').update({ name, prompt }).eq('id', id)
+      const { data, error } = await query.select('id').single()
+      if (error) throw error
+      return data.id as number
+    },
+
+    async deleteImageTheme(id) {
+      const { error } = await client.from('image_themes').delete().eq('id', id)
+      if (error) throw error
+    },
+
     async getDailyImages(day) {
-      const { data, error } = await client.from('daily_images').select('source, prompt, mime, data').eq('day', day)
+      const { data, error } = await client.from('daily_images').select('theme_id, source, prompt, mime, data').eq('day', day)
       if (error) throw error
       const order = ['pollinations', 'gemini', 'dreamina']
       return (data ?? []).map((row) => ({
+        theme: (row.theme_id as number | null) ?? null,
         source: row.source as DailyImage['source'],
         prompt: row.prompt as string,
         src: row.data && row.mime ? `data:${row.mime as string};base64,${row.data as string}` : undefined,
       })).sort((a, b) => order.indexOf(a.source) - order.indexOf(b.source))
     },
 
-    async getImageReferences() {
-      const { data, error } = await client.from('image_references').select('id, name, mime, data').order('id')
+    async getImageReferences(theme) {
+      const { data, error } = await client.from('image_references').select('id, name, mime, data').eq('theme_id', theme).order('id')
       if (error) throw error
       return (data ?? []).map((row) => ({ id: row.id as number, name: row.name as string, src: `data:${row.mime as string};base64,${row.data as string}` }))
     },
 
-    async addImageReference(name, mime, data) {
+    async addImageReference(theme, name, mime, data) {
       await requireUserId()
-      const { error } = await client.from('image_references').insert({ name, mime, data })
+      const { error } = await client.from('image_references').insert({ theme_id: theme, name, mime, data })
       if (error) throw error
     },
 

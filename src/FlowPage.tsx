@@ -279,9 +279,8 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
         <strong><Check aria-hidden="true" />{t('appliedShort')}{item.works?.length ? ` · ${item.works.join(', ')}` : ''}</strong>
         <small>{item.title}</small>
       </button>)}
-      <DailyImages cloud={cloud} day={day} />
-      {things.length > 0 && <div className={`flow-columns ${drag?.active ? 'dragging' : ''}`} ref={columnsRef}>
-        <div className="flow-column"><h3>{t('notDone')}</h3>{things.filter((thing) => !isFlowDone(thing)).map(chip)}</div>
+      {(things.length > 0 || cloud) && <div className={`flow-columns ${drag?.active ? 'dragging' : ''}`} ref={columnsRef}>
+        <div className="flow-column"><h3>{t('notDone')}</h3><DailyImages cloud={cloud} day={day} />{things.filter((thing) => !isFlowDone(thing)).map(chip)}</div>
         <div className="flow-column"><h3>{t('done')}</h3>{things.filter(isFlowDone).map(chip)}</div>
       </div>}
     </div>

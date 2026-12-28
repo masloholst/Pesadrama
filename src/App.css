@@ -543,6 +543,9 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .replace-call { width: 100%; min-height: 46px; margin: -4px 0 14px; font-size: 16px; }
 .open-call-status { margin: -4px 0 14px; color: var(--muted); font-size: 15px; line-height: 1.4; }
 .daily-images { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; }
+.flow-column .daily-images { margin: 0 0 10px; }
+.add-theme { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px; padding: 6px 12px 6px 8px; border: 1px dashed var(--border); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
+.add-theme svg { width: 15px; height: 15px; }
 .daily-images-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .daily-images-head h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; }
 .daily-images-head h3 svg { width: 18px; height: 18px; }
