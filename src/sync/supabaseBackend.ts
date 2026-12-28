@@ -140,8 +140,8 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
       return (data ?? []).map((row) => ({ id: row.id as number, name: row.name as string, prompt: row.prompt as string, avoid: (row.avoid as string | null) ?? '' }))
     },
 
-    async setImageFeedback(id, feedback) {
-      const { error } = await client.from('daily_images').update({ feedback, feedback_done: false }).eq('id', id)
+    async setImageFeedback(id, feedback, picture) {
+      const { error } = await client.from('daily_images').update({ feedback, feedback_done: false, ...(picture === undefined ? {} : { feedback_image: picture }) }).eq('id', id)
       if (error) throw error
     },
 
@@ -208,7 +208,7 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
     },
 
     async getDailyImages(day) {
-      const { data, error } = await client.from('daily_images').select('id, kept, feedback, feedback_done, theme_id, source, prompt, mime, data').eq('day', day)
+      const { data, error } = await client.from('daily_images').select('id, kept, feedback, feedback_done, feedback_image, theme_id, source, prompt, mime, data').eq('day', day)
       if (error) throw error
       const order = ['comfyui', 'cloudflare', 'gemini', 'pollinations', 'dreamina']
       return (data ?? []).map((row) => ({
@@ -216,6 +216,7 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
         kept: Boolean(row.kept),
         feedback: (row.feedback as string | null) ?? '',
         feedbackDone: Boolean(row.feedback_done),
+        feedbackImage: (row.feedback_image as string | null) ?? '',
         theme: (row.theme_id as number | null) ?? null,
         source: row.source as DailyImage['source'],
         prompt: row.prompt as string,

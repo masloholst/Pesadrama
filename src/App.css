@@ -658,3 +658,9 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .gallery-group h3 { margin: 0 0 8px; font-size: 17px; font-weight: 600; }
 .flow-done-images > .daily-images { border-color: #5fae7a; background: #1f2b23; }
 .flow-done-images > .daily-images .day-application { margin-bottom: 10px; border-color: #5fae7a55; background: #1a241d; }
+
+.feedback-picture { position: relative; align-self: flex-start; }
+.feedback-picture img { display: block; max-width: 200px; max-height: 200px; border-radius: 8px; }
+.feedback-picture button { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: rgb(0 0 0 / .6); color: #fff; cursor: pointer; }
+.feedback-picture button svg { width: 14px; height: 14px; }
+.picture-feedback .later-button { align-self: flex-start; }

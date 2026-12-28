@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Copy, Download, ExternalLink, ImageIcon, Settings, X } from 'lucide-react'
+import { Copy, Download, ExternalLink, ImageIcon, ImagePlus, Settings, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { askConfirm } from './dialogStore'
 import { errorText } from './errorText'
 import { MakeReference } from './MakeReference'
 import { ImageReferences } from './ImageReferences'
+import { shrink } from './shrinkImage'
 import type { DailyImage, ImageTheme, SyncBackend } from './sync/types'
 
 const DREAMINA = 'https://dreamina.capcut.com/ai-tool/home?type=image'
@@ -64,18 +65,35 @@ function ThemeSettings({ cloud, theme, onSaved, onDeleted, onClose }: {
 }
 
 /** Her note under a picture: what she likes, what not, what to change. The morning task reads it. */
-function PictureFeedback({ cloud, image, onSaved }: { cloud: SyncBackend; image: DailyImage; onSaved: (feedback: string) => void }) {
+function PictureFeedback({ cloud, image, onSaved }: { cloud: SyncBackend; image: DailyImage; onSaved: (feedback: string, picture: string) => void }) {
   const { t } = useTranslation()
   const [status, setStatus] = useState('')
-  const save = async (text: string) => {
-    const feedback = text.trim().slice(0, 2000)
-    if (feedback === image.feedback) return
-    try { await cloud.setImageFeedback(image.id, feedback); onSaved(feedback); setStatus(feedback ? t('feedbackSaved') : '') } catch (error) { setStatus(errorText(error)) }
+  const text = useRef<HTMLTextAreaElement>(null)
+  const file = useRef<HTMLInputElement>(null)
+  const save = async (value: string, picture = image.feedbackImage) => {
+    const feedback = value.trim().slice(0, 2000)
+    if (feedback === image.feedback && picture === image.feedbackImage) return
+    try {
+      await cloud.setImageFeedback(image.id, feedback, picture === image.feedbackImage ? undefined : picture)
+      onSaved(feedback, picture)
+      setStatus(feedback || picture ? t('feedbackSaved') : '')
+    } catch (error) { setStatus(errorText(error)) }
+  }
+  // A pasted or chosen picture is saved at once, with the words written so far.
+  const addPicture = async (picked: File | undefined | null) => {
+    if (!picked || !picked.type.startsWith('image/')) return
+    try { await save(text.current?.value ?? image.feedback, `data:image/jpeg;base64,${await shrink(picked)}`) } catch (error) { setStatus(errorText(error)) }
   }
   return <span className="picture-feedback">
-    <textarea key={image.id} className="reference-role" rows={2} defaultValue={image.feedback} maxLength={2000} placeholder={t('feedbackPlaceholder')} aria-label={t('feedbackPlaceholder')}
-      onBlur={(event) => void save(event.target.value)} />
-    {status ? <small role="status">{status}</small> : image.feedback && image.feedbackDone && <small>{t('feedbackDone')}</small>}
+    <textarea ref={text} key={image.id} className="reference-role" rows={2} defaultValue={image.feedback} maxLength={2000} placeholder={t('feedbackPlaceholder')} aria-label={t('feedbackPlaceholder')}
+      onBlur={(event) => void save(event.target.value)}
+      onPaste={(event) => { const picked = [...event.clipboardData.files].find((item) => item.type.startsWith('image/')); if (picked) { event.preventDefault(); void addPicture(picked) } }} />
+    {image.feedbackImage ? <span className="feedback-picture">
+      <img src={image.feedbackImage} alt={t('feedbackPicture')} />
+      <button type="button" aria-label={`${t('delete')} ${t('feedbackPicture')}`} onClick={() => void save(text.current?.value ?? image.feedback, '')}><X aria-hidden="true" /></button>
+    </span> : <button type="button" className="add-theme later-button" onClick={() => file.current?.click()}><ImagePlus aria-hidden="true" />{t('feedbackAddPicture')}</button>}
+    <input ref={file} type="file" accept="image/*" hidden onChange={(event) => { void addPicture(event.target.files?.[0]); event.target.value = '' }} />
+    {status ? <small role="status">{status}</small> : (image.feedback || image.feedbackImage) && image.feedbackDone && <small>{t('feedbackDone')}</small>}
   </span>
 }
 
@@ -114,7 +132,7 @@ export function DailyImages({ cloud, day, adding, doneSlot }: {
   const shown: (ImageTheme | null)[] = themes.length ? themes : [null]
 
   // A picture she wrote a note about or made a reference is dealt with: it moves to the Done column.
-  const isDone = (image: DailyImage) => Boolean(image.src && (image.feedback || image.kept))
+  const isDone = (image: DailyImage) => Boolean(image.src && (image.feedback || image.feedbackImage || image.kept))
   const section = (theme: ImageTheme | null, own: DailyImage[], done: boolean) =>
       <section key={`${theme?.id ?? 'none'}-${done}`} className="daily-images" aria-label={theme?.name || t('imageOfDay')}>
         <div className="daily-images-head">
@@ -132,7 +150,7 @@ export function DailyImages({ cloud, day, adding, doneSlot }: {
                 onKept={() => setImages((list) => list.map((other) => other.id === image.id ? { ...other, kept: true } : other))} />
               <a className="button secondary" href={image.src} download={`${theme?.name || 'image'}-${day}-${image.source}.${image.src.slice(11, image.src.indexOf(';')).replace('jpeg', 'jpg')}`}><Download aria-hidden="true" />{t('saveImage')}</a>
             </span>}
-            {image.src && <PictureFeedback cloud={cloud} image={image} onSaved={(feedback) => setImages((list) => list.map((other) => other.id === image.id ? { ...other, feedback, feedbackDone: false } : other))} />}
+            {image.src && <PictureFeedback cloud={cloud} image={image} onSaved={(feedback, feedbackImage) => setImages((list) => list.map((other) => other.id === image.id ? { ...other, feedback, feedbackImage, feedbackDone: false } : other))} />}
             {image.source === 'dreamina' && <span className="daily-image-actions">
               <button type="button" className="button secondary" onClick={() => copy(`${image.theme}`, image.prompt)}><Copy aria-hidden="true" />{t(copied === `${image.theme}` ? 'copied' : 'copyPrompt')}</button>
               <a className="button secondary" href={DREAMINA} target="_blank" rel="noreferrer"><ExternalLink aria-hidden="true" />Dreamina</a>
