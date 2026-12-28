@@ -181,7 +181,7 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
     async getDailyImages(day) {
       const { data, error } = await client.from('daily_images').select('theme_id, source, prompt, mime, data').eq('day', day)
       if (error) throw error
-      const order = ['pollinations', 'gemini', 'dreamina']
+      const order = ['cloudflare', 'gemini', 'pollinations', 'dreamina']
       return (data ?? []).map((row) => ({
         theme: (row.theme_id as number | null) ?? null,
         source: row.source as DailyImage['source'],

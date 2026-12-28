@@ -99,7 +99,7 @@ export interface ImageReference { id: number; name: string; /** A data: URL. */ 
 export interface DailyImage {
   /** The theme it was made for. */
   theme: number | null
-  source: 'pollinations' | 'gemini' | 'dreamina'
+  source: 'cloudflare' | 'pollinations' | 'gemini' | 'dreamina'
   prompt: string
   /** A data: URL; absent when only a prompt was made. */
   src?: string
