@@ -181,6 +181,12 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
     if (thing) await onChange(day, { flow: withDone(thing, false) })
   }
   const dayApplications = applications.filter((item) => item.day === day && !(openCall && item.url === openCall.url && openCallDone))
+  // Where she applied this day: done, so they sit in the Done column.
+  const appliedLines = dayApplications.map((item) => <button type="button" key={item.id} className="day-application"
+    onClick={() => { if (item.url && appliedHere(item.url)) setAskWorks(item.url); else setApplicationsOpen(true) }}>
+    <strong><Check aria-hidden="true" />{t('appliedShort')}{item.works?.length ? ` · ${item.works.join(', ')}` : ''}</strong>
+    <small>{item.title}</small>
+  </button>)
   const openCallApplication = openCall && openCallDone ? appliedHere(openCall.url) : undefined
 
   const add = async () => {
@@ -335,15 +341,11 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
           <button type="button" className="safety-button replace-call" disabled={postponed} onClick={() => { setPostponeReason(''); setPostponing(true) }}><Clock aria-hidden="true" />{t(postponed ? 'postponed' : 'postpone')}</button>
           <button type="button" className="safety-button replace-call applied-call" onClick={applyNow}><Check aria-hidden="true" />{t('applyCall')}</button>
         </div>}
-      {dayApplications.map((item) => <button type="button" key={item.id} className="day-application"
-        onClick={() => { if (item.url && item.url === openCall?.url) setAskWorks(item.url); else setApplicationsOpen(true) }}>
-        <strong><Check aria-hidden="true" />{t('appliedShort')}{item.works?.length ? ` · ${item.works.join(', ')}` : ''}</strong>
-        <small>{item.title}</small>
-      </button>)}
+      {!(things.length > 0 || cloud) && appliedLines}
       {(things.length > 0 || cloud) && <div className={`flow-columns ${drag?.active ? 'dragging' : ''}`} ref={columnsRef}>
         <div className="flow-column"><h3>{t('notDone')}</h3><DailyImages cloud={cloud} day={day} adding={newTheme} doneSlot={doneSlot} /><DailyPrompts cloud={cloud} day={day} adding={newPrompt} onApply={(title, url) => void applyFromPrompt(title, url)} applied={(url) => Boolean(appliedHere(url))} doneSlot={doneSlot}
           later={later} onLater={(item) => void onLater([...later.filter((other) => other.id !== item.id), item])} />{things.filter((thing) => !isFlowDone(thing) && !fixed(thing.id)).map(chip)}</div>
-        <div className="flow-column"><h3>{t('done')}</h3><div ref={setDoneSlot} className="flow-done-images" />{things.filter(isFlowDone).map(chip)}</div>
+        <div className="flow-column"><h3>{t('done')}</h3>{appliedLines}<div ref={setDoneSlot} className="flow-done-images" />{things.filter(isFlowDone).map(chip)}</div>
       </div>}
     </div>
     {editing && <Backdrop onClose={() => setEditing(null)}><div className="edit-card tasks-dialog" role="dialog" aria-modal="true" aria-labelledby="flow-title">
