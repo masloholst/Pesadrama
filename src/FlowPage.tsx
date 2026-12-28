@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CalendarDays, Check, ClipboardList, ExternalLink, Plus, RefreshCw, Repeat, Settings, X } from 'lucide-react'
+import { Bookmark, CalendarDays, Check, ClipboardList, ExternalLink, Plus, RefreshCw, Repeat, Settings, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { Calendar } from './Calendar'
@@ -8,12 +8,13 @@ import { dropOrder, flowOn, isFlowDone } from './flow'
 import { openCallId, openCallOn, SEARCH_PAGE, useOpenCalls } from './openCalls'
 import { DailyImages } from './DailyImages'
 import { DailyPrompts } from './DailyPrompts'
+import { LaterDialog } from './LaterDialog'
 import { AppliedDate, ApplicationsDialog, WorksField } from './ApplicationsDialog'
 import type { SyncBackend } from './sync/types'
 import { dayKey, dayLabel } from './period'
 import { TaskForm } from './TasksDialog'
 import { useSavedView } from './viewMemory'
-import type { Application, DiaryEntry, FlowDaily, FlowThing, TaskSchedule } from './types'
+import type { Application, DiaryEntry, LaterItem, FlowDaily, FlowThing, TaskSchedule } from './types'
 
 const NAME_LIMIT = 100
 const HOLD_MS = 300
@@ -30,6 +31,9 @@ interface Props {
   applications: Application[]
   onApplications: (applications: Application[], savedWorks?: string[]) => Promise<void>
   savedWorks: string[]
+  /** Daily answers put aside for later. */
+  later: LaterItem[]
+  onLater: (later: LaterItem[]) => Promise<void>
   /** The cloud, when signed in: it keeps the instructions for the open-call search. */
   cloud: SyncBackend | null
 }
@@ -40,7 +44,7 @@ interface Drag { id: string; pointerId: number; touch: boolean; startX: number; 
  * Small things for each day, added with the + of the day, in two columns: not done and done.
  * A tap moves a thing to the other column; holding it (or dragging with a mouse) moves it anywhere.
  */
-export function FlowPage({ entries, daily, today, language, onChange, onDaily, applications, onApplications, savedWorks, cloud }: Props) {
+export function FlowPage({ entries, daily, today, language, onChange, onDaily, applications, onApplications, savedWorks, later, onLater, cloud }: Props) {
   const { t } = useTranslation()
   // Today is chosen whenever the page opens.
   const [chosen, setChosen] = useState(() => dayKey(today))
@@ -52,6 +56,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
   // The link of the call just ticked as applied, to ask which works went with it.
   const [askWorks, setAskWorks] = useState<string | null>(null)
   const [calendarOpen, setCalendarOpen] = useState(false)
+  const [laterOpen, setLaterOpen] = useState(false)
   // Each press of an add button at the top asks the images or prompts below to open a new one.
   const [newTheme, setNewTheme] = useState(0)
   const [newPrompt, setNewPrompt] = useState(0)
@@ -256,6 +261,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
     <div className="flow-top">
       <button type="button" className="safety-button flow-calendar-toggle" aria-label={t('flow')} aria-expanded={calendarOpen} onClick={() => setCalendarOpen(!calendarOpen)}><CalendarDays aria-hidden="true" /></button>
       <button type="button" className="safety-button search-settings" onClick={() => setApplicationsOpen(true)}><ClipboardList aria-hidden="true" />{t('applications')}{applications.length ? ` · ${applications.length}` : ''}</button>
+      <button type="button" className="safety-button search-settings" onClick={() => setLaterOpen(true)}><Bookmark aria-hidden="true" />{t('later')}{later.length ? ` · ${later.length}` : ''}</button>
     </div>
     {calendarOpen && <Calendar title={t('flow')} selected={chosen} dates={{ from: chosen, to: chosen }} marked={marked} language={language}
       onPick={(picked) => { setChosen(picked); setAdding(null); setCalendarOpen(false) }} />}
@@ -292,7 +298,8 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
         <small>{item.title}</small>
       </button>)}
       {(things.length > 0 || cloud) && <div className={`flow-columns ${drag?.active ? 'dragging' : ''}`} ref={columnsRef}>
-        <div className="flow-column"><h3>{t('notDone')}</h3><DailyImages cloud={cloud} day={day} adding={newTheme} /><DailyPrompts cloud={cloud} day={day} adding={newPrompt} />{things.filter((thing) => !isFlowDone(thing)).map(chip)}</div>
+        <div className="flow-column"><h3>{t('notDone')}</h3><DailyImages cloud={cloud} day={day} adding={newTheme} /><DailyPrompts cloud={cloud} day={day} adding={newPrompt}
+          later={later} onLater={(item) => void onLater([...later.filter((other) => other.id !== item.id), item])} />{things.filter((thing) => !isFlowDone(thing)).map(chip)}</div>
         <div className="flow-column"><h3>{t('done')}</h3>{things.filter(isFlowDone).map(chip)}</div>
       </div>}
     </div>
@@ -325,6 +332,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
         <button type="button" className="button primary" onClick={() => setAskWorks(null)}>{t('done')}</button>
       </div>
     </div></Backdrop>}
+    {laterOpen && <LaterDialog items={later} language={language} onChange={onLater} onClose={() => setLaterOpen(false)} />}
     {applicationsOpen && <ApplicationsDialog applications={applications} saved={savedWorks} language={language} onChange={onApplications} onClose={() => setApplicationsOpen(false)} />}
   </section>
 }

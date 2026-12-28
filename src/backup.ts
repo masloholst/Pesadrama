@@ -75,7 +75,8 @@ export function isValidSettings(item: unknown): item is AppSettings {
     typeof value!.goal!.startGrams === 'number' && typeof value!.goal!.endGrams === 'number' &&
     (value!.flowDaily === undefined || (Array.isArray(value!.flowDaily) && value!.flowDaily.every((item) => typeof item?.id === 'string' && typeof item.name === 'string' && typeof item.since === 'string' && (item.schedule === undefined || isValidTask({ schedule: item.schedule, since: item.since }))))) &&
     (value!.applications === undefined || (Array.isArray(value!.applications) && value!.applications.every(isApplication))) &&
-    (value!.savedWorks === undefined || (Array.isArray(value!.savedWorks) && value!.savedWorks.every((work) => typeof work === 'string')))
+    (value!.savedWorks === undefined || (Array.isArray(value!.savedWorks) && value!.savedWorks.every((work) => typeof work === 'string'))) &&
+    (value!.later === undefined || (Array.isArray(value!.later) && value!.later.every((item) => typeof item?.id === 'string' && typeof item.day === 'string' && typeof item.title === 'string' && typeof item.text === 'string')))
 }
 
 export function parseBackup(source: string): JournalBackup {

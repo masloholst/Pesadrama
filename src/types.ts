@@ -112,6 +112,8 @@ export interface GoalSettings {
   past?: Pick<GoalSettings, 'startDate' | 'startGrams' | 'endGrams' | 'direction' | 'dailyStepGrams'>[]
 }
 
+export interface LaterItem { id: string; day: string; title: string; text: string }
+
 export interface AppSettings {
   language: Language
   theme: Theme
@@ -121,6 +123,8 @@ export interface AppSettings {
   applications?: Application[]
   /** Names of her works offered when she says what she sent; kept even when an application is deleted. */
   savedWorks?: string[]
+  /** Daily answers she put aside to come back to. */
+  later?: LaterItem[]
   unit: 'kg' | 'lb'
   onboardingComplete: boolean
   defaultsVersion?: number

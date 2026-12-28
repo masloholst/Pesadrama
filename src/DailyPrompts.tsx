@@ -1,15 +1,16 @@
 import { Fragment, useEffect, useState } from 'react'
-import { Settings, Sparkles, X } from 'lucide-react'
+import { Bookmark, BookmarkCheck, Settings, Sparkles, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { askConfirm } from './dialogStore'
 import { errorText } from './errorText'
 import type { DailyPrompt, PromptResult, SyncBackend } from './sync/types'
+import type { LaterItem } from './types'
 
 const PROMPT_LIMIT = 4000
 
 /** An answer as text, with its web links made clickable. */
-function Answer({ text }: { text: string }) {
+export function Answer({ text }: { text: string }) {
   return <p className="prompt-result">{text.split(/(https?:\/\/[^\s)]+)/g).map((part, index) => index % 2
     ? <a key={index} href={part} target="_blank" rel="noreferrer">{part}</a>
     : <Fragment key={index}>{part}</Fragment>)}</p>
@@ -56,7 +57,9 @@ function PromptSettings({ cloud, item, onSaved, onDeleted, onClose }: {
 }
 
 /** Her daily prompts and what the cloud found or did for them this day; only she sees them, signed in. */
-export function DailyPrompts({ cloud, day, adding }: { cloud: SyncBackend | null; day: string; /** Grows when she asks for a new prompt. */ adding: number }) {
+export function DailyPrompts({ cloud, day, adding, later, onLater }: {
+  cloud: SyncBackend | null; day: string; /** Grows when she asks for a new prompt. */ adding: number; later: LaterItem[]; onLater: (item: LaterItem) => void
+}) {
   const { t } = useTranslation()
   const [items, setItems] = useState<DailyPrompt[]>([])
   const [results, setResults] = useState<PromptResult[]>([])
@@ -90,7 +93,12 @@ export function DailyPrompts({ cloud, day, adding }: { cloud: SyncBackend | null
           <h3><Sparkles aria-hidden="true" />{item.name}</h3>
           <button type="button" className="icon-button" onClick={() => setEditing(item)} aria-label={t('dailyPrompt')}><Settings aria-hidden="true" /></button>
         </div>
-        {result ? <Answer text={result.result} /> : <p className="tasks-empty">{t('noPromptResult')}</p>}
+        {result ? <>
+          <Answer text={result.result} />
+          {later.some((other) => other.id === `${item.id}-${day}`)
+            ? <p className="later-saved"><BookmarkCheck aria-hidden="true" />{t('savedForLater')}</p>
+            : <button type="button" className="add-theme later-button" onClick={() => onLater({ id: `${item.id}-${day}`, day, title: item.name, text: result.result })}><Bookmark aria-hidden="true" />{t('saveForLater')}</button>}
+        </> : <p className="tasks-empty">{t('noPromptResult')}</p>}
       </section>
     })}
     {editing && <PromptSettings cloud={cloud} item={editing === 'new' ? null : editing} onSaved={saved}

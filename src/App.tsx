@@ -649,7 +649,8 @@ function App() {
         {screen === 'flow' && <FlowPage entries={diary} daily={settings.flowDaily ?? []} today={today} language={settings.language}
           onChange={(day, change) => saveDiary(day, change)} onDaily={(flowDaily) => saveSettings({ ...settings, flowDaily })}
           applications={settings.applications ?? []} savedWorks={settings.savedWorks ?? []}
-          onApplications={(applications, savedWorks) => saveSettings({ ...settings, applications, ...(savedWorks ? { savedWorks } : {}) })} cloud={sync.user ? syncBackend : null} />}
+          onApplications={(applications, savedWorks) => saveSettings({ ...settings, applications, ...(savedWorks ? { savedWorks } : {}) })}
+          later={settings.later ?? []} onLater={(later) => saveSettings({ ...settings, later })} cloud={sync.user ? syncBackend : null} />}
         </>}
       </div>
       <nav className="bottom-nav" aria-label={t('navigation')}>
