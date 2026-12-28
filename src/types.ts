@@ -113,6 +113,8 @@ export interface GoalSettings {
 }
 
 export interface LaterItem { id: string; day: string; title: string; text: string }
+/** A daily answer she looked at and let pass: not done, but not offered again. */
+export interface SeenItem { id: string; day: string; title: string; url: string }
 
 export interface AppSettings {
   language: Language
@@ -125,6 +127,8 @@ export interface AppSettings {
   savedWorks?: string[]
   /** Daily answers she put aside to come back to. */
   later?: LaterItem[]
+  /** Daily answers she only looked at (ignored). */
+  seen?: SeenItem[]
   unit: 'kg' | 'lb'
   onboardingComplete: boolean
   defaultsVersion?: number

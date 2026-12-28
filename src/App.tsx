@@ -649,7 +649,8 @@ function App() {
           onChange={(day, change) => saveDiary(day, change)} onDaily={(flowDaily) => saveSettings({ ...settings, flowDaily })}
           applications={settings.applications ?? []} savedWorks={settings.savedWorks ?? []}
           onApplications={(applications, savedWorks) => saveSettings({ ...settings, applications, ...(savedWorks ? { savedWorks } : {}) })}
-          later={settings.later ?? []} onLater={(later) => saveSettings({ ...settings, later })} cloud={sync.user ? syncBackend : null} />}
+          later={settings.later ?? []} onLater={(later) => saveSettings({ ...settings, later })}
+          seen={settings.seen ?? []} onSeen={(seen) => saveSettings({ ...settings, seen })} cloud={sync.user ? syncBackend : null} />}
         </>}
       </div>
       <nav className="bottom-nav" aria-label={t('navigation')}>

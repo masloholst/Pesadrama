@@ -15,7 +15,7 @@ import type { SyncBackend } from './sync/types'
 import { dayKey, dayLabel } from './period'
 import { TaskForm } from './TasksDialog'
 import { useSavedView } from './viewMemory'
-import type { Application, DiaryEntry, LaterItem, FlowDaily, FlowThing, TaskSchedule } from './types'
+import type { Application, DiaryEntry, LaterItem, SeenItem, FlowDaily, FlowThing, TaskSchedule } from './types'
 
 const NAME_LIMIT = 100
 const HOLD_MS = 300
@@ -35,6 +35,8 @@ interface Props {
   /** Daily answers put aside for later. */
   later: LaterItem[]
   onLater: (later: LaterItem[]) => Promise<void>
+  seen: SeenItem[]
+  onSeen: (seen: SeenItem[]) => Promise<void>
   /** The cloud, when signed in: it keeps the instructions for the open-call search. */
   cloud: SyncBackend | null
 }
@@ -45,7 +47,7 @@ interface Drag { id: string; pointerId: number; touch: boolean; startX: number; 
  * Small things for each day, added with the + of the day, in two columns: not done and done.
  * A tap moves a thing to the other column; holding it (or dragging with a mouse) moves it anywhere.
  */
-export function FlowPage({ entries, daily, today, language, onChange, onDaily, applications, onApplications, savedWorks, later, onLater, cloud }: Props) {
+export function FlowPage({ entries, daily, today, language, onChange, onDaily, applications, onApplications, savedWorks, later, onLater, seen, onSeen, cloud }: Props) {
   const { t } = useTranslation()
   // Today is chosen whenever the page opens.
   const [chosen, setChosen] = useState(() => dayKey(today))
@@ -114,7 +116,9 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
   const openCallDone = stored.some((thing) => thing.id === openCallId(day) && isFlowDone(thing))
   const appliedHere = (url: string) => applications.find((item) => item.url === url)
   // The cloud keeps a copy of where she applied and with what, so the morning searches do not repeat them.
-  const history = JSON.stringify(applications.map((item) => ({ id: item.id, day: item.day, title: item.title, url: item.url ?? '', works: (item.works ?? []).join(', '), status: item.status })))
+  // What she ignored goes along with status "seen", so the searches do not offer it again.
+  const history = JSON.stringify([...applications.map((item) => ({ id: item.id, day: item.day, title: item.title, url: item.url ?? '', works: (item.works ?? []).join(', '), status: item.status })),
+    ...seen.map((item) => ({ id: `seen-${item.id}`, day: item.day, title: item.title, url: item.url, works: '', status: 'seen' }))])
   const sentHistory = useRef('')
   useEffect(() => {
     if (!cloud || history === sentHistory.current) return
@@ -344,7 +348,8 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
         </div>}
       {!(things.length > 0 || cloud) && appliedLines}
       {(things.length > 0 || cloud) && <div className={`flow-columns ${drag?.active ? 'dragging' : ''}`} ref={columnsRef}>
-        <div className="flow-column"><h3>{t('notDone')}</h3><DailyImages cloud={cloud} day={day} adding={newTheme} doneSlot={doneSlot} /><DailyPrompts cloud={cloud} day={day} adding={newPrompt} onApply={(title, url) => void applyFromPrompt(title, url)} applied={appliedHere} doneSlot={doneSlot} onPlaces={setAnswerPlaces}
+        <div className="flow-column"><h3>{t('notDone')}</h3><DailyImages cloud={cloud} day={day} adding={newTheme} doneSlot={doneSlot} /><DailyPrompts cloud={cloud} day={day} adding={newPrompt} onApply={(title, url) => void applyFromPrompt(title, url)}
+          seen={seen} onSeen={(item) => void onSeen(seen.some((other) => other.id === item.id) ? seen.filter((other) => other.id !== item.id) : [...seen, item])} applied={appliedHere} doneSlot={doneSlot} onPlaces={setAnswerPlaces}
           later={later} onLater={(item) => void onLater([...later.filter((other) => other.id !== item.id), item])} />{things.filter((thing) => !isFlowDone(thing) && !fixed(thing.id)).map(chip)}</div>
         <div className="flow-column"><h3>{t('done')}</h3>{appliedLines}<div ref={setDoneSlot} className="flow-done-images" />{things.filter(isFlowDone).map(chip)}</div>
       </div>}

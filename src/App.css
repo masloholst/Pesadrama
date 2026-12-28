@@ -664,3 +664,5 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .feedback-picture button { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: rgb(0 0 0 / .6); color: #fff; cursor: pointer; }
 .feedback-picture button svg { width: 14px; height: 14px; }
 .picture-feedback .later-button { align-self: flex-start; }
+
+.flow-done-images > .daily-images .day-seen strong { color: var(--muted); }
