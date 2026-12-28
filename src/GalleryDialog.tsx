@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Bookmark, Check, Download, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Download, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { MakeReference } from './MakeReference'
 import { Backdrop } from './Backdrop'
 import { askConfirm } from './dialogStore'
 import { errorText } from './errorText'
@@ -36,15 +37,10 @@ export function GalleryDialog({ cloud, language, onClose }: { cloud: SyncBackend
   const name = (item: GalleryItem) => themes.find((theme) => theme.id === item.theme)?.name || t('imageOfDay')
   const short = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(language, { month: 'short', day: 'numeric' })
   const file = (item: GalleryItem, src: string) => `${name(item)}-${item.day}-${item.source}.${src.slice(11, src.indexOf(';')).replace('jpeg', 'jpg')}`
-  const keep = async (item: GalleryItem) => {
-    const theme = item.theme ?? themes[0]?.id
-    if (theme === undefined) return
-    try {
-      await cloud.keepAsReference(item.id, theme)
-      const kept = { ...item, kept: true }
-      setItems((list) => (list ?? []).map((other) => other.id === item.id ? kept : other))
-      setOpen(kept)
-    } catch (error) { setStatus(errorText(error)) }
+  const kept = (item: GalleryItem) => {
+    const done = { ...item, kept: true }
+    setItems((list) => (list ?? []).map((other) => other.id === item.id ? done : other))
+    setOpen(done)
   }
   const remove = async (item: GalleryItem) => {
     if (!await askConfirm(t('deleteImageConfirm'), t('delete'))) return
@@ -66,8 +62,7 @@ export function GalleryDialog({ cloud, language, onClose }: { cloud: SyncBackend
       <div className="edit-actions">
         <button type="button" className="button secondary" onClick={() => setOpen(null)}><ArrowLeft aria-hidden="true" />{t('back')}</button>
         <button type="button" className="button secondary" onClick={() => void remove(open)}><Trash2 aria-hidden="true" />{t('delete')}</button>
-        {open.kept ? <span className="later-saved"><Check aria-hidden="true" />{t('keptAsReference')}</span>
-          : <button type="button" className="button secondary" onClick={() => void keep(open)}><Bookmark aria-hidden="true" />{t('makeReference')}</button>}
+        <MakeReference key={open.id} cloud={cloud} image={open.id} theme={open.theme ?? themes[0]?.id} kept={open.kept} onKept={() => kept(open)} />
         {srcs[open.id] && <a className="button primary" href={srcs[open.id]} download={file(open, srcs[open.id])}><Download aria-hidden="true" />{t('saveImage')}</a>}
       </div>
     </div> : items === null ? <p className="tasks-empty">{t('searchLoading')}</p> : items.length === 0 ? <p className="tasks-empty">{t('noGallery')}</p> : <>

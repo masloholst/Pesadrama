@@ -85,7 +85,7 @@ export interface SyncBackend {
   getGalleryImage(id: number): Promise<string>
   deleteGalleryImage(id: number): Promise<void>
   /** Copies a gallery picture into a theme's references and keeps it. */
-  keepAsReference(id: number, theme: number): Promise<void>
+  keepAsReference(id: number, theme: number, role: string): Promise<void>
   /** The private pictures made for a day, in source order. */
   getDailyImages(day: string): Promise<DailyImage[]>
   /** Her private reference pictures of one theme, oldest first. */
@@ -107,6 +107,9 @@ export interface ImageReference { id: number; name: string; /** What it is for, 
 export interface GalleryItem { id: number; day: string; theme: number | null; source: DailyImage['source']; prompt: string; /** Made a reference, so it is not removed after a week. */ kept: boolean }
 
 export interface DailyImage {
+  id: number
+  /** Made a reference, so it is not deleted after a week. */
+  kept: boolean
   /** The theme it was made for. */
   theme: number | null
   source: 'comfyui' | 'cloudflare' | 'pollinations' | 'gemini' | 'dreamina'

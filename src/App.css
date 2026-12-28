@@ -642,3 +642,5 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .reference-zoom img { max-width: 100%; max-height: calc(100dvh - 190px); object-fit: contain; border-radius: 10px; }
 .reference-zoom .reference-role { width: min(100%, 700px); min-height: 80px; font-size: 17px; }
 .reference-zoom-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / .15); color: #fff; cursor: pointer; }
+.make-reference { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.make-reference .reference-role { min-height: 70px; font-size: 16px; }

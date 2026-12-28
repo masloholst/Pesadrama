@@ -186,8 +186,8 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
         source: row.source as DailyImage['source'], prompt: row.prompt as string, kept: Boolean(row.kept) }))
     },
 
-    async keepAsReference(id, theme) {
-      const { error } = await client.rpc('keep_as_reference', { p_image: id, p_theme: theme })
+    async keepAsReference(id, theme, role) {
+      const { error } = await client.rpc('keep_as_reference', { p_image: id, p_theme: theme, p_role: role })
       if (error) throw error
     },
 
@@ -203,10 +203,12 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
     },
 
     async getDailyImages(day) {
-      const { data, error } = await client.from('daily_images').select('theme_id, source, prompt, mime, data').eq('day', day)
+      const { data, error } = await client.from('daily_images').select('id, kept, theme_id, source, prompt, mime, data').eq('day', day)
       if (error) throw error
       const order = ['comfyui', 'cloudflare', 'gemini', 'pollinations', 'dreamina']
       return (data ?? []).map((row) => ({
+        id: row.id as number,
+        kept: Boolean(row.kept),
         theme: (row.theme_id as number | null) ?? null,
         source: row.source as DailyImage['source'],
         prompt: row.prompt as string,

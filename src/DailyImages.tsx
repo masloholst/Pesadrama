@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { askConfirm } from './dialogStore'
 import { errorText } from './errorText'
+import { MakeReference } from './MakeReference'
 import { ImageReferences } from './ImageReferences'
 import type { DailyImage, ImageTheme, SyncBackend } from './sync/types'
 
@@ -105,6 +106,8 @@ export function DailyImages({ cloud, day, adding }: { cloud: SyncBackend | null;
             <strong>{t(`imageSource_${image.source}`)}</strong>
             <details className="prompt-fold"><summary>{t('showPrompt')}</summary><span>{image.prompt}</span></details>
             {image.src && <span className="daily-image-actions">
+              <MakeReference cloud={cloud} image={image.id} theme={image.theme ?? theme?.id} kept={image.kept}
+                onKept={() => setImages((list) => list.map((other) => other.id === image.id ? { ...other, kept: true } : other))} />
               <a className="button secondary" href={image.src} download={`${theme?.name || 'image'}-${day}-${image.source}.${image.src.slice(11, image.src.indexOf(';')).replace('jpeg', 'jpg')}`}><Download aria-hidden="true" />{t('saveImage')}</a>
             </span>}
             {image.source === 'dreamina' && <span className="daily-image-actions">
