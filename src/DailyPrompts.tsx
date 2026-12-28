@@ -6,7 +6,7 @@ import { Backdrop } from './Backdrop'
 import { askConfirm } from './dialogStore'
 import { errorText } from './errorText'
 import type { DailyPrompt, PromptResult, SyncBackend } from './sync/types'
-import type { LaterItem } from './types'
+import type { Application, LaterItem } from './types'
 
 const PROMPT_LIMIT = 4000
 
@@ -66,9 +66,10 @@ function PromptSettings({ cloud, item, onSaved, onDeleted, onClose }: {
 }
 
 /** Her daily prompts and what the cloud found or did for them this day; only she sees them, signed in. */
-export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, applied, doneSlot }: {
+export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, applied, doneSlot, onPlaces }: {
   cloud: SyncBackend | null; day: string; /** Grows when she asks for a new prompt. */ adding: number; later: LaterItem[]; onLater: (item: LaterItem) => void
-  onApply: (title: string, url: string) => void; applied: (url: string) => boolean
+  onApply: (title: string, url: string) => void; /** The application to the place, if she applied. */ applied: (url: string) => Application | undefined
+  /** Tells which places today's answers suggest, so their applications are not shown twice. */ onPlaces: (urls: string[]) => void
   /** Where an answer goes once she applied to its place: the Done column. */ doneSlot: HTMLElement | null
 }) {
   const { t } = useTranslation()
@@ -89,6 +90,9 @@ export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, appl
     return () => { live = false; setResults([]) }
   }, [cloud, day])
 
+  const places = results.map((result) => applyPlace(result.result, `${result.prompt}-${day}`).url).join('\n')
+  useEffect(() => { onPlaces(places ? places.split('\n') : []) }, [places]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const [seenAdding, setSeenAdding] = useState(adding)
   if (adding !== seenAdding) { setSeenAdding(adding); setEditing('new') }
 
@@ -100,21 +104,29 @@ export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, appl
     {items.map((item) => {
       const result = results.find((other) => other.prompt === item.id)
       const place = result && applyPlace(result.result, `${item.id}-${day}`)
+      const application = place ? applied(place.url) : undefined
       const card = <section key={item.id} className="daily-images" aria-label={item.name}>
         <div className="daily-images-head">
           <h3><Sparkles aria-hidden="true" />{item.name}</h3>
           <button type="button" className="icon-button" onClick={() => setEditing(item)} aria-label={t('dailyPrompt')}><Settings aria-hidden="true" /></button>
         </div>
-        {result ? <>
+        {result && application && place ? <>
+          {/* Done: one block, the application on top and the answer folded away. */}
+          <button type="button" className="day-application" onClick={() => onApply(place.title, place.url)}>
+            <strong><Check aria-hidden="true" />{t('appliedShort')}{application.works?.length ? ` · ${application.works.join(', ')}` : ''}</strong>
+            <small>{application.title}</small>
+          </button>
+          <details className="prompt-fold"><summary>{t('showAnswer')}</summary><Answer text={result.result} /></details>
+        </> : result ? <>
           <Answer text={result.result} />
           {later.some((other) => other.id === `${item.id}-${day}`)
             ? <p className="later-saved"><BookmarkCheck aria-hidden="true" />{t('savedForLater')}</p>
             : <button type="button" className="add-theme later-button" onClick={() => onLater({ id: `${item.id}-${day}`, day, title: item.name, text: result.result })}><Bookmark aria-hidden="true" />{t('saveForLater')}</button>}
-          {place && <button type="button" className="add-theme later-button" onClick={() => onApply(place.title, place.url)}><Check aria-hidden="true" />{t(applied(place.url) ? 'appliedShort' : 'applyCall')}</button>}
+          {place && <button type="button" className="add-theme later-button" onClick={() => onApply(place.title, place.url)}><Check aria-hidden="true" />{t('applyCall')}</button>}
         </> : <p className="tasks-empty">{t('noPromptResult')}</p>}
       </section>
       // Once she applied to the place of the answer, it is done.
-      return place && applied(place.url) && doneSlot ? createPortal(card, doneSlot, item.id) : card
+      return application && doneSlot ? createPortal(card, doneSlot, item.id) : card
     })}
     {editing && <PromptSettings cloud={cloud} item={editing === 'new' ? null : editing} onSaved={saved}
       onDeleted={(id) => setItems((list) => list.filter((other) => other.id !== id))} onClose={() => setEditing(null)} />}
