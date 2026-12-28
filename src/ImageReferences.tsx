@@ -20,13 +20,14 @@ export function ImageReferences({ cloud, theme }: { cloud: SyncBackend; theme: n
   const load = () => cloud.getImageReferences(theme).then(setReferences).catch((error: Error) => { setReferences([]); setStatus(error.message) })
   useEffect(() => { void load() }, [cloud, theme]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const upload = async (files: FileList | null) => {
-    if (!files?.length) return
+  const upload = async (list: FileList | File[] | null) => {
+    const files = [...(list ?? [])]
+    if (!files.length) return
     setBusy(true)
     setStatus('')
     try {
       const room = MAX_REFERENCES - (references?.length ?? 0)
-      for (const file of [...files].slice(0, Math.max(0, room))) await cloud.addImageReference(theme, file.name.slice(0, 200), 'image/jpeg', await shrink(file))
+      for (const file of files.slice(0, Math.max(0, room))) await cloud.addImageReference(theme, file.name.slice(0, 200), 'image/jpeg', await shrink(file))
       if (files.length > room) setStatus(t('referencesLimit', { count: MAX_REFERENCES }))
       await load()
     } catch (error) {
@@ -36,6 +37,20 @@ export function ImageReferences({ cloud, theme }: { cloud: SyncBackend; theme: n
       if (input.current) input.current.value = ''
     }
   }
+  // Pictures pasted with Ctrl+V while the theme is open are added as references.
+  const pasted = useRef(upload)
+  useEffect(() => { pasted.current = upload })
+  useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      const files = [...(event.clipboardData?.items ?? [])].filter((item) => item.type.startsWith('image/')).map((item) => item.getAsFile()).filter((file): file is File => Boolean(file))
+      if (!files.length) return
+      event.preventDefault()
+      void pasted.current(files)
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [])
+
   const setRole = async (reference: ImageReference, role: string) => {
     const value = role.trim().slice(0, 1000)
     if (value === reference.role) return
