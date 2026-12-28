@@ -52,6 +52,9 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
   // The link of the call just ticked as applied, to ask which works went with it.
   const [askWorks, setAskWorks] = useState<string | null>(null)
   const [calendarOpen, setCalendarOpen] = useState(false)
+  // Each press of an add button at the top asks the images or prompts below to open a new one.
+  const [newTheme, setNewTheme] = useState(0)
+  const [newPrompt, setNewPrompt] = useState(0)
   const [drag, setDrag] = useState<Drag | null>(null)
   const dragRef = useRef<Drag | null>(null)
   const columnsRef = useRef<HTMLDivElement>(null)
@@ -259,6 +262,10 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
     <div className="flow-day">
       <header>
         <h2>{day === dayKey(today) ? `${t('today')} · ` : ''}{dayLabel(day, language, today)}</h2>
+        {cloud && <span className="flow-add-cloud">
+          <button type="button" className="add-theme" onClick={() => setNewTheme((count) => count + 1)}><Plus aria-hidden="true" />{t('imageTheme')}</button>
+          <button type="button" className="add-theme" onClick={() => setNewPrompt((count) => count + 1)}><Plus aria-hidden="true" />{t('dailyPrompt')}</button>
+        </span>}
         <button type="button" className="flow-plus" aria-label={t('addFlow')} aria-expanded={adding === day} onClick={() => { setName(''); setAdding(adding === day ? null : day) }}><Plus aria-hidden="true" /></button>
       </header>
       {adding === day && <form className="flow-add" onSubmit={(event) => { event.preventDefault(); void add() }}>
@@ -285,7 +292,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
         <small>{item.title}</small>
       </button>)}
       {(things.length > 0 || cloud) && <div className={`flow-columns ${drag?.active ? 'dragging' : ''}`} ref={columnsRef}>
-        <div className="flow-column"><h3>{t('notDone')}</h3><DailyImages cloud={cloud} day={day} /><DailyPrompts cloud={cloud} day={day} />{things.filter((thing) => !isFlowDone(thing)).map(chip)}</div>
+        <div className="flow-column"><h3>{t('notDone')}</h3><DailyImages cloud={cloud} day={day} adding={newTheme} /><DailyPrompts cloud={cloud} day={day} adding={newPrompt} />{things.filter((thing) => !isFlowDone(thing)).map(chip)}</div>
         <div className="flow-column"><h3>{t('done')}</h3>{things.filter(isFlowDone).map(chip)}</div>
       </div>}
     </div>

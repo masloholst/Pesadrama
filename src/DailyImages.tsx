@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Copy, ExternalLink, ImageIcon, Plus, Settings, X } from 'lucide-react'
+import { Copy, ExternalLink, ImageIcon, Settings, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { askConfirm } from './dialogStore'
@@ -59,7 +59,7 @@ function ThemeSettings({ cloud, theme, onSaved, onDeleted, onClose }: {
 }
 
 /** The private pictures of the day, one card per theme, made each morning from its prompt; only she sees them, signed in. */
-export function DailyImages({ cloud, day }: { cloud: SyncBackend | null; day: string }) {
+export function DailyImages({ cloud, day, adding }: { cloud: SyncBackend | null; day: string; /** Grows when she asks for a new theme. */ adding: number }) {
   const { t } = useTranslation()
   const [themes, setThemes] = useState<ImageTheme[]>([])
   const [images, setImages] = useState<DailyImage[]>([])
@@ -78,6 +78,9 @@ export function DailyImages({ cloud, day }: { cloud: SyncBackend | null; day: st
     cloud.getDailyImages(day).then((list) => { if (live) setImages(list) }).catch(() => { if (live) setImages([]) })
     return () => { live = false; setImages([]) }
   }, [cloud, day])
+
+  const [seenAdding, setSeenAdding] = useState(adding)
+  if (adding !== seenAdding) { setSeenAdding(adding); setEditing('new') }
 
   if (!cloud) return null
   const copy = (key: string, text: string) => {
@@ -109,7 +112,6 @@ export function DailyImages({ cloud, day }: { cloud: SyncBackend | null; day: st
         </figure>)}
       </section>
     })}
-    {themes.length > 0 && <button type="button" className="add-theme" onClick={() => setEditing('new')}><Plus aria-hidden="true" />{t('addTheme')}</button>}
     {editing && <ThemeSettings cloud={cloud} theme={editing === 'new' ? null : editing} onSaved={saved}
       onDeleted={(id) => setThemes((list) => list.filter((other) => other.id !== id))} onClose={() => setEditing(null)} />}
   </>

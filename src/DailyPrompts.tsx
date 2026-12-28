@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
-import { Plus, Settings, Sparkles, X } from 'lucide-react'
+import { Settings, Sparkles, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { askConfirm } from './dialogStore'
@@ -56,7 +56,7 @@ function PromptSettings({ cloud, item, onSaved, onDeleted, onClose }: {
 }
 
 /** Her daily prompts and what the cloud found or did for them this day; only she sees them, signed in. */
-export function DailyPrompts({ cloud, day }: { cloud: SyncBackend | null; day: string }) {
+export function DailyPrompts({ cloud, day, adding }: { cloud: SyncBackend | null; day: string; /** Grows when she asks for a new prompt. */ adding: number }) {
   const { t } = useTranslation()
   const [items, setItems] = useState<DailyPrompt[]>([])
   const [results, setResults] = useState<PromptResult[]>([])
@@ -75,6 +75,9 @@ export function DailyPrompts({ cloud, day }: { cloud: SyncBackend | null; day: s
     return () => { live = false; setResults([]) }
   }, [cloud, day])
 
+  const [seenAdding, setSeenAdding] = useState(adding)
+  if (adding !== seenAdding) { setSeenAdding(adding); setEditing('new') }
+
   if (!cloud) return null
   const saved = (item: DailyPrompt) => setItems((list) => list.some((other) => other.id === item.id)
     ? list.map((other) => other.id === item.id ? item : other) : [...list, item])
@@ -90,7 +93,6 @@ export function DailyPrompts({ cloud, day }: { cloud: SyncBackend | null; day: s
         {result ? <Answer text={result.result} /> : <p className="tasks-empty">{t('noPromptResult')}</p>}
       </section>
     })}
-    <button type="button" className="add-theme" onClick={() => setEditing('new')}><Plus aria-hidden="true" />{t('addDailyPrompt')}</button>
     {editing && <PromptSettings cloud={cloud} item={editing === 'new' ? null : editing} onSaved={saved}
       onDeleted={(id) => setItems((list) => list.filter((other) => other.id !== id))} onClose={() => setEditing(null)} />}
   </>

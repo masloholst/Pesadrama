@@ -545,6 +545,8 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .daily-images { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; }
 .flow-column .daily-images { margin: 0 0 10px; }
 .add-theme { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px; padding: 6px 12px 6px 8px; border: 1px dashed var(--border); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
+.flow-add-cloud { display: flex; flex: 1; flex-wrap: wrap; gap: 6px; }
+.flow-add-cloud .add-theme { margin: 0; }
 .add-theme svg { width: 15px; height: 15px; }
 .prompt-result { margin: 8px 0 0; font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .prompt-result a { color: var(--text); }
