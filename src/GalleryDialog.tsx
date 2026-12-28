@@ -15,7 +15,8 @@ export function GalleryDialog({ cloud, language, onClose }: { cloud: SyncBackend
   const [items, setItems] = useState<GalleryItem[] | null>(null)
   const [themes, setThemes] = useState<ImageTheme[]>([])
   const [srcs, setSrcs] = useState<Record<number, string>>({})
-  const [shown, setShown] = useState(PAGE)
+  /** How many pictures each theme shows, by theme id. */
+  const [shown, setShown] = useState<Record<string, number>>({})
   const [open, setOpen] = useState<GalleryItem | null>(null)
   const [status, setStatus] = useState('')
 
@@ -25,14 +26,20 @@ export function GalleryDialog({ cloud, language, onClose }: { cloud: SyncBackend
     cloud.getImageThemes().then((list) => { if (live) setThemes(list) }).catch(() => undefined)
     return () => { live = false }
   }, [cloud])
+  // One group per theme, in the order of the themes; pictures of a deleted theme come last.
+  const groups = [...themes.map((theme) => String(theme.id)), 'other'].map((key) => {
+    const list = (items ?? []).filter((item) => key === 'other' ? !themes.some((theme) => theme.id === item.theme) : String(item.theme) === key)
+    return { key, list, visible: list.slice(0, shown[key] ?? PAGE) }
+  }).filter((group) => group.list.length > 0)
+  const visibleIds = groups.flatMap((group) => group.visible.map((item) => item.id)).join(',')
   useEffect(() => {
     let live = true
-    for (const item of (items ?? []).slice(0, shown)) {
+    for (const item of (items ?? []).filter((other) => visibleIds.split(',').includes(String(other.id)))) {
       if (srcs[item.id]) continue
       cloud.getGalleryImage(item.id).then((src) => { if (live) setSrcs((all) => ({ ...all, [item.id]: src })) }).catch(() => undefined)
     }
     return () => { live = false }
-  }, [cloud, items, shown]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cloud, items, visibleIds]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const name = (item: GalleryItem) => themes.find((theme) => theme.id === item.theme)?.name || t('imageOfDay')
   const short = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(language, { month: 'short', day: 'numeric' })
@@ -67,11 +74,15 @@ export function GalleryDialog({ cloud, language, onClose }: { cloud: SyncBackend
       </div>
     </div> : items === null ? <p className="tasks-empty">{t('searchLoading')}</p> : items.length === 0 ? <p className="tasks-empty">{t('noGallery')}</p> : <>
       <p className="tasks-empty">{t('galleryKeepHint')}</p>
-      <div className="gallery-grid">{items.slice(0, shown).map((item) => <button key={item.id} type="button" onClick={() => setOpen(item)} aria-label={`${name(item)} ${short(item.day)}`}>
-        {srcs[item.id] && <img src={srcs[item.id]} alt="" />}
-        <small>{item.kept && '★ '}{name(item)} · {short(item.day)}</small>
-      </button>)}</div>
-      {items.length > shown && <button type="button" className="add-theme gallery-more" onClick={() => setShown(shown + PAGE)}>{t('showMore')}</button>}
+      {groups.map((group) => <section key={group.key} className="gallery-group">
+        <h3>{group.key === 'other' ? t('imageOfDay') : name(group.list[0])} · {group.list.length}</h3>
+        <div className="gallery-grid">{group.visible.map((item) => <button key={item.id} type="button" onClick={() => setOpen(item)} aria-label={`${name(item)} ${short(item.day)}`}>
+          {srcs[item.id] && <img src={srcs[item.id]} alt="" />}
+          <small>{item.kept && '★ '}{short(item.day)} · {t(`imageSource_${item.source}`)}</small>
+        </button>)}</div>
+        {group.list.length > group.visible.length && <button type="button" className="add-theme gallery-more"
+          onClick={() => setShown({ ...shown, [group.key]: group.visible.length + PAGE })}>{t('showMore')}</button>}
+      </section>)}
     </>}
   </div></Backdrop>
 }

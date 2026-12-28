@@ -653,3 +653,6 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .open-call-actions .replace-call { flex: 1 1 140px; width: auto; margin: 0; }
 .open-call-actions .replace-call:disabled { opacity: .6; cursor: default; }
 .flow-done-images { display: contents; }
+
+.gallery-group { margin-top: 14px; }
+.gallery-group h3 { margin: 0 0 8px; font-size: 17px; font-weight: 600; }
