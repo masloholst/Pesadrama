@@ -576,7 +576,7 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .daily-images-head h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; }
 .daily-images-head h3 svg { width: 18px; height: 18px; }
 .daily-image { margin: 12px 0 0; }
-.daily-image img { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(100dvh - 200px); margin: 0 auto; object-fit: contain; border-radius: 10px; }
+.daily-image img { display: block; width: auto; max-width: 100%; height: auto; max-height: max(280px, calc(100dvh - 420px)); margin: 0 auto; object-fit: contain; border-radius: 10px; }
 .daily-image figcaption { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
 .daily-image figcaption span { color: var(--muted); }
 .daily-image-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
