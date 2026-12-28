@@ -1,0 +1,6 @@
+// Cloudflare serves the built site from dist; unknown paths open the app.
+{
+  "name": "pesadrama",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" }
+}
