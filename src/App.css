@@ -627,3 +627,12 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .reference-grid button svg { width: 14px; height: 14px; }
 .image-references .button { display: inline-flex; align-items: center; gap: 8px; }
 .image-references .button svg { width: 18px; height: 18px; }
+
+/* Desktop: use the whole screen, wide dialogs. */
+@media (min-width: 761px) {
+  .app-shell { width: 100%; border-inline: 0; }
+  .page-section { width: min(100% - 80px, 1400px); }
+  .tasks-dialog, .applications-dialog, .import-dialog { width: min(100% - 60px, 1100px); }
+  .search-dialog textarea { min-height: 220px; font-size: 18px; }
+  .reference-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+}
