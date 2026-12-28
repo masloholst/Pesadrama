@@ -153,6 +153,31 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
       if (error) throw error
     },
 
+    async getDailyPrompts() {
+      const { data, error } = await client.from('daily_prompts').select('id, name, prompt').order('id')
+      if (error) throw error
+      return (data ?? []).map((row) => ({ id: row.id as number, name: row.name as string, prompt: row.prompt as string }))
+    },
+
+    async saveDailyPrompt({ id, name, prompt }) {
+      await requireUserId()
+      const query = id === undefined ? client.from('daily_prompts').insert({ name, prompt }) : client.from('daily_prompts').update({ name, prompt }).eq('id', id)
+      const { data, error } = await query.select('id').single()
+      if (error) throw error
+      return data.id as number
+    },
+
+    async deleteDailyPrompt(id) {
+      const { error } = await client.from('daily_prompts').delete().eq('id', id)
+      if (error) throw error
+    },
+
+    async getPromptResults(day) {
+      const { data, error } = await client.from('daily_prompt_results').select('prompt_id, result').eq('day', day)
+      if (error) throw error
+      return (data ?? []).map((row) => ({ prompt: row.prompt_id as number, result: row.result as string }))
+    },
+
     async getDailyImages(day) {
       const { data, error } = await client.from('daily_images').select('theme_id, source, prompt, mime, data').eq('day', day)
       if (error) throw error

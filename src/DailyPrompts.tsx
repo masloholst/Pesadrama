@@ -1,0 +1,97 @@
+import { Fragment, useEffect, useState } from 'react'
+import { Plus, Settings, Sparkles, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { Backdrop } from './Backdrop'
+import { askConfirm } from './dialogStore'
+import { errorText } from './errorText'
+import type { DailyPrompt, PromptResult, SyncBackend } from './sync/types'
+
+const PROMPT_LIMIT = 4000
+
+/** An answer as text, with its web links made clickable. */
+function Answer({ text }: { text: string }) {
+  return <p className="prompt-result">{text.split(/(https?:\/\/[^\s)]+)/g).map((part, index) => index % 2
+    ? <a key={index} href={part} target="_blank" rel="noreferrer">{part}</a>
+    : <Fragment key={index}>{part}</Fragment>)}</p>
+}
+
+/** The name and text of one daily prompt. */
+function PromptSettings({ cloud, item, onSaved, onDeleted, onClose }: {
+  cloud: SyncBackend; item: DailyPrompt | null; onSaved: (item: DailyPrompt) => void; onDeleted: (id: number) => void; onClose: () => void
+}) {
+  const { t } = useTranslation()
+  const [name, setName] = useState(item?.name ?? '')
+  const [prompt, setPrompt] = useState(item?.prompt ?? '')
+  const [status, setStatus] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const save = async () => {
+    setSaving(true)
+    try {
+      const saved = { name: name.trim() || t('dailyPrompt'), prompt: prompt.trim() }
+      onSaved({ id: await cloud.saveDailyPrompt({ id: item?.id, ...saved }), ...saved })
+      onClose()
+    } catch (error) {
+      setStatus(errorText(error))
+      setSaving(false)
+    }
+  }
+  const remove = async () => {
+    if (!item || !await askConfirm(t('deletePromptConfirm', { name: item.name }), t('delete'))) return
+    try { await cloud.deleteDailyPrompt(item.id); onDeleted(item.id); onClose() } catch (error) { setStatus(errorText(error)) }
+  }
+
+  return <Backdrop onClose={onClose}><form className="edit-card tasks-dialog search-dialog" role="dialog" aria-modal="true" aria-labelledby="prompt-title"
+    onSubmit={(event) => { event.preventDefault(); void save() }}>
+    <button type="button" className="modal-close" onClick={onClose} aria-label={t('cancel')}><X size={18} /></button>
+    <h2 id="prompt-title">{t('dailyPrompt')}</h2>
+    <input value={name} maxLength={100} aria-label={t('dailyPromptName')} placeholder={t('dailyPromptName')} onChange={(event) => setName(event.target.value)} />
+    <textarea value={prompt} maxLength={PROMPT_LIMIT} rows={6} aria-label={t('dailyPrompt')} placeholder={t('dailyPromptPlaceholder')} onChange={(event) => setPrompt(event.target.value)} />
+    {status && <p className="tasks-empty" role="status">{status}</p>}
+    <div className="edit-actions">
+      {item && <button type="button" className="button secondary" onClick={() => void remove()}>{t('delete')}</button>}
+      <button className="button primary" disabled={saving || !prompt.trim()}>{t('save')}</button>
+    </div>
+  </form></Backdrop>
+}
+
+/** Her daily prompts and what the cloud found or did for them this day; only she sees them, signed in. */
+export function DailyPrompts({ cloud, day }: { cloud: SyncBackend | null; day: string }) {
+  const { t } = useTranslation()
+  const [items, setItems] = useState<DailyPrompt[]>([])
+  const [results, setResults] = useState<PromptResult[]>([])
+  const [editing, setEditing] = useState<DailyPrompt | 'new' | null>(null)
+
+  useEffect(() => {
+    if (!cloud) return
+    let live = true
+    cloud.getDailyPrompts().then((list) => { if (live) setItems(list) }).catch(() => { if (live) setItems([]) })
+    return () => { live = false }
+  }, [cloud])
+  useEffect(() => {
+    if (!cloud) return
+    let live = true
+    cloud.getPromptResults(day).then((list) => { if (live) setResults(list) }).catch(() => { if (live) setResults([]) })
+    return () => { live = false; setResults([]) }
+  }, [cloud, day])
+
+  if (!cloud) return null
+  const saved = (item: DailyPrompt) => setItems((list) => list.some((other) => other.id === item.id)
+    ? list.map((other) => other.id === item.id ? item : other) : [...list, item])
+
+  return <>
+    {items.map((item) => {
+      const result = results.find((other) => other.prompt === item.id)
+      return <section key={item.id} className="daily-images" aria-label={item.name}>
+        <div className="daily-images-head">
+          <h3><Sparkles aria-hidden="true" />{item.name}</h3>
+          <button type="button" className="icon-button" onClick={() => setEditing(item)} aria-label={t('dailyPrompt')}><Settings aria-hidden="true" /></button>
+        </div>
+        {result ? <Answer text={result.result} /> : <p className="tasks-empty">{t('noPromptResult')}</p>}
+      </section>
+    })}
+    <button type="button" className="add-theme" onClick={() => setEditing('new')}><Plus aria-hidden="true" />{t('addDailyPrompt')}</button>
+    {editing && <PromptSettings cloud={cloud} item={editing === 'new' ? null : editing} onSaved={saved}
+      onDeleted={(id) => setItems((list) => list.filter((other) => other.id !== id))} onClose={() => setEditing(null)} />}
+  </>
+}

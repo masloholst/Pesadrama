@@ -7,6 +7,7 @@ import { askConfirm } from './dialogStore'
 import { dropOrder, flowOn, isFlowDone } from './flow'
 import { openCallId, openCallOn, SEARCH_PAGE, useOpenCalls } from './openCalls'
 import { DailyImages } from './DailyImages'
+import { DailyPrompts } from './DailyPrompts'
 import { AppliedDate, ApplicationsDialog, WorksField } from './ApplicationsDialog'
 import type { SyncBackend } from './sync/types'
 import { dayKey, dayLabel } from './period'
@@ -280,7 +281,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
         <small>{item.title}</small>
       </button>)}
       {(things.length > 0 || cloud) && <div className={`flow-columns ${drag?.active ? 'dragging' : ''}`} ref={columnsRef}>
-        <div className="flow-column"><h3>{t('notDone')}</h3><DailyImages cloud={cloud} day={day} />{things.filter((thing) => !isFlowDone(thing)).map(chip)}</div>
+        <div className="flow-column"><h3>{t('notDone')}</h3><DailyImages cloud={cloud} day={day} /><DailyPrompts cloud={cloud} day={day} />{things.filter((thing) => !isFlowDone(thing)).map(chip)}</div>
         <div className="flow-column"><h3>{t('done')}</h3>{things.filter(isFlowDone).map(chip)}</div>
       </div>}
     </div>

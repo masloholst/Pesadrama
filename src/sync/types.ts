@@ -72,6 +72,13 @@ export interface SyncBackend {
   /** Adds a theme (no id) or changes one; returns its id. */
   saveImageTheme(theme: { id?: number; name: string; prompt: string }): Promise<number>
   deleteImageTheme(id: number): Promise<void>
+  /** Her daily prompts: what the cloud looks for or does every morning. */
+  getDailyPrompts(): Promise<DailyPrompt[]>
+  /** Adds a prompt (no id) or changes one; returns its id. */
+  saveDailyPrompt(item: { id?: number; name: string; prompt: string }): Promise<number>
+  deleteDailyPrompt(id: number): Promise<void>
+  /** The answers the cloud saved for a day. */
+  getPromptResults(day: string): Promise<PromptResult[]>
   /** The private pictures made for a day, in source order. */
   getDailyImages(day: string): Promise<DailyImage[]>
   /** Her private reference pictures of one theme, oldest first. */
@@ -83,6 +90,8 @@ export interface SyncBackend {
   replaceOpenCall(date: string, reason: string): Promise<boolean>
 }
 
+export interface DailyPrompt { id: number; name: string; prompt: string }
+export interface PromptResult { prompt: number; result: string }
 export interface ImageTheme { id: number; name: string; prompt: string }
 
 export interface ImageReference { id: number; name: string; /** A data: URL. */ src: string }
