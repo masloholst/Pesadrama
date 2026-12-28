@@ -90,6 +90,7 @@ export interface SyncBackend {
   getImageReferences(theme: number): Promise<ImageReference[]>
   addImageReference(theme: number, name: string, mime: string, data: string): Promise<void>
   deleteImageReference(id: number): Promise<void>
+  setReferenceRole(id: number, role: string): Promise<void>
   /** Asks the search for another call that day, saying why this one did not fit.
    * True when the search was started; false when it is saved and starts at the next run. */
   replaceOpenCall(date: string, reason: string): Promise<boolean>
@@ -99,7 +100,7 @@ export interface DailyPrompt { id: number; name: string; prompt: string }
 export interface PromptResult { prompt: number; result: string }
 export interface ImageTheme { id: number; name: string; prompt: string }
 
-export interface ImageReference { id: number; name: string; /** A data: URL. */ src: string }
+export interface ImageReference { id: number; name: string; /** What it is for, such as background or colour; empty for the whole look. */ role: string; /** A data: URL. */ src: string }
 
 export interface GalleryItem { id: number; day: string; theme: number | null; source: DailyImage['source']; prompt: string }
 

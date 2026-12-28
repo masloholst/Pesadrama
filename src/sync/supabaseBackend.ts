@@ -210,14 +210,19 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
     },
 
     async getImageReferences(theme) {
-      const { data, error } = await client.from('image_references').select('id, name, mime, data').eq('theme_id', theme).order('id')
+      const { data, error } = await client.from('image_references').select('id, name, role, mime, data').eq('theme_id', theme).order('id')
       if (error) throw error
-      return (data ?? []).map((row) => ({ id: row.id as number, name: row.name as string, src: `data:${row.mime as string};base64,${row.data as string}` }))
+      return (data ?? []).map((row) => ({ id: row.id as number, name: row.name as string, role: (row.role as string | null) ?? '', src: `data:${row.mime as string};base64,${row.data as string}` }))
     },
 
     async addImageReference(theme, name, mime, data) {
       await requireUserId()
       const { error } = await client.from('image_references').insert({ theme_id: theme, name, mime, data })
+      if (error) throw error
+    },
+
+    async setReferenceRole(id, role) {
+      const { error } = await client.from('image_references').update({ role }).eq('id', id)
       if (error) throw error
     },
 

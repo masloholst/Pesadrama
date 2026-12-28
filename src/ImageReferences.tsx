@@ -7,6 +7,8 @@ import type { ImageReference, SyncBackend } from './sync/types'
 
 const MAX_SIDE = 1280
 const MAX_REFERENCES = 12
+/** Ready answers to "what is this reference for"; she can also type her own. */
+const ROLES = ['background', 'character', 'animals', 'colour', 'light', 'pose', 'composition']
 
 /** A picture made smaller and turned into JPEG base64 (without the data: prefix), so it fits in the cloud. */
 async function shrink(file: File) {
@@ -47,6 +49,12 @@ export function ImageReferences({ cloud, theme }: { cloud: SyncBackend; theme: n
       if (input.current) input.current.value = ''
     }
   }
+  const setRole = async (reference: ImageReference, role: string) => {
+    const value = role.trim().slice(0, 40)
+    if (value === reference.role) return
+    setReferences((list) => list?.map((other) => other.id === reference.id ? { ...other, role: value } : other) ?? null)
+    try { await cloud.setReferenceRole(reference.id, value) } catch (error) { setStatus(errorText(error)) }
+  }
   const remove = async (reference: ImageReference) => {
     if (!await askConfirm(t('deleteReferenceConfirm'), t('delete'))) return
     try { await cloud.deleteImageReference(reference.id); await load() } catch (error) { setStatus(errorText(error)) }
@@ -57,7 +65,11 @@ export function ImageReferences({ cloud, theme }: { cloud: SyncBackend; theme: n
     {references && references.length > 0 && <div className="reference-grid">{references.map((reference) => <figure key={reference.id}>
       <img src={reference.src} alt={reference.name} />
       <button type="button" aria-label={`${t('delete')} ${reference.name}`} onClick={() => void remove(reference)}><X aria-hidden="true" /></button>
+      <input className="reference-role" list="reference-roles" defaultValue={reference.role} placeholder={t('referenceFor')} aria-label={t('referenceFor')}
+        maxLength={40} onBlur={(event) => void setRole(reference, event.target.value)} />
     </figure>)}</div>}
+    <datalist id="reference-roles">{ROLES.map((role) => <option key={role} value={t(`referenceRole_${role}`)} />)}</datalist>
+    {references && references.length > 0 && <p className="tasks-empty">{t('referenceRolesHint')}</p>}
     <input ref={input} type="file" accept="image/*" multiple hidden onChange={(event) => void upload(event.target.files)} />
     <button type="button" className="button secondary" disabled={busy || references === null || references.length >= MAX_REFERENCES} onClick={() => input.current?.click()}>
       <ImagePlus aria-hidden="true" />{busy ? t('searchLoading') : t('addReferences')}</button>

@@ -30,6 +30,7 @@ function createFakeServer() {
       deleteDailyPrompt: async () => {},
       getPromptResults: async () => [],
       getGallery: async () => [],
+      setReferenceRole: async () => {},
       getGalleryImage: async () => '',
       deleteGalleryImage: async () => {},
       getImageThemes: async () => [],
