@@ -26,9 +26,11 @@ function ThemeSettings({ cloud, theme, onSaved, onDeleted, onClose }: {
     try {
       const saved = { name: name.trim() || t('imageOfDay'), prompt: prompt.trim() }
       const newId = await cloud.saveImageTheme({ id, ...saved })
-      setId(newId)
       onSaved({ id: newId, ...saved })
-      setStatus(t('imageSaved'))
+      // A new theme stays open, so references can be added to it; a changed one is done.
+      if (id !== undefined) return onClose()
+      setId(newId)
+      setStatus(t('themeSavedAddReferences'))
     } catch (error) {
       setStatus(errorText(error))
     } finally {
