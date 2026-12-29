@@ -177,6 +177,23 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
       if (error) throw error
     },
 
+    async getPromptImages(prompt) {
+      const { data, error } = await client.from('daily_prompt_images').select('id, name, mime, data').eq('prompt_id', prompt).order('id')
+      if (error) throw error
+      return (data ?? []).map((row) => ({ id: row.id as number, name: row.name as string, src: 'data:' + (row.mime as string) + ';base64,' + (row.data as string) }))
+    },
+
+    async addPromptImage(prompt, name, mime, data) {
+      await requireUserId()
+      const { error } = await client.from('daily_prompt_images').insert({ prompt_id: prompt, name, mime, data })
+      if (error) throw error
+    },
+
+    async deletePromptImage(id) {
+      const { error } = await client.from('daily_prompt_images').delete().eq('id', id)
+      if (error) throw error
+    },
+
     async getPromptResults(day) {
       const { data, error } = await client.from('daily_prompt_results').select('prompt_id, result').eq('day', day)
       if (error) throw error

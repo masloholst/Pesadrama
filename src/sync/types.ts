@@ -79,6 +79,10 @@ export interface SyncBackend {
   /** Adds a prompt (no id) or changes one; returns its id. */
   saveDailyPrompt(item: { id?: number; name: string; prompt: string }): Promise<number>
   deleteDailyPrompt(id: number): Promise<void>
+  /** Screenshots she added to a prompt, oldest first; the morning task looks at them. */
+  getPromptImages(prompt: number): Promise<PromptImage[]>
+  addPromptImage(prompt: number, name: string, mime: string, data: string): Promise<void>
+  deletePromptImage(id: number): Promise<void>
   /** The answers the cloud saved for a day. */
   getPromptResults(day: string): Promise<PromptResult[]>
   /** Every picture made so far (not the prompts), newest first, without the picture itself. */
@@ -103,6 +107,7 @@ export interface SyncBackend {
 }
 
 export interface DailyPrompt { id: number; name: string; prompt: string }
+export interface PromptImage { id: number; name: string; /** A data: URL. */ src: string }
 export interface PromptResult { prompt: number; result: string }
 /** A theme makes pictures every day; a character (character true) makes none, but its lore (prompt) and references go into every picture. */
 export interface ImageTheme { id: number; name: string; prompt: string; avoid: string; character: boolean }

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { askConfirm } from './dialogStore'
 import { errorText } from './errorText'
+import { PromptImages, type PendingImage } from './PromptImages'
 import type { DailyPrompt, PromptResult, SyncBackend } from './sync/types'
 import type { Application, LaterItem, SeenItem } from './types'
 
@@ -34,12 +35,15 @@ function PromptSettings({ cloud, item, onSaved, onDeleted, onClose }: {
   const [prompt, setPrompt] = useState(item?.prompt ?? '')
   const [status, setStatus] = useState('')
   const [saving, setSaving] = useState(false)
+  const [pending, setPending] = useState<PendingImage[]>([])
 
   const save = async () => {
     setSaving(true)
     try {
       const saved = { name: name.trim() || t('dailyPrompt'), prompt: prompt.trim() }
-      onSaved({ id: await cloud.saveDailyPrompt({ id: item?.id, ...saved }), ...saved })
+      const id = await cloud.saveDailyPrompt({ id: item?.id, ...saved })
+      for (const image of pending) await cloud.addPromptImage(id, image.name, 'image/jpeg', image.data)
+      onSaved({ id, ...saved })
       onClose()
     } catch (error) {
       setStatus(errorText(error))
@@ -57,6 +61,7 @@ function PromptSettings({ cloud, item, onSaved, onDeleted, onClose }: {
     <h2 id="prompt-title">{t('dailyPrompt')}</h2>
     <input value={name} maxLength={100} aria-label={t('dailyPromptName')} placeholder={t('dailyPromptName')} onChange={(event) => setName(event.target.value)} />
     <textarea value={prompt} maxLength={PROMPT_LIMIT} rows={6} aria-label={t('dailyPrompt')} placeholder={t('dailyPromptPlaceholder')} onChange={(event) => setPrompt(event.target.value)} />
+    <PromptImages cloud={cloud} prompt={item?.id ?? null} pending={pending} onPending={setPending} />
     {status && <p className="tasks-empty" role="status">{status}</p>}
     <div className="edit-actions">
       {item && <button type="button" className="button secondary" onClick={() => void remove()}>{t('delete')}</button>}
