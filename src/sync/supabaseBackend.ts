@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import { AuthFailure, type AuthFailureReason } from './types'
-import type { AuthUser, DailyImage, PullResult, SyncBackend, SyncCollection, SyncRecord } from './types'
+import type { AuthUser, DailyImage, DailyPrompt, PullResult, SyncBackend, SyncCollection, SyncRecord } from './types'
 
 // The only file that knows about Supabase. Table and policies: supabase/migrations/001_journal_records.sql.
 
@@ -159,9 +159,14 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
     },
 
     async getDailyPrompts() {
-      const { data, error } = await client.from('daily_prompts').select('id, name, prompt').order('id')
+      const { data, error } = await client.from('daily_prompts').select('id, name, prompt, rerun').order('id')
       if (error) throw error
-      return (data ?? []).map((row) => ({ id: row.id as number, name: row.name as string, prompt: row.prompt as string }))
+      return (data ?? []).map((row) => ({ id: row.id as number, name: row.name as string, prompt: row.prompt as string, rerun: (row.rerun as DailyPrompt['rerun']) ?? null }))
+    },
+
+    async askPromptRerun(id, ask) {
+      const { error } = await client.rpc('ask_prompt_rerun', { p_prompt: id, p_ask: ask })
+      if (error) throw error
     },
 
     async saveDailyPrompt({ id, name, prompt }) {

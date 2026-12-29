@@ -29,6 +29,7 @@ function createFakeServer() {
       getDailyPrompts: async () => [],
       saveDailyPrompt: async () => 1,
       deleteDailyPrompt: async () => {},
+      askPromptRerun: async () => {},
       getPromptImages: async () => [],
       addPromptImage: async () => {},
       deletePromptImage: async () => {},

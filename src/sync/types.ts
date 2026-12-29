@@ -79,6 +79,8 @@ export interface SyncBackend {
   /** Adds a prompt (no id) or changes one; returns its id. */
   saveDailyPrompt(item: { id?: number; name: string; prompt: string }): Promise<number>
   deleteDailyPrompt(id: number): Promise<void>
+  /** Asks her computer to do a prompt again today (or takes the ask back). */
+  askPromptRerun(id: number, ask: boolean): Promise<void>
   /** Screenshots she added to a prompt, oldest first; the morning task looks at them. */
   getPromptImages(prompt: number): Promise<PromptImage[]>
   addPromptImage(prompt: number, name: string, mime: string, data: string): Promise<void>
@@ -106,7 +108,7 @@ export interface SyncBackend {
   replaceApplications(items: { id: string; day: string; title: string; url: string; works: string; status: string }[]): Promise<void>
 }
 
-export interface DailyPrompt { id: number; name: string; prompt: string }
+export interface DailyPrompt { id: number; name: string; prompt: string; /** Asked to be done again today, and whether her computer is doing it. */ rerun?: 'asked' | 'running' | null }
 export interface PromptImage { id: number; name: string; /** A data: URL. */ src: string }
 export interface PromptResult { prompt: number; result: string }
 /** A theme makes pictures every day; a character (character true) makes none, but its lore (prompt) and references go into every picture. */

@@ -671,3 +671,8 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .flow-done-images > .daily-images .day-seen strong { color: var(--muted); }
 .feedback-pictures { display: flex; flex-wrap: wrap; gap: 8px; }
 .feedback-pictures .feedback-picture img { max-width: 160px; max-height: 160px; }
+
+.prompt-head-actions { display: inline-flex; gap: 4px; align-items: center; }
+.prompt-rerun.spinning svg { animation: prompt-spin 1.4s linear infinite; }
+@keyframes prompt-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .prompt-rerun.spinning svg { animation: none; } }

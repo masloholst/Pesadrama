@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Bookmark, BookmarkCheck, Check, Eye, Settings, Sparkles, X } from 'lucide-react'
+import { Bookmark, BookmarkCheck, Check, Eye, RefreshCw, Settings, Sparkles, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { askConfirm } from './dialogStore'
@@ -10,6 +10,9 @@ import type { DailyPrompt, PromptResult, SyncBackend } from './sync/types'
 import type { Application, LaterItem, SeenItem } from './types'
 
 const PROMPT_LIMIT = 4000
+
+/** Today on this device, as YYYY-MM-DD. */
+const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-') }
 
 /** An answer as text, with its web links made clickable. */
 export function Answer({ text }: { text: string }) {
@@ -96,6 +99,25 @@ export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, appl
     return () => { live = false; setResults([]) }
   }, [cloud, day])
 
+  // While a prompt is being done again, look for its new answer every 20 seconds.
+  const waiting = items.some((item) => item.rerun)
+  useEffect(() => {
+    if (!cloud || !waiting) return
+    const timer = window.setInterval(() => {
+      cloud.getDailyPrompts().then(setItems).catch(() => {})
+      cloud.getPromptResults(day).then(setResults).catch(() => {})
+    }, 20000)
+    return () => window.clearInterval(timer)
+  }, [cloud, day, waiting])
+  const [rerunError, setRerunError] = useState('')
+  const rerun = async (item: DailyPrompt) => {
+    const ask = !item.rerun
+    setRerunError('')
+    setItems((list) => list.map((other) => other.id === item.id ? { ...other, rerun: ask ? 'asked' : null } : other))
+    try { await cloud?.askPromptRerun(item.id, ask) } catch (error) { setRerunError(errorText(error)) }
+  }
+  const isToday = day === today()
+
   const places = results.map((result) => applyPlace(result.result, `${result.prompt}-${day}`).url).join('\n')
   useEffect(() => { onPlaces(places ? places.split('\n') : []) }, [places]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -115,8 +137,14 @@ export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, appl
       const card = <section key={item.id} className="daily-images" aria-label={item.name}>
         <div className="daily-images-head">
           <h3><Sparkles aria-hidden="true" />{item.name}</h3>
-          <button type="button" className="icon-button" onClick={() => setEditing(item)} aria-label={t('dailyPrompt')}><Settings aria-hidden="true" /></button>
+          <span className="prompt-head-actions">
+            {isToday && <button type="button" className={item.rerun ? 'icon-button prompt-rerun spinning' : 'icon-button prompt-rerun'} onClick={() => void rerun(item)}
+              aria-label={t(item.rerun ? 'rerunCancel' : 'rerunPrompt')} title={t(item.rerun ? 'rerunCancel' : 'rerunPrompt')}><RefreshCw aria-hidden="true" /></button>}
+            <button type="button" className="icon-button" onClick={() => setEditing(item)} aria-label={t('dailyPrompt')}><Settings aria-hidden="true" /></button>
+          </span>
         </div>
+        {item.rerun && <p className="tasks-empty" role="status">{t(item.rerun === 'running' ? 'rerunRunning' : 'rerunAsked')}</p>}
+        {rerunError && <p className="tasks-empty" role="status">{rerunError}</p>}
         {result && application && place ? <>
           {/* Done: one block, the application on top and the answer folded away. */}
           <button type="button" className="day-application" onClick={() => onApply(place.title, place.url)}>
