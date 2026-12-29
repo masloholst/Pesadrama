@@ -13,8 +13,8 @@ import type { DailyImage, ImageTheme, SyncBackend } from './sync/types'
 const PROMPT_LIMIT = 4000
 
 /** One theme's name, prompt and references. A new theme is saved first, then takes references. */
-function ThemeSettings({ cloud, theme, onSaved, onDeleted, onClose }: {
-  cloud: SyncBackend; theme: ImageTheme | null; onSaved: (theme: ImageTheme) => void; onDeleted: (id: number) => void; onClose: () => void
+function ThemeSettings({ cloud, theme, character, onSaved, onDeleted, onClose }: {
+  cloud: SyncBackend; theme: ImageTheme | null; character: boolean; onSaved: (theme: ImageTheme) => void; onDeleted: (id: number) => void; onClose: () => void
 }) {
   const { t } = useTranslation()
   const [id, setId] = useState(theme?.id)
@@ -27,7 +27,7 @@ function ThemeSettings({ cloud, theme, onSaved, onDeleted, onClose }: {
   const save = async () => {
     setSaving(true)
     try {
-      const saved = { name: name.trim() || t('imageOfDay'), prompt: prompt.trim(), avoid: avoid.trim() }
+      const saved = { name: name.trim() || t(character ? 'character' : 'imageOfDay'), prompt: prompt.trim(), avoid: avoid.trim(), character }
       const newId = await cloud.saveImageTheme({ id, ...saved })
       onSaved({ id: newId, ...saved })
       // A new theme stays open, so references can be added to it; a changed one is done.
@@ -48,9 +48,10 @@ function ThemeSettings({ cloud, theme, onSaved, onDeleted, onClose }: {
   return <Backdrop onClose={onClose}><form className="edit-card tasks-dialog search-dialog" role="dialog" aria-modal="true" aria-labelledby="theme-title"
     onSubmit={(event) => { event.preventDefault(); void save() }}>
     <button type="button" className="modal-close" onClick={onClose} aria-label={t('cancel')}><X size={18} /></button>
-    <h2 id="theme-title">{t('imageSettings')}</h2>
-    <input value={name} maxLength={100} aria-label={t('themeName')} placeholder={t('themeName')} onChange={(event) => { setName(event.target.value); setStatus('') }} />
-    <textarea value={prompt} maxLength={PROMPT_LIMIT} rows={6} aria-label={t('imageSettings')} placeholder={t('imagePlaceholder')}
+    <h2 id="theme-title">{t(character ? 'character' : 'imageSettings')}</h2>
+    {character && <p className="tasks-empty">{t('characterHelp')}</p>}
+    <input value={name} maxLength={100} aria-label={t(character ? 'characterName' : 'themeName')} placeholder={t(character ? 'characterName' : 'themeName')} onChange={(event) => { setName(event.target.value); setStatus('') }} />
+    <textarea value={prompt} maxLength={PROMPT_LIMIT} rows={6} aria-label={t(character ? 'characterLore' : 'imageSettings')} placeholder={t(character ? 'characterLore' : 'imagePlaceholder')}
       onChange={(event) => { setPrompt(event.target.value); setStatus('') }} />
     <label className="field"><span>{t('themeAvoid')}</span>
       <textarea value={avoid} maxLength={PROMPT_LIMIT} rows={3} placeholder={t('themeAvoidPlaceholder')} onChange={(event) => { setAvoid(event.target.value); setStatus('') }} /></label>
@@ -106,13 +107,13 @@ function PictureFeedback({ cloud, image, onSaved }: { cloud: SyncBackend; image:
 }
 
 /** The private pictures of the day, one card per theme, made each morning from its prompt; only she sees them, signed in. */
-export function DailyImages({ cloud, day, adding, doneSlot }: {
-  cloud: SyncBackend | null; day: string; /** Grows when she asks for a new theme. */ adding: number; /** Where the pictures with a note go: the Done column. */ doneSlot: HTMLElement | null
+export function DailyImages({ cloud, day, adding, addingCharacter, doneSlot }: {
+  cloud: SyncBackend | null; day: string; /** Grows when she asks for a new theme. */ adding: number; /** Grows when she asks for a new character. */ addingCharacter: number; /** Where the pictures with a note go: the Done column. */ doneSlot: HTMLElement | null
 }) {
   const { t } = useTranslation()
   const [themes, setThemes] = useState<ImageTheme[]>([])
   const [images, setImages] = useState<DailyImage[]>([])
-  const [editing, setEditing] = useState<ImageTheme | 'new' | null>(null)
+  const [editing, setEditing] = useState<ImageTheme | 'new' | 'newCharacter' | null>(null)
 
   useEffect(() => {
     if (!cloud) return
@@ -129,11 +130,15 @@ export function DailyImages({ cloud, day, adding, doneSlot }: {
 
   const [seenAdding, setSeenAdding] = useState(adding)
   if (adding !== seenAdding) { setSeenAdding(adding); setEditing('new') }
+  const [seenAddingCharacter, setSeenAddingCharacter] = useState(addingCharacter)
+  if (addingCharacter !== seenAddingCharacter) { setSeenAddingCharacter(addingCharacter); setEditing('newCharacter') }
 
   if (!cloud) return null
   const saved = (theme: ImageTheme) => setThemes((list) => list.some((other) => other.id === theme.id)
     ? list.map((other) => other.id === theme.id ? theme : other) : [...list, theme])
-  const shown: (ImageTheme | null)[] = themes.length ? themes : [null]
+  const characters = themes.filter((theme) => theme.character)
+  const plain = themes.filter((theme) => !theme.character)
+  const shown: (ImageTheme | null)[] = plain.length ? plain : [null]
 
   // A picture she wrote a note about or made a reference is dealt with: it moves to the Done column.
   const isDone = (image: DailyImage) => Boolean(image.src && (image.feedback || image.feedbackImage || image.kept))
@@ -160,6 +165,8 @@ export function DailyImages({ cloud, day, adding, doneSlot }: {
       </section>
 
   return <>
+    {characters.length > 0 && <div className="characters-row" aria-label={t('characters')}><span>{t('characters')}:</span>
+      {characters.map((character) => <button key={character.id} type="button" className="add-theme" onClick={() => setEditing(character)}><Settings aria-hidden="true" />{character.name}</button>)}</div>}
     {shown.map((theme) => {
       const own = images.filter((image) => theme ? image.theme === theme.id : true)
       const todo = own.filter((image) => !isDone(image))
@@ -169,7 +176,7 @@ export function DailyImages({ cloud, day, adding, doneSlot }: {
       const done = images.filter((image) => (theme ? image.theme === theme.id : true) && isDone(image))
       return done.length ? section(theme, done, true) : null
     }), doneSlot)}
-    {editing && <ThemeSettings cloud={cloud} theme={editing === 'new' ? null : editing} onSaved={saved}
+    {editing && <ThemeSettings cloud={cloud} theme={typeof editing === 'string' ? null : editing} character={editing === 'newCharacter' || (typeof editing !== 'string' && editing.character)} onSaved={saved}
       onDeleted={(id) => setThemes((list) => list.filter((other) => other.id !== id))} onClose={() => setEditing(null)} />}
   </>
 }

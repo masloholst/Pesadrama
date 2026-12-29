@@ -135,9 +135,9 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
     },
 
     async getImageThemes() {
-      const { data, error } = await client.from('image_themes').select('id, name, prompt, avoid').order('id')
+      const { data, error } = await client.from('image_themes').select('id, name, prompt, avoid, character').order('id')
       if (error) throw error
-      return (data ?? []).map((row) => ({ id: row.id as number, name: row.name as string, prompt: row.prompt as string, avoid: (row.avoid as string | null) ?? '' }))
+      return (data ?? []).map((row) => ({ id: row.id as number, name: row.name as string, prompt: row.prompt as string, avoid: (row.avoid as string | null) ?? '', character: Boolean(row.character) }))
     },
 
     async setImageFeedback(id, feedback, picture) {
@@ -145,9 +145,9 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
       if (error) throw error
     },
 
-    async saveImageTheme({ id, name, prompt, avoid }) {
+    async saveImageTheme({ id, name, prompt, avoid, character }) {
       await requireUserId()
-      const query = id === undefined ? client.from('image_themes').insert({ name, prompt, avoid }) : client.from('image_themes').update({ name, prompt, avoid }).eq('id', id)
+      const query = id === undefined ? client.from('image_themes').insert({ name, prompt, avoid, character }) : client.from('image_themes').update({ name, prompt, avoid, character }).eq('id', id)
       const { data, error } = await query.select('id').single()
       if (error) throw error
       return data.id as number

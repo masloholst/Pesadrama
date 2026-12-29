@@ -70,7 +70,7 @@ export interface SyncBackend {
   /** Her themes of the image of the day, oldest first; each makes its own pictures every morning. */
   getImageThemes(): Promise<ImageTheme[]>
   /** Adds a theme (no id) or changes one; returns its id. */
-  saveImageTheme(theme: { id?: number; name: string; prompt: string; avoid: string }): Promise<number>
+  saveImageTheme(theme: { id?: number; name: string; prompt: string; avoid: string; character: boolean }): Promise<number>
   /** Her note under a made picture; the morning task takes it into account. */
   setImageFeedback(id: number, feedback: string, picture?: string): Promise<void>
   deleteImageTheme(id: number): Promise<void>
@@ -104,7 +104,8 @@ export interface SyncBackend {
 
 export interface DailyPrompt { id: number; name: string; prompt: string }
 export interface PromptResult { prompt: number; result: string }
-export interface ImageTheme { id: number; name: string; prompt: string; avoid: string }
+/** A theme makes pictures every day; a character (character true) makes none, but its lore (prompt) and references go into every picture. */
+export interface ImageTheme { id: number; name: string; prompt: string; avoid: string; character: boolean }
 
 export interface ImageReference { id: number; name: string; /** What it is for, such as background or colour; empty for the whole look. */ role: string; /** A data: URL. */ src: string }
 

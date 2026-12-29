@@ -63,6 +63,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
   const [galleryOpen, setGalleryOpen] = useState(false)
   // Each press of an add button at the top asks the images or prompts below to open a new one.
   const [newTheme, setNewTheme] = useState(0)
+  const [newCharacter, setNewCharacter] = useState(0)
   const [newPrompt, setNewPrompt] = useState(0)
   const [drag, setDrag] = useState<Drag | null>(null)
   const dragRef = useRef<Drag | null>(null)
@@ -323,6 +324,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
         <h2>{day === dayKey(today) ? `${t('today')} · ` : ''}{dayLabel(day, language, today)}</h2>
         {cloud && <span className="flow-add-cloud">
           <button type="button" className="add-theme" onClick={() => setNewTheme((count) => count + 1)}><Plus aria-hidden="true" />{t('imageTheme')}</button>
+          <button type="button" className="add-theme" onClick={() => setNewCharacter((count) => count + 1)}><Plus aria-hidden="true" />{t('character')}</button>
           <button type="button" className="add-theme" onClick={() => setNewPrompt((count) => count + 1)}><Plus aria-hidden="true" />{t('dailyPrompt')}</button>
         </span>}
         <button type="button" className="flow-plus" aria-label={t('addFlow')} aria-expanded={adding === day} onClick={() => { setName(''); setAdding(adding === day ? null : day) }}><Plus aria-hidden="true" /></button>
@@ -348,7 +350,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
         </div>}
       {!(things.length > 0 || cloud) && appliedLines}
       {(things.length > 0 || cloud) && <div className={`flow-columns ${drag?.active ? 'dragging' : ''}`} ref={columnsRef}>
-        <div className="flow-column"><h3>{t('notDone')}</h3><DailyImages cloud={cloud} day={day} adding={newTheme} doneSlot={doneSlot} /><DailyPrompts cloud={cloud} day={day} adding={newPrompt} onApply={(title, url) => void applyFromPrompt(title, url)}
+        <div className="flow-column"><h3>{t('notDone')}</h3><DailyImages cloud={cloud} day={day} adding={newTheme} addingCharacter={newCharacter} doneSlot={doneSlot} /><DailyPrompts cloud={cloud} day={day} adding={newPrompt} onApply={(title, url) => void applyFromPrompt(title, url)}
           seen={seen} onSeen={(item) => void onSeen(seen.some((other) => other.id === item.id) ? seen.filter((other) => other.id !== item.id) : [...seen, item])} applied={appliedHere} doneSlot={doneSlot} onPlaces={setAnswerPlaces}
           later={later} onLater={(item) => void onLater([...later.filter((other) => other.id !== item.id), item])} />{things.filter((thing) => !isFlowDone(thing) && !fixed(thing.id)).map(chip)}</div>
         <div className="flow-column"><h3>{t('done')}</h3>{appliedLines}<div ref={setDoneSlot} className="flow-done-images" />{things.filter(isFlowDone).map(chip)}</div>
