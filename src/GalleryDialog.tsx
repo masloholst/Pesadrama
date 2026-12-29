@@ -64,7 +64,7 @@ export function GalleryDialog({ cloud, language, onClose }: { cloud: SyncBackend
     {status && <p className="tasks-empty" role="status">{status}</p>}
     {open ? <div className="gallery-view">
       {srcs[open.id] ? <img src={srcs[open.id]} alt={open.prompt} /> : <p>{t('searchLoading')}</p>}
-      <p><strong>{name(open)}</strong> · {short(open.day)} · {t(`imageSource_${open.source}`)}</p>
+      <p><strong>{name(open)}</strong> · {short(open.day)} · {open.label || t(`imageSource_${open.source}`)}</p>
       <details className="prompt-fold"><summary>{t('showPrompt')}</summary><p>{open.prompt}</p></details>
       <div className="edit-actions">
         <button type="button" className="button secondary" onClick={() => setOpen(null)}><ArrowLeft aria-hidden="true" />{t('back')}</button>
@@ -78,7 +78,7 @@ export function GalleryDialog({ cloud, language, onClose }: { cloud: SyncBackend
         <h3>{group.key === 'other' ? t('imageOfDay') : name(group.list[0])} · {group.list.length}</h3>
         <div className="gallery-grid">{group.visible.map((item) => <button key={item.id} type="button" onClick={() => setOpen(item)} aria-label={`${name(item)} ${short(item.day)}`}>
           {srcs[item.id] && <img src={srcs[item.id]} alt="" />}
-          <small>{item.kept && '★ '}{short(item.day)} · {t(`imageSource_${item.source}`)}</small>
+          <small>{item.kept && '★ '}{short(item.day)} · {item.label || t(`imageSource_${item.source}`)}</small>
         </button>)}</div>
         {group.list.length > group.visible.length && <button type="button" className="add-theme gallery-more"
           onClick={() => setShown({ ...shown, [group.key]: group.visible.length + PAGE })}>{t('showMore')}</button>}

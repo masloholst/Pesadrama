@@ -152,7 +152,7 @@ export function DailyImages({ cloud, day, adding, addingCharacter, doneSlot }: {
         {own.map((image) => <figure key={image.source} className="daily-image">
           {image.src && <img src={image.src} alt={image.prompt} loading="lazy" />}
           <figcaption>
-            <strong>{t(`imageSource_${image.source}`)}</strong>
+            <strong>{image.label || t(`imageSource_${image.source}`)}</strong>
             <details className="prompt-fold"><summary>{t('showPrompt')}</summary><span>{image.prompt}</span></details>
             {image.src && <span className="daily-image-actions">
               <MakeReference cloud={cloud} image={image.id} theme={image.theme ?? theme?.id} kept={image.kept}
