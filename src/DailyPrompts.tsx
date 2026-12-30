@@ -16,9 +16,20 @@ const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth(
 
 /** An answer as text, with its web links made clickable. */
 export function Answer({ text }: { text: string }) {
-  return <p className="prompt-result">{text.split(/(https?:\/\/[^\s)]+)/g).map((part, index) => index % 2
+  return <p className="prompt-result">{text.replace(/\*\*/g, '').split(/(https?:\/\/[^\s)]+)/g).map((part, index) => index % 2
     ? <a key={index} href={part} target="_blank" rel="noreferrer">{part}</a>
     : <Fragment key={index}>{part}</Fragment>)}</p>
+}
+
+/** The places of an answer that lists several, one per paragraph with a link; fewer than two means it suggests one place. */
+function answerPlaces(text: string) {
+  return text.split(/\n\s*\n/).map((block) => {
+    const url = block.match(/https?:\/\/[^\s)]+/)?.[0]
+    if (!url) return null
+    const first = (block.split('\n').find((line) => line.trim()) ?? '').replace(/https?:\/\/[^\s)]+/g, '').replace(/\*\*/g, '')
+    const title = first.replace(/^\s*\d+[.)]\s*/, '').split(/\s+[—–]\s+/)[0].replace(/[\s:;,.-]+$/, '').trim().slice(0, 300)
+    return { block, url, title: title || url }
+  }).filter((item): item is { block: string; url: string; title: string } => item !== null)
 }
 
 /** The place an answer suggests: its first link, and a name from its first line. Without a link the answer itself stands for it. */
@@ -118,7 +129,8 @@ export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, appl
   }
   const isToday = day === today()
 
-  const places = results.map((result) => applyPlace(result.result, `${result.prompt}-${day}`).url).join('\n')
+  // An answer with several places keeps its applications in the Done column, so only single-place answers are counted here.
+  const places = results.filter((result) => answerPlaces(result.result).length < 2).map((result) => applyPlace(result.result, `${result.prompt}-${day}`).url).join('\n')
   useEffect(() => { onPlaces(places ? places.split('\n') : []) }, [places]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const [seenAdding, setSeenAdding] = useState(adding)
@@ -131,7 +143,8 @@ export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, appl
   return <>
     {items.map((item) => {
       const result = results.find((other) => other.prompt === item.id)
-      const place = result && applyPlace(result.result, `${item.id}-${day}`)
+      const several = result ? answerPlaces(result.result) : []
+      const place = result && several.length < 2 ? applyPlace(result.result, `${item.id}-${day}`) : undefined
       const application = place ? applied(place.url) : undefined
       const seenItem = seen.find((other) => other.id === `${item.id}-${day}`)
       const card = <section key={item.id} className="daily-images" aria-label={item.name}>
@@ -158,7 +171,17 @@ export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, appl
           </button>
           <details className="prompt-fold"><summary>{t('showAnswer')}</summary><Answer text={result.result} /></details>
         </> : result ? <>
-          <Answer text={result.result} />
+          {several.length > 1 ? <>
+            {result.result.split(/\n\s*\n/).map((block, index) => {
+              const one = several.find((other) => other.block === block)
+              const done = one ? applied(one.url) : undefined
+              return <div key={index} className="answer-place">
+                <Answer text={block} />
+                {one && <button type="button" className={done ? 'add-theme later-button answer-applied' : 'add-theme later-button'} onClick={() => onApply(one.title, one.url)}>
+                  <Check aria-hidden="true" />{done ? `${t('appliedShort')}${done.works?.length ? ` · ${done.works.join(', ')}` : ''}` : t('applyCall')}</button>}
+              </div>
+            })}
+          </> : <Answer text={result.result} />}
           {later.some((other) => other.id === `${item.id}-${day}`)
             ? <p className="later-saved"><BookmarkCheck aria-hidden="true" />{t('savedForLater')}</p>
             : <button type="button" className="add-theme later-button" onClick={() => onLater({ id: `${item.id}-${day}`, day, title: item.name, text: result.result })}><Bookmark aria-hidden="true" />{t('saveForLater')}</button>}

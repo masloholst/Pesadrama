@@ -676,3 +676,7 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .prompt-rerun.spinning svg { animation: prompt-spin 1.4s linear infinite; }
 @keyframes prompt-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .prompt-rerun.spinning svg { animation: none; } }
+
+.answer-place + .answer-place { margin-top: 10px; }
+.answer-place .later-button { margin-top: 4px; }
+.answer-applied { border-style: solid; color: var(--accent, inherit); }
