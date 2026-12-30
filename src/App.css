@@ -678,5 +678,5 @@ a.flow-remove svg { width: 17px; height: 17px; }
 @media (prefers-reduced-motion: reduce) { .prompt-rerun.spinning svg { animation: none; } }
 
 .answer-place + .answer-place { margin-top: 10px; }
-.answer-place .later-button { margin-top: 4px; }
+.answer-place .later-button, .answer-place .later-saved { margin: 4px 6px 0 0; display: inline-flex; }
 .answer-applied { border-style: solid; color: var(--accent, inherit); }

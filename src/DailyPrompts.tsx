@@ -179,6 +179,9 @@ export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, appl
                 <Answer text={block} />
                 {one && <button type="button" className={done ? 'add-theme later-button answer-applied' : 'add-theme later-button'} onClick={() => onApply(one.title, one.url)}>
                   <Check aria-hidden="true" />{done ? `${t('appliedShort')}${done.works?.length ? ` · ${done.works.join(', ')}` : ''}` : t('applyCall')}</button>}
+                {one && !done && (later.some((other) => other.id === `${item.id}-${day}-${one.url}`)
+                  ? <p className="later-saved"><BookmarkCheck aria-hidden="true" />{t('savedForLater')}</p>
+                  : <button type="button" className="add-theme later-button" onClick={() => onLater({ id: `${item.id}-${day}-${one.url}`, day, title: one.title, text: block.replace(/\*\*/g, '') })}><Bookmark aria-hidden="true" />{t('saveForLater')}</button>)}
               </div>
             })}
           </> : <Answer text={result.result} />}
