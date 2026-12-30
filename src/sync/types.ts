@@ -118,7 +118,7 @@ export interface ImageTheme { id: number; name: string; prompt: string; avoid: s
 
 export interface ImageReference { id: number; name: string; /** What it is for, such as background or colour; empty for the whole look. */ role: string; /** A data: URL. */ src: string }
 
-export interface GalleryItem { id: number; day: string; theme: number | null; source: DailyImage['source']; label?: string; prompt: string; /** Made a reference, so it is not removed after a week. */ kept: boolean; /** Brought from outside (ChatGPT): it stays until she deletes it. */ outside?: boolean }
+export interface GalleryItem { id: number; day: string; theme: number | null; source: DailyImage['source']; label?: string; prompt: string; /** Made a reference, so it is not removed after a week. */ kept: boolean; /** Brought from outside (ChatGPT), not made for a day. */ outside?: boolean }
 
 export interface DailyImage {
   id: number
