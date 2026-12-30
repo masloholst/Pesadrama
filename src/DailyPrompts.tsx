@@ -175,6 +175,11 @@ export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, appl
             {result.result.split(/\n\s*\n/).map((block, index) => {
               const one = several.find((other) => other.block === block)
               const done = one ? applied(one.url) : undefined
+              const passed = one ? seen.find((other) => other.id === `${item.id}-${day}-${one.url}`) : undefined
+              if (one && passed) return <div key={index} className="answer-place">
+                <button type="button" className="day-application day-seen" onClick={() => onSeen(passed)} title={t('seenUndo')}>
+                  <strong><Eye aria-hidden="true" />{t('seen')}</strong><small>{one.title}</small></button>
+              </div>
               return <div key={index} className="answer-place">
                 <Answer text={block} />
                 {one && <button type="button" className={done ? 'add-theme later-button answer-applied' : 'add-theme later-button'} onClick={() => onApply(one.title, one.url)}>
@@ -182,6 +187,7 @@ export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, appl
                 {one && !done && (later.some((other) => other.id === `${item.id}-${day}-${one.url}`)
                   ? <p className="later-saved"><BookmarkCheck aria-hidden="true" />{t('savedForLater')}</p>
                   : <button type="button" className="add-theme later-button" onClick={() => onLater({ id: `${item.id}-${day}-${one.url}`, day, title: one.title, text: block.replace(/\*\*/g, '') })}><Bookmark aria-hidden="true" />{t('saveForLater')}</button>)}
+                {one && !done && <button type="button" className="add-theme later-button" onClick={() => onSeen({ id: `${item.id}-${day}-${one.url}`, day, title: one.title, url: one.url })}><Eye aria-hidden="true" />{t('seen')}</button>}
               </div>
             })}
           </> : <Answer text={result.result} />}
