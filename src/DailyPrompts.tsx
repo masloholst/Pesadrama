@@ -21,8 +21,15 @@ export function Answer({ text }: { text: string }) {
     : <Fragment key={index}>{part}</Fragment>)}</p>
 }
 
-/** The places of an answer that lists several, one per paragraph with a link; fewer than two means it suggests one place. */
+/** The places of an answer that lists several, one per paragraph with a link; fewer than two means it suggests one place.
+ * A list is numbered (1., 2.) or links to different sites; several links to one site without numbers are one place. */
 function answerPlaces(text: string) {
+  const places = linkedBlocks(text)
+  const numbered = places.filter((place) => /^\s*\d+[.)]/.test(place.block)).length >= 2
+  const sites = new Set(places.map((place) => { try { return new URL(place.url).hostname.replace(/^www\./, '') } catch { return place.url } }))
+  return numbered || sites.size >= 2 ? places : places.slice(0, 1)
+}
+function linkedBlocks(text: string) {
   return text.split(/\n\s*\n/).map((block) => {
     const url = block.match(/https?:\/\/[^\s)]+/)?.[0]
     if (!url) return null
@@ -130,7 +137,7 @@ export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, appl
   const isToday = day === today()
 
   // An answer with several places keeps its applications in the Done column, so only single-place answers are counted here.
-  const places = results.filter((result) => answerPlaces(result.result).length < 2).map((result) => applyPlace(result.result, `${result.prompt}-${day}`).url).join('\n')
+  const places = results.filter((result) => answerPlaces(result.result).length < 2).flatMap((result) => [applyPlace(result.result, `${result.prompt}-${day}`).url, ...(result.result.match(/https?:\/\/[^\s)]+/g) ?? [])]).join('\n')
   useEffect(() => { onPlaces(places ? places.split('\n') : []) }, [places]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const [seenAdding, setSeenAdding] = useState(adding)
@@ -145,7 +152,8 @@ export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, appl
       const result = results.find((other) => other.prompt === item.id)
       const several = result ? answerPlaces(result.result) : []
       const place = result && several.length < 2 ? applyPlace(result.result, `${item.id}-${day}`) : undefined
-      const application = place ? applied(place.url) : undefined
+      // Any link of a one-place answer counts, so an application made from another of its links is found too.
+      const application = place ? [place.url, ...(result?.result.match(/https?:\/\/[^\s)]+/g) ?? [])].map(applied).find(Boolean) : undefined
       const seenItem = seen.find((other) => other.id === `${item.id}-${day}`)
       const card = <section key={item.id} className="daily-images" aria-label={item.name}>
         <div className="daily-images-head">
