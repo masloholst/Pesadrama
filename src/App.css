@@ -571,6 +571,7 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .gallery-view img { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(100dvh - 220px); margin: 0 auto; object-fit: contain; border-radius: 10px; }
 .gallery-view p { margin: 8px 0; color: var(--muted); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .gallery-more { margin-top: 10px; }
+.gallery-refresh { margin-bottom: 4px; }
 .characters-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--muted); font-size: 14px; }
 .characters-row .add-theme { margin: 0; }
 .add-theme svg { width: 15px; height: 15px; }

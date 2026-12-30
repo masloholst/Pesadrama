@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Download, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Download, RefreshCw, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { MakeReference } from './MakeReference'
 import { Backdrop } from './Backdrop'
@@ -21,13 +21,15 @@ export function GalleryDialog({ cloud, language, onClose }: { cloud: SyncBackend
   const [status, setStatus] = useState('')
   /** The picture being dragged to another place. */
   const [dragged, setDragged] = useState<number | null>(null)
+  /** Raised by Refresh, to read the gallery again (new ChatGPT schemes come in while it is open). */
+  const [reload, setReload] = useState(0)
 
   useEffect(() => {
     let live = true
-    cloud.getGallery().then((list) => { if (live) setItems(list) }).catch((error: unknown) => { if (live) { setItems([]); setStatus(errorText(error)) } })
+    cloud.getGallery().then((list) => { if (live) { setItems(list); setStatus('') } }).catch((error: unknown) => { if (live) { setItems([]); setStatus(errorText(error)) } })
     cloud.getImageThemes().then((list) => { if (live) setThemes(list) }).catch(() => undefined)
     return () => { live = false }
-  }, [cloud])
+  }, [cloud, reload])
   // One group per theme, in the order of the themes; pictures of a deleted theme come last.
   const groups = [...themes.map((theme) => String(theme.id)), 'other'].map((key) => {
     const list = (items ?? []).filter((item) => key === 'other' ? !themes.some((theme) => theme.id === item.theme) : String(item.theme) === key)
@@ -78,6 +80,7 @@ export function GalleryDialog({ cloud, language, onClose }: { cloud: SyncBackend
   return <Backdrop onClose={onClose}><div className="edit-card applications-dialog" role="dialog" aria-modal="true" aria-labelledby="gallery-title">
     <button type="button" className="modal-close" onClick={onClose} aria-label={t('cancel')}><X size={18} /></button>
     <h2 id="gallery-title">{t('gallery')}</h2>
+    {!open && <button type="button" className="button secondary gallery-refresh" onClick={() => setReload(reload + 1)}><RefreshCw aria-hidden="true" />{t('refreshGallery')}</button>}
     {status && <p className="tasks-empty" role="status">{status}</p>}
     {open ? <div className="gallery-view">
       {srcs[open.id] ? <img src={srcs[open.id]} alt={open.prompt} /> : <p>{t('searchLoading')}</p>}
