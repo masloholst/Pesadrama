@@ -559,7 +559,13 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .prompt-fold span { display: block; margin-top: 4px; }
 .reference-role { display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin-top: 4px; padding: 5px 7px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; line-height: 1.3; resize: vertical; field-sizing: content; overflow-wrap: anywhere; }
 .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-.gallery-grid button { display: block; position: relative; padding: 0; border: 0; border-radius: 10px; overflow: hidden; aspect-ratio: 3 / 4; background: var(--border); cursor: pointer; }
+.gallery-tile { position: relative; cursor: grab; }
+.gallery-tile.dragging { opacity: 0.4; }
+.gallery-drop .gallery-grid { outline: 2px dashed var(--border); outline-offset: 4px; border-radius: 10px; min-height: 60px; }
+.gallery-grid .gallery-delete { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: rgb(0 0 0 / 60%); color: #fff; cursor: pointer; opacity: 0; transition: opacity 0.15s; }
+.gallery-tile:hover .gallery-delete, .gallery-delete:focus-visible { opacity: 1; }
+@media (hover: none) { .gallery-grid .gallery-delete { opacity: 1; } }
+.gallery-grid .gallery-pick { display: block; width: 100%; position: relative; padding: 0; border: 0; border-radius: 10px; overflow: hidden; aspect-ratio: 3 / 4; background: var(--border); cursor: pointer; }
 .gallery-grid img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .gallery-grid small { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 6px; background: rgb(0 0 0 / 55%); color: #fff; font-size: 12px; text-align: left; }
 .gallery-view img { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(100dvh - 220px); margin: 0 auto; object-fit: contain; border-radius: 10px; }

@@ -19,6 +19,8 @@ export function GalleryDialog({ cloud, language, onClose }: { cloud: SyncBackend
   const [shown, setShown] = useState<Record<string, number>>({})
   const [open, setOpen] = useState<GalleryItem | null>(null)
   const [status, setStatus] = useState('')
+  /** The picture being dragged to another place. */
+  const [dragged, setDragged] = useState<number | null>(null)
 
   useEffect(() => {
     let live = true
@@ -49,6 +51,21 @@ export function GalleryDialog({ cloud, language, onClose }: { cloud: SyncBackend
     setItems((list) => (list ?? []).map((other) => other.id === item.id ? done : other))
     setOpen(done)
   }
+  /** Puts a picture into a theme before another picture (or at the end), and saves that theme's order. */
+  const move = async (id: number, theme: number, before: number | null) => {
+    const item = (items ?? []).find((other) => other.id === id)
+    if (!item || before === id) return
+    const rest = (items ?? []).filter((other) => other.id !== id)
+    const at = before === null ? rest.length : rest.findIndex((other) => other.id === before)
+    const next = [...rest.slice(0, at), { ...item, theme }, ...rest.slice(at)]
+    setItems(next)
+    if (open?.id === id) setOpen({ ...item, theme })
+    try { await cloud.orderPictures(theme, next.filter((other) => other.theme === theme).map((other) => other.id)) } catch (error) { setStatus(errorText(error)) }
+  }
+  const drop = (theme: number | null, before: number | null) => {
+    if (dragged !== null && theme !== null) void move(dragged, theme, before)
+    setDragged(null)
+  }
   const remove = async (item: GalleryItem) => {
     if (!await askConfirm(t('deleteImageConfirm'), t('delete'))) return
     try {
@@ -69,17 +86,28 @@ export function GalleryDialog({ cloud, language, onClose }: { cloud: SyncBackend
       <div className="edit-actions">
         <button type="button" className="button secondary" onClick={() => setOpen(null)}><ArrowLeft aria-hidden="true" />{t('back')}</button>
         <button type="button" className="button secondary" onClick={() => void remove(open)}><Trash2 aria-hidden="true" />{t('delete')}</button>
+        {themes.length > 1 && <select aria-label={t('imageTheme')} value={open.theme ?? ''} onChange={(event) => void move(open.id, Number(event.target.value), (items ?? []).find((other) => other.theme === Number(event.target.value))?.id ?? null)}>
+          {open.theme === null && <option value="">{t('imageOfDay')}</option>}
+          {themes.map((theme) => <option key={theme.id} value={theme.id}>{theme.name}</option>)}
+        </select>}
         <MakeReference key={open.id} cloud={cloud} image={open.id} theme={open.theme ?? themes[0]?.id} kept={open.kept} onKept={() => kept(open)} />
         {srcs[open.id] && <a className="button primary" href={srcs[open.id]} download={file(open, srcs[open.id])}><Download aria-hidden="true" />{t('saveImage')}</a>}
       </div>
     </div> : items === null ? <p className="tasks-empty">{t('searchLoading')}</p> : items.length === 0 ? <p className="tasks-empty">{t('noGallery')}</p> : <>
       <p className="tasks-empty">{t('galleryKeepHint')}</p>
-      {groups.map((group) => <section key={group.key} className="gallery-group">
+      {groups.map((group) => <section key={group.key} className={`gallery-group${dragged !== null && group.key !== 'other' ? ' gallery-drop' : ''}`}
+        onDragOver={(event) => { if (group.key !== 'other') event.preventDefault() }} onDrop={() => drop(group.key === 'other' ? null : Number(group.key), null)}>
         <h3>{group.key === 'other' ? t('imageOfDay') : name(group.list[0])} · {group.list.length}</h3>
-        <div className="gallery-grid">{group.visible.map((item) => <button key={item.id} type="button" onClick={() => setOpen(item)} aria-label={`${name(item)} ${short(item.day)}`}>
-          {srcs[item.id] && <img src={srcs[item.id]} alt="" />}
-          <small>{item.kept && '★ '}{short(item.day)} · {item.label || t(`imageSource_${item.source}`)}</small>
-        </button>)}</div>
+        <div className="gallery-grid">{group.visible.map((item) => <div key={item.id} className={`gallery-tile${dragged === item.id ? ' dragging' : ''}`} draggable
+          onDragStart={(event) => { event.dataTransfer.effectAllowed = 'move'; setDragged(item.id) }} onDragEnd={() => setDragged(null)}
+          onDragOver={(event) => { if (group.key !== 'other') event.preventDefault() }}
+          onDrop={(event) => { event.stopPropagation(); drop(group.key === 'other' ? null : Number(group.key), item.id) }}>
+          <button type="button" className="gallery-pick" onClick={() => setOpen(item)} aria-label={`${name(item)} ${short(item.day)}`}>
+            {srcs[item.id] && <img src={srcs[item.id]} alt="" draggable={false} />}
+            <small>{item.kept && '★ '}{short(item.day)} · {item.label || t(`imageSource_${item.source}`)}</small>
+          </button>
+          <button type="button" className="gallery-delete" onClick={() => void remove(item)} aria-label={t('delete')} title={t('delete')}><Trash2 size={16} aria-hidden="true" /></button>
+        </div>)}</div>
         {group.list.length > group.visible.length && <button type="button" className="add-theme gallery-more"
           onClick={() => setShown({ ...shown, [group.key]: group.visible.length + PAGE })}>{t('showMore')}</button>}
       </section>)}

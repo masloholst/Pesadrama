@@ -206,11 +206,11 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
     },
 
     async getGallery() {
-      const { data, error } = await client.from('pictures').select('id, day, theme_id, source, label, prompt, kept').not('data', 'is', null)
-        .order('day', { ascending: false }).order('id', { ascending: false })
+      const { data, error } = await client.from('pictures').select('id, day, theme_id, source, label, prompt, kept, outside').not('data', 'is', null)
+        .order('position', { ascending: true, nullsFirst: true }).order('day', { ascending: false }).order('id', { ascending: false })
       if (error) throw error
       return (data ?? []).map((row) => ({ id: row.id as number, day: row.day as string, theme: (row.theme_id as number | null) ?? null,
-        source: row.source as DailyImage['source'], label: (row.label as string | null) ?? '', prompt: row.prompt as string, kept: Boolean(row.kept) }))
+        source: row.source as DailyImage['source'], label: (row.label as string | null) ?? '', prompt: row.prompt as string, kept: Boolean(row.kept), outside: Boolean(row.outside) }))
     },
 
     async keepAsReference(id, theme, role) {
@@ -224,13 +224,18 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
       return `data:${data.mime as string};base64,${data.data as string}`
     },
 
+    async orderPictures(theme, ids) {
+      const { error } = await client.rpc('order_pictures', { p_theme: theme, p_ids: ids })
+      if (error) throw error
+    },
+
     async deleteGalleryImage(id) {
       const { error } = await client.from('daily_images').delete().eq('id', id)
       if (error) throw error
     },
 
     async getDailyImages(day) {
-      const { data, error } = await client.from('pictures').select('id, kept, feedback, feedback_done, feedback_image, theme_id, source, label, prompt, mime, data').eq('day', day).order('rank')
+      const { data, error } = await client.from('pictures').select('id, kept, feedback, feedback_done, feedback_image, theme_id, source, label, prompt, mime, data').eq('day', day).eq('outside', false).order('rank')
       if (error) throw error
       return (data ?? []).map((row) => ({
         id: row.id as number,
