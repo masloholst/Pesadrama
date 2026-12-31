@@ -23,6 +23,10 @@ export function Answer({ text }: { text: string }) {
 
 /** The places of an answer that lists several, one per paragraph with a link; fewer than two means it suggests one place.
  * A list is numbered (1., 2.) or links to different sites; several links to one site without numbers are one place. */
+/** Links to her own portfolio (in a draft letter, say) are not places to apply to. */
+const OWN_SITE = /^https?:\/\/(www\.)?ovchinnikova\.art/i
+const placeLink = (text: string) => (text.match(/https?:\/\/[^\s)]+/g) ?? []).find((url) => !OWN_SITE.test(url))
+
 function answerPlaces(text: string) {
   const places = linkedBlocks(text)
   const numbered = places.filter((place) => /^\s*\d+[.)]/.test(place.block)).length >= 2
@@ -31,7 +35,7 @@ function answerPlaces(text: string) {
 }
 function linkedBlocks(text: string) {
   return text.split(/\n\s*\n/).map((block) => {
-    const url = block.match(/https?:\/\/[^\s)]+/)?.[0]
+    const url = placeLink(block)
     if (!url) return null
     const first = (block.split('\n').find((line) => line.trim()) ?? '').replace(/https?:\/\/[^\s)]+/g, '').replace(/\*\*/g, '')
     const title = first.replace(/^\s*\d+[.)]\s*/, '').split(/\s+[—–]\s+/)[0].replace(/[\s:;,.-]+$/, '').trim().slice(0, 300)
@@ -42,7 +46,7 @@ function linkedBlocks(text: string) {
 /** The place an answer suggests: its first link, and a name from its first line. Without a link the answer itself stands for it. */
 function applyPlace(text: string, fallback: string) {
   // An answer with no link is a thing to do, not a place to apply to.
-  const url = text.match(/https?:\/\/[^\s)]+/)?.[0]
+  const url = placeLink(text)
   if (!url) return undefined
   const first = (text.split('\n').find((line) => line.trim()) ?? '').replace(/https?:\/\/[^\s)]+/g, '').replace(/[\s—–:-]+$/, '').trim()
   const title = (first.includes(': ') ? first.slice(first.indexOf(': ') + 2) : first).slice(0, 300)
