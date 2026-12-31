@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import { AuthFailure, type AuthFailureReason } from './types'
-import type { AuthUser, DailyImage, DailyPrompt, PullResult, SyncBackend, SyncCollection, SyncRecord } from './types'
+import type { AuthUser, DailyImage, DailyPrompt, ImageTheme, PullResult, SyncBackend, SyncCollection, SyncRecord } from './types'
 
 // The only file that knows about Supabase. Table and policies: supabase/migrations/001_journal_records.sql.
 
@@ -135,9 +135,9 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
     },
 
     async getImageThemes() {
-      const { data, error } = await client.from('image_themes').select('id, name, prompt, avoid, character').order('id')
+      const { data, error } = await client.from('image_themes').select('id, name, prompt, avoid, character, rerun').order('id')
       if (error) throw error
-      return (data ?? []).map((row) => ({ id: row.id as number, name: row.name as string, prompt: row.prompt as string, avoid: (row.avoid as string | null) ?? '', character: Boolean(row.character) }))
+      return (data ?? []).map((row) => ({ id: row.id as number, name: row.name as string, prompt: row.prompt as string, avoid: (row.avoid as string | null) ?? '', character: Boolean(row.character), rerun: (row.rerun as ImageTheme['rerun']) ?? null }))
     },
 
     async setImageFeedback(id, feedback, picture) {
@@ -162,6 +162,11 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
       const { data, error } = await client.from('daily_prompts').select('id, name, prompt, rerun').order('id')
       if (error) throw error
       return (data ?? []).map((row) => ({ id: row.id as number, name: row.name as string, prompt: row.prompt as string, rerun: (row.rerun as DailyPrompt['rerun']) ?? null }))
+    },
+
+    async askThemeRerun(id, ask) {
+      const { error } = await client.rpc('ask_theme_rerun', { p_theme: id, p_ask: ask })
+      if (error) throw error
     },
 
     async askPromptRerun(id, ask) {

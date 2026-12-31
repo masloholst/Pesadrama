@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Download, ImageIcon, ImagePlus, Settings, X } from 'lucide-react'
+import { Download, ImageIcon, ImagePlus, RefreshCw, Settings, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { askConfirm } from './dialogStore'
@@ -9,6 +9,8 @@ import { MakeReference } from './MakeReference'
 import { ImageReferences } from './ImageReferences'
 import { shrink } from './shrinkImage'
 import type { DailyImage, ImageTheme, SyncBackend } from './sync/types'
+
+const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-') }
 
 const PROMPT_LIMIT = 4000
 
@@ -128,6 +130,25 @@ export function DailyImages({ cloud, day, adding, addingCharacter, doneSlot }: {
     return () => { live = false; setImages([]) }
   }, [cloud, day])
 
+  // While a theme is being made again, look for its new picture every 20 seconds.
+  const waiting = themes.some((theme) => theme.rerun)
+  useEffect(() => {
+    if (!cloud || !waiting) return
+    const timer = window.setInterval(() => {
+      cloud.getImageThemes().then(setThemes).catch(() => {})
+      cloud.getDailyImages(day).then(setImages).catch(() => {})
+    }, 20000)
+    return () => window.clearInterval(timer)
+  }, [cloud, day, waiting])
+  const [rerunError, setRerunError] = useState('')
+  const rerun = async (theme: ImageTheme) => {
+    const ask = !theme.rerun
+    setRerunError('')
+    setThemes((list) => list.map((other) => other.id === theme.id ? { ...other, rerun: ask ? 'asked' : null } : other))
+    try { await cloud?.askThemeRerun(theme.id, ask) } catch (error) { setRerunError(errorText(error)) }
+  }
+  const isToday = day === today()
+
   const [seenAdding, setSeenAdding] = useState(adding)
   if (adding !== seenAdding) { setSeenAdding(adding); setEditing('new') }
   const [seenAddingCharacter, setSeenAddingCharacter] = useState(addingCharacter)
@@ -146,8 +167,14 @@ export function DailyImages({ cloud, day, adding, addingCharacter, doneSlot }: {
       <section key={`${theme?.id ?? 'none'}-${done}`} className="daily-images" aria-label={theme?.name || t('imageOfDay')}>
         <div className="daily-images-head">
           <h3><ImageIcon aria-hidden="true" />{theme?.name || t('imageOfDay')}</h3>
-          <button type="button" className="icon-button" onClick={() => setEditing(theme ?? 'new')} aria-label={t('imageSettings')}><Settings aria-hidden="true" /></button>
+          <span className="prompt-head-actions">
+            {theme && isToday && <button type="button" className={theme.rerun ? 'icon-button prompt-rerun spinning' : 'icon-button prompt-rerun'} onClick={() => void rerun(theme)}
+              aria-label={t(theme.rerun ? 'rerunCancel' : 'makeImageNow')} title={t(theme.rerun ? 'rerunCancel' : 'makeImageNow')}><RefreshCw aria-hidden="true" /></button>}
+            <button type="button" className="icon-button" onClick={() => setEditing(theme ?? 'new')} aria-label={t('imageSettings')}><Settings aria-hidden="true" /></button>
+          </span>
         </div>
+        {theme?.rerun && <p className="tasks-empty" role="status">{t(theme.rerun === 'running' ? 'imageRerunRunning' : 'imageRerunAsked')}</p>}
+        {rerunError && theme?.rerun !== undefined && <p className="tasks-empty" role="status">{rerunError}</p>}
         {own.length === 0 && <p className="tasks-empty">{t(done ? 'noImages' : 'allImagesNoted')}</p>}
         {own.map((image) => <figure key={image.source} className="daily-image">
           {image.src && <img src={image.src} alt={image.prompt} loading="lazy" />}
