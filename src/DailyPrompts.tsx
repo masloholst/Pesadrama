@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Bookmark, BookmarkCheck, Check, Eye, RefreshCw, Settings, Sparkles, X } from 'lucide-react'
+import { Bookmark, BookmarkCheck, Check, Eye, RefreshCw, Settings, Sparkles, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { askConfirm } from './dialogStore'
@@ -153,6 +153,10 @@ export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, appl
     try { await cloud?.askPromptRerun(item.id, ask) } catch (error) { setRerunError(errorText(error)) }
   }
   const isToday = day === today()
+  const removePrompt = async (item: DailyPrompt) => {
+    if (!cloud || !await askConfirm(t('deletePromptConfirm', { name: item.name }), t('delete'))) return
+    try { await cloud.deleteDailyPrompt(item.id); setItems((list) => list.filter((other) => other.id !== item.id)) } catch (error) { setRerunError(errorText(error)) }
+  }
 
   // An answer with several places keeps its applications in the Done column, so only single-place answers are counted here.
   const places = results.filter((result) => answerPlaces(result.result).length < 2).flatMap((result) => result.result.match(/https?:\/\/[^\s)]+/g) ?? []).join('\n')
@@ -180,6 +184,7 @@ export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, appl
             {isToday && <button type="button" className={item.rerun ? 'icon-button prompt-rerun spinning' : 'icon-button prompt-rerun'} onClick={() => void rerun(item)}
               aria-label={t(item.rerun ? 'rerunCancel' : 'rerunPrompt')} title={t(item.rerun ? 'rerunCancel' : 'rerunPrompt')}><RefreshCw aria-hidden="true" /></button>}
             <button type="button" className="icon-button" onClick={() => setEditing(item)} aria-label={t('dailyPrompt')}><Settings aria-hidden="true" /></button>
+            <button type="button" className="icon-button" onClick={() => void removePrompt(item)} aria-label={t('delete')} title={t('delete')}><Trash2 aria-hidden="true" /></button>
           </span>
         </div>
         {item.rerun && <p className="tasks-empty" role="status">{t(item.rerun === 'running' ? 'rerunRunning' : 'rerunAsked')}</p>}
