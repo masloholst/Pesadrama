@@ -41,7 +41,9 @@ function linkedBlocks(text: string) {
 
 /** The place an answer suggests: its first link, and a name from its first line. Without a link the answer itself stands for it. */
 function applyPlace(text: string, fallback: string) {
-  const url = text.match(/https?:\/\/[^\s)]+/)?.[0] ?? `answer:${fallback}`
+  // An answer with no link is a thing to do, not a place to apply to.
+  const url = text.match(/https?:\/\/[^\s)]+/)?.[0]
+  if (!url) return undefined
   const first = (text.split('\n').find((line) => line.trim()) ?? '').replace(/https?:\/\/[^\s)]+/g, '').replace(/[\s—–:-]+$/, '').trim()
   const title = (first.includes(': ') ? first.slice(first.indexOf(': ') + 2) : first).slice(0, 300)
   return { url, title: title || fallback }
@@ -137,7 +139,7 @@ export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, appl
   const isToday = day === today()
 
   // An answer with several places keeps its applications in the Done column, so only single-place answers are counted here.
-  const places = results.filter((result) => answerPlaces(result.result).length < 2).flatMap((result) => [applyPlace(result.result, `${result.prompt}-${day}`).url, ...(result.result.match(/https?:\/\/[^\s)]+/g) ?? [])]).join('\n')
+  const places = results.filter((result) => answerPlaces(result.result).length < 2).flatMap((result) => result.result.match(/https?:\/\/[^\s)]+/g) ?? []).join('\n')
   useEffect(() => { onPlaces(places ? places.split('\n') : []) }, [places]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const [seenAdding, setSeenAdding] = useState(adding)
