@@ -199,6 +199,12 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
       if (error) throw error
     },
 
+    async getPromptResultsBetween(from, to) {
+      const { data, error } = await client.from('daily_prompt_results').select('prompt_id, result, day').gte('day', from).lt('day', to).order('day')
+      if (error) throw error
+      return (data ?? []).map((row) => ({ prompt: row.prompt_id as number, result: row.result as string, day: row.day as string }))
+    },
+
     async getPromptResults(day) {
       const { data, error } = await client.from('daily_prompt_results').select('prompt_id, result').eq('day', day)
       if (error) throw error

@@ -87,6 +87,8 @@ export interface SyncBackend {
   deletePromptImage(id: number): Promise<void>
   /** The answers the cloud saved for a day. */
   getPromptResults(day: string): Promise<PromptResult[]>
+  /** The answers of the days from `from` up to (not including) `to`, oldest first. */
+  getPromptResultsBetween(from: string, to: string): Promise<(PromptResult & { day: string })[]>
   /** Every picture made so far (not the prompts), newest first, without the picture itself. */
   getGallery(): Promise<GalleryItem[]>
   /** One picture of the gallery, as a data: URL. */

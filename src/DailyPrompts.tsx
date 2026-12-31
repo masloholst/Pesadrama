@@ -125,6 +125,15 @@ export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, appl
     cloud.getPromptResults(day).then((list) => { if (live) setResults(list) }).catch(() => { if (live) setResults([]) })
     return () => { live = false; setResults([]) }
   }, [cloud, day])
+  // Things to do (answers with no link) of the last two weeks stay today until she marks them done or seen.
+  const [older, setOlder] = useState<(PromptResult & { day: string })[]>([])
+  useEffect(() => {
+    if (!cloud || day !== today()) return
+    let live = true
+    const from = new Date(`${day}T12:00:00`); from.setDate(from.getDate() - 14)
+    cloud.getPromptResultsBetween(from.toLocaleDateString('en-CA'), day).then((list) => { if (live) setOlder(list) }).catch(() => {})
+    return () => { live = false; setOlder([]) }
+  }, [cloud, day])
 
   // While a prompt is being done again, look for its new answer every 20 seconds.
   const waiting = items.some((item) => item.rerun)
@@ -217,7 +226,16 @@ export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, appl
         </> : <p className="tasks-empty">{t('noPromptResult')}</p>}
       </section>
       // Once she applied to the place of the answer, it is done.
-      return (application || seenItem) && doneSlot ? createPortal(card, doneSlot, item.id) : card
+      const pending = older.filter((other) => other.prompt === item.id && !placeLink(other.result) && !seen.some((mark) => mark.id === `${item.id}-${other.day}`))
+      return <Fragment key={item.id}>
+        {(application || seenItem) && doneSlot ? createPortal(card, doneSlot, item.id) : card}
+        {pending.map((other) => <section key={other.day} className="daily-images" aria-label={`${item.name} ${other.day}`}>
+          <div className="daily-images-head"><h3><Sparkles aria-hidden="true" />{item.name} · {new Date(`${other.day}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</h3></div>
+          <Answer text={other.result} />
+          <button type="button" className="add-theme later-button" onClick={() => onSeen({ id: `${item.id}-${other.day}`, day: other.day, title: item.name, url: DONE })}><Check aria-hidden="true" />{t('done')}</button>
+          <button type="button" className="add-theme later-button" onClick={() => onSeen({ id: `${item.id}-${other.day}`, day: other.day, title: item.name, url: '' })}><Eye aria-hidden="true" />{t('seen')}</button>
+        </section>)}
+      </Fragment>
     })}
     {editing && <PromptSettings cloud={cloud} item={editing === 'new' ? null : editing} onSaved={saved}
       onDeleted={(id) => setItems((list) => list.filter((other) => other.id !== id))} onClose={() => setEditing(null)} />}
