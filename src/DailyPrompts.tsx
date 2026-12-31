@@ -27,6 +27,9 @@ export function Answer({ text }: { text: string }) {
 const OWN_SITE = /^https?:\/\/(www\.)?ovchinnikova\.art/i
 const placeLink = (text: string) => (text.match(/https?:\/\/[^\s)]+/g) ?? []).find((url) => !OWN_SITE.test(url))
 
+/** Marks a seen answer that was a thing to do (no link) and is done, not let pass. */
+const DONE = 'done:'
+
 function answerPlaces(text: string) {
   const places = linkedBlocks(text)
   const numbered = places.filter((place) => /^\s*\d+[.)]/.test(place.block)).length >= 2
@@ -180,8 +183,8 @@ export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, appl
           </button>
           <details className="prompt-fold"><summary>{t('showAnswer')}</summary><Answer text={result.result} /></details>
         </> : result && seenItem ? <>
-          <button type="button" className="day-application day-seen" onClick={() => onSeen(seenItem)} title={t('seenUndo')}>
-            <strong><Eye aria-hidden="true" />{t('seen')}</strong>
+          <button type="button" className="day-application day-seen" onClick={() => onSeen(seenItem)} title={t(seenItem.url === DONE ? 'doneUndo' : 'seenUndo')}>
+            <strong>{seenItem.url === DONE ? <Check aria-hidden="true" /> : <Eye aria-hidden="true" />}{t(seenItem.url === DONE ? 'done' : 'seen')}</strong>
           </button>
           <details className="prompt-fold"><summary>{t('showAnswer')}</summary><Answer text={result.result} /></details>
         </> : result ? <>
@@ -209,6 +212,7 @@ export function DailyPrompts({ cloud, day, adding, later, onLater, onApply, appl
             ? <p className="later-saved"><BookmarkCheck aria-hidden="true" />{t('savedForLater')}</p>
             : <button type="button" className="add-theme later-button" onClick={() => onLater({ id: `${item.id}-${day}`, day, title: item.name, text: result.result })}><Bookmark aria-hidden="true" />{t('saveForLater')}</button>}
           {place && <button type="button" className="add-theme later-button" onClick={() => onApply(place.title, place.url)}><Check aria-hidden="true" />{t('applyCall')}</button>}
+          {!place && several.length < 2 && <button type="button" className="add-theme later-button" onClick={() => onSeen({ id: `${item.id}-${day}`, day, title: item.name, url: DONE })}><Check aria-hidden="true" />{t('done')}</button>}
           <button type="button" className="add-theme later-button" onClick={() => onSeen({ id: `${item.id}-${day}`, day, title: place?.title || item.name, url: place?.url ?? '' })}><Eye aria-hidden="true" />{t('seen')}</button>
         </> : <p className="tasks-empty">{t('noPromptResult')}</p>}
       </section>
