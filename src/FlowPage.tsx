@@ -139,6 +139,11 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
     void onApplications([...applications, { id: crypto.randomUUID(), day, title: openCall.title, url: openCall.url,
       ...(openCall.organizer ? { organizer: openCall.organizer } : {}), ...(openCall.deadline ? { deadline: openCall.deadline } : {}), status: 'applied' }])
   })
+  // An answer with no link (a speech, an exercise) once could be ticked "I applied"; it is not an application, so it goes.
+  const notPlaces = applications.filter((item) => item.url?.startsWith('answer:'))
+  useEffect(() => {
+    if (notPlaces.length) void onApplications(applications.filter((item) => !item.url?.startsWith('answer:')))
+  }, [notPlaces.length]) // eslint-disable-line react-hooks/exhaustive-deps
   /** Unticking it the same day takes back an application nothing has happened to yet. */
   const unapply = (thing: FlowThing, done: boolean) => {
     if (done || !fixed(thing.id) || !openCall) return
