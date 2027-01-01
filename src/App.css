@@ -532,6 +532,9 @@ body:has(.period-picker.open) .diary-tags, body:has(.period-picker.open) .compos
 /* The open call found for the day */
 .open-call { display: flex; flex-direction: column; gap: 4px; margin: 0 0 14px; padding: 14px 16px; border: 1px solid #8f6bb8; border-radius: 14px; background: #2a2231; color: var(--text); text-decoration: none; }
 .open-call small { color: #cdb0ea; font-size: 14px; }
+.open-call-postponed { opacity: 0.75; border-style: dashed; }
+.open-call-postponed small { display: inline-flex; align-items: center; gap: 6px; }
+.open-call-postponed small svg { width: 14px; height: 14px; }
 .open-call strong { display: flex; align-items: flex-start; gap: 8px; font-size: 19px; line-height: 1.3; overflow-wrap: anywhere; }
 .open-call strong svg { flex: none; width: 18px; height: 18px; margin-top: 3px; }
 .open-call span { color: #d6d3da; font-size: 15px; overflow-wrap: anywhere; }

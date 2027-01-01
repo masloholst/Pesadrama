@@ -339,7 +339,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
         <button className="button primary" disabled={!name.trim()}>{t('add')}</button>
         <label className="flow-switch"><input type="checkbox" role="switch" checked={everyDay} onChange={(event) => setEveryDay(event.target.checked)} /><span aria-hidden="true" />{t('everyDay')}</label>
       </form>}
-      {openCall && !openCallDone && <a className="open-call" href={openCall.url} target="_blank" rel="noreferrer">
+      {openCall && !openCallDone && !postponed && <a className="open-call" href={openCall.url} target="_blank" rel="noreferrer">
         <small>{t('openCall')}</small>
         <strong>{openCall.title}<ExternalLink aria-hidden="true" /></strong>
         {[openCall.organizer, openCall.location, openCall.deadline && `${t('deadline')}: ${openCall.deadline}`, openCall.fee].filter(Boolean).map((line) => <span key={line}>{line}</span>)}
@@ -348,7 +348,7 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
       {waiting ? <p className="open-call-status" role="status">{replacing?.manual
         ? t('replaceSaved')
         : t('replacingCall')}</p>
-        : openCall && !openCallDone && <div className="open-call-actions">
+        : openCall && !openCallDone && !postponed && <div className="open-call-actions">
           {cloud && <button type="button" className="safety-button replace-call" onClick={() => { setReplaceError(''); setAsking(true) }}><RefreshCw aria-hidden="true" />{t('replaceCall')}</button>}
           <button type="button" className="safety-button replace-call" disabled={postponed} onClick={() => { setPostponeReason(''); setPostponing(true) }}><Clock aria-hidden="true" />{t(postponed ? 'postponed' : 'postpone')}</button>
           <button type="button" className="safety-button replace-call applied-call" onClick={applyNow}><Check aria-hidden="true" />{t('applyCall')}</button>
@@ -358,7 +358,10 @@ export function FlowPage({ entries, daily, today, language, onChange, onDaily, a
         <div className="flow-column"><h3>{t('notDone')}</h3><DailyImages cloud={cloud} day={day} adding={newTheme} addingCharacter={newCharacter} doneSlot={doneSlot} /><DailyPrompts cloud={cloud} day={day} adding={newPrompt} onApply={(title, url) => void applyFromPrompt(title, url)}
           seen={seen} onSeen={(item) => void onSeen(seen.some((other) => other.id === item.id) ? seen.filter((other) => other.id !== item.id) : [...seen, item])} applied={appliedHere} doneSlot={doneSlot} onPlaces={setAnswerPlaces}
           later={later} onLater={(item) => void onLater([...later.filter((other) => other.id !== item.id), item])} />{things.filter((thing) => !isFlowDone(thing) && !fixed(thing.id)).map(chip)}</div>
-        <div className="flow-column"><h3>{t('done')}</h3>{appliedLines}<div ref={setDoneSlot} className="flow-done-images" />{things.filter(isFlowDone).map(chip)}</div>
+        <div className="flow-column"><h3>{t('done')}</h3>{openCall && postponed && !openCallDone && <a className="open-call open-call-postponed" href={openCall.url} target="_blank" rel="noreferrer">
+          <small><Clock aria-hidden="true" />{t('openCall')} · {t('postponed')}</small>
+          <strong>{openCall.title}<ExternalLink aria-hidden="true" /></strong>
+        </a>}{appliedLines}<div ref={setDoneSlot} className="flow-done-images" />{things.filter(isFlowDone).map(chip)}</div>
       </div>}
     </div>
     {editing && <Backdrop onClose={() => setEditing(null)}><div className="edit-card tasks-dialog" role="dialog" aria-modal="true" aria-labelledby="flow-title">
