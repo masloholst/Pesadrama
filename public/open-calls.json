@@ -91,6 +91,17 @@
     "deadline": "Jan 24, 2027",
     "fee": "No application fee; transport and installation are at the artist's expense if selected",
     "location": "Austin, USA; solo or group exhibition in 2028, proposal sent as digital images",
-    "note": "A US city-run gallery with an anonymous jury, a 5-8 week exhibition and an artist talk; the page says \"There is no fee to submit an application.\" Important: if selected, you are responsible for transporting and installing the works, so apply only if that is realistic. Send 10-20 images of the Catastrophes series, an image list, a 450-character exhibition description and an artist statement."
+    "note": "A US city-run gallery with an anonymous jury, a 5-8 week exhibition and an artist talk; the page says \"There is no fee to submit an application.\" Important: if selected, you are responsible for transporting and installing the works, so apply only if that is realistic. Send 10-20 images of the Catastrophes series, an image list, a 450-character exhibition description and an artist statement.",
+    "replaced": true
+  },
+  {
+    "date": "2027-01-01",
+    "title": "Pen + Brush: Visual Portfolio Submissions",
+    "url": "https://penandbrush.submittable.com/submit",
+    "organizer": "Pen + Brush, New York, USA",
+    "deadline": "Rolling, no deadline",
+    "fee": "No fee",
+    "location": "Portfolio sent online; exhibitions in New York (ask who pays shipping if selected)",
+    "note": "A New York gallery programme open to women artists worldwide, a good US credit for the visa case if accepted; the page says \"Open Rolling Submission / No Entry Deadlines / No Submission Fees\". Send 6 to 12 works made in the last ten years and available to exhibit and sell (JPG or TIFF, not PNG, 300 dpi, about 1500 x 2100 px), an artist statement and a CV as PDF; one submission per period, answer in 30 to 90 days."
   }
 ]
