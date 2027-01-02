@@ -92,7 +92,8 @@ function ThemeSettings({ cloud, theme, character, onSaved, onDeleted, onClose }:
       setId(newId)
       setStatus(t('themeSavedAddReferences'))
     } catch (error) {
-      setStatus(errorText(error))
+      // The cloud keeps up to 50 themes and characters; a new one past that is refused by its row rule.
+      setStatus(id === undefined && /row-level security/.test(errorText(error)) ? t('themesLimit', { count: 50 }) : errorText(error))
     } finally {
       setSaving(false)
     }
