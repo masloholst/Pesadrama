@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Download, ImageIcon, ImagePlus, RefreshCw, Settings, X } from 'lucide-react'
+import { Check, Download, Footprints, ImageIcon, ImagePlus, RefreshCw, Settings, Shuffle, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Backdrop } from './Backdrop'
 import { askConfirm } from './dialogStore'
@@ -14,6 +14,58 @@ const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth(
 
 const PROMPT_LIMIT = 4000
 
+/** The way to a finished painting: 3 stages, each generate, pick the best, put the final together. */
+const STEPS = 9
+const stepName = (t: (key: string) => string, step: number) => `${t(`stage_${Math.floor(step / 3)}`)} · ${t(`phase_${step % 3}`).split(':')[0].replace(/\.$/, '')}`
+
+function StepDots({ step }: { step: number }) {
+  return <span className="step-dots" aria-hidden="true">{Array.from({ length: STEPS }, (_, index) =>
+    <span key={index} className={index < step ? 'step-dot done' : index === step ? 'step-dot now' : 'step-dot'} />)}</span>
+}
+
+/** One small step a day on the painting closest to finished, or on another she picks. */
+function TodayStep({ cloud, themes, day, doneSlot, onStep }: {
+  cloud: SyncBackend; themes: ImageTheme[]; day: string; doneSlot: HTMLElement | null; onStep: (id: number, step: number, day: string | null) => void
+}) {
+  const { t } = useTranslation()
+  const [picked, setPicked] = useState<number | null>(null)
+  const [more, setMore] = useState(false)
+  const [error, setError] = useState('')
+  const open = themes.filter((theme) => (theme.step ?? 0) < STEPS)
+  const doneToday = themes.filter((theme) => theme.stepDay === day)
+  const closest = [...open].sort((a, b) => (b.step ?? 0) - (a.step ?? 0) || a.id - b.id)
+  const theme = open.find((other) => other.id === picked) ?? closest.find((other) => !doneToday.some((done) => done.id === other.id)) ?? closest[0]
+  const save = async (target: ImageTheme, step: number, when: string | null) => {
+    setError('')
+    const before = { step: target.step ?? 0, day: target.stepDay ?? null }
+    onStep(target.id, step, when)
+    try { await cloud.setThemeStep(target.id, step, when) } catch (failure) { onStep(target.id, before.step, before.day); setError(errorText(failure)) }
+  }
+  const done = doneToday.length > 0 && doneSlot && createPortal(doneToday.map((other) => {
+    const step = (other.step ?? 1) - 1
+    return <button key={other.id} type="button" className="today-step today-step-done" title={t('doneUndo')} onClick={() => void save(other, step, null)}>
+      <Check aria-hidden="true" /><span><strong>{other.name}</strong><small>{step + 1 >= STEPS ? t('paintingReady') : stepName(t, step)}</small></span><StepDots step={step + 1} />
+    </button>
+  }), doneSlot)
+  const head = <h3><Footprints aria-hidden="true" />{t('todayStep')}{theme && (!doneToday.length || more) ? `: ${theme.name}` : ''}</h3>
+  if (doneToday.length && !more) return <>{done}<section className="today-step" aria-label={t('todayStep')}>{head}
+    <p className="tasks-empty">{t('stepDoneToday')}</p>
+    {open.length > 0 && <button type="button" className="add-theme" onClick={() => setMore(true)}>{t('oneMoreStep')}</button>}
+  </section></>
+  if (!theme) return <>{done}<section className="today-step" aria-label={t('todayStep')}>{head}<p className="tasks-empty">{t('allPaintingsReady')}</p></section></>
+  const step = theme.step ?? 0
+  const others = open.filter((other) => other.id !== theme.id)
+  return <>{done}<section className="today-step" aria-label={t('todayStep')}>{head}
+    <StepDots step={step} />
+    <p><strong>{t('stepOf', { step: step + 1 })} · {t(`stage_${Math.floor(step / 3)}`)}</strong><br />{t(`phase_${step % 3}`)}</p>
+    {error && <p className="tasks-empty" role="status">{error}</p>}
+    <span className="daily-image-actions">
+      <button type="button" className="button primary" onClick={() => { setPicked(null); setMore(false); void save(theme, step + 1, day) }}><Check aria-hidden="true" />{t('stepDone')}</button>
+      {others.length > 0 && <button type="button" className="button secondary" onClick={() => setPicked(others[Math.floor(Math.random() * others.length)].id)}><Shuffle aria-hidden="true" />{t('otherPainting')}</button>}
+    </span>
+  </section></>
+}
+
 /** One theme's name, prompt and references. A new theme is saved first, then takes references. */
 function ThemeSettings({ cloud, theme, character, onSaved, onDeleted, onClose }: {
   cloud: SyncBackend; theme: ImageTheme | null; character: boolean; onSaved: (theme: ImageTheme) => void; onDeleted: (id: number) => void; onClose: () => void
@@ -23,6 +75,7 @@ function ThemeSettings({ cloud, theme, character, onSaved, onDeleted, onClose }:
   const [name, setName] = useState(theme?.name ?? '')
   const [prompt, setPrompt] = useState(theme?.prompt ?? '')
   const [avoid, setAvoid] = useState(theme?.avoid ?? '')
+  const [step, setStep] = useState(theme?.step ?? 0)
   const [status, setStatus] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -31,7 +84,9 @@ function ThemeSettings({ cloud, theme, character, onSaved, onDeleted, onClose }:
     try {
       const saved = { name: name.trim() || t(character ? 'character' : 'imageOfDay'), prompt: prompt.trim(), avoid: avoid.trim(), character }
       const newId = await cloud.saveImageTheme({ id, ...saved })
-      onSaved({ id: newId, ...saved })
+      const stepDay = step === (theme?.step ?? 0) ? theme?.stepDay ?? null : null
+      if (!character && step !== (theme?.step ?? 0)) await cloud.setThemeStep(newId, step, null)
+      onSaved({ ...theme, id: newId, ...saved, step, stepDay })
       // A new theme stays open, so references can be added to it; a changed one is done.
       if (id !== undefined) return onClose()
       setId(newId)
@@ -57,6 +112,11 @@ function ThemeSettings({ cloud, theme, character, onSaved, onDeleted, onClose }:
       onChange={(event) => { setPrompt(event.target.value); setStatus('') }} />
     <label className="field"><span>{t('themeAvoid')}</span>
       <textarea value={avoid} maxLength={PROMPT_LIMIT} rows={3} placeholder={t('themeAvoidPlaceholder')} onChange={(event) => { setAvoid(event.target.value); setStatus('') }} /></label>
+    {!character && <label className="field"><span>{t('stepSetting')}</span>
+      <select value={step} onChange={(event) => setStep(Number(event.target.value))}>
+        <option value={0}>{t('stepNotStarted')}</option>
+        {Array.from({ length: STEPS }, (_, index) => <option key={index} value={index + 1}>{index + 1}. {stepName(t, index)} ✓</option>)}
+      </select></label>}
     {status && <p className="tasks-empty" role="status">{status}</p>}
     {id !== undefined ? <ImageReferences cloud={cloud} theme={id} /> : <p className="tasks-empty">{t('saveForReferences')}</p>}
     <div className="edit-actions">
@@ -156,7 +216,8 @@ export function DailyImages({ cloud, day, adding, addingCharacter, doneSlot }: {
 
   if (!cloud) return null
   const saved = (theme: ImageTheme) => setThemes((list) => list.some((other) => other.id === theme.id)
-    ? list.map((other) => other.id === theme.id ? theme : other) : [...list, theme])
+    ? list.map((other) => other.id === theme.id ? { ...other, ...theme } : other) : [...list, theme])
+  const stepped = (id: number, step: number, when: string | null) => setThemes((list) => list.map((other) => other.id === id ? { ...other, step, stepDay: when } : other))
   const characters = themes.filter((theme) => theme.character)
   const plain = themes.filter((theme) => !theme.character)
   const shown: (ImageTheme | null)[] = plain.length ? plain : [null]
@@ -166,7 +227,7 @@ export function DailyImages({ cloud, day, adding, addingCharacter, doneSlot }: {
   const section = (theme: ImageTheme | null, own: DailyImage[], done: boolean) =>
       <section key={`${theme?.id ?? 'none'}-${done}`} className="daily-images" aria-label={theme?.name || t('imageOfDay')}>
         <div className="daily-images-head">
-          <h3><ImageIcon aria-hidden="true" />{theme?.name || t('imageOfDay')}</h3>
+          <h3><ImageIcon aria-hidden="true" />{theme?.name || t('imageOfDay')}{theme && <StepDots step={theme.step ?? 0} />}</h3>
           <span className="prompt-head-actions">
             {theme && isToday && <button type="button" className={theme.rerun ? 'icon-button prompt-rerun spinning' : 'icon-button prompt-rerun'} onClick={() => void rerun(theme)}
               aria-label={t(theme.rerun ? 'rerunCancel' : 'makeImageNow')} title={t(theme.rerun ? 'rerunCancel' : 'makeImageNow')}><RefreshCw aria-hidden="true" /></button>}
@@ -192,6 +253,7 @@ export function DailyImages({ cloud, day, adding, addingCharacter, doneSlot }: {
       </section>
 
   return <>
+    {isToday && plain.length > 0 && <TodayStep cloud={cloud} themes={plain} day={day} doneSlot={doneSlot} onStep={stepped} />}
     {characters.length > 0 && <div className="characters-row" aria-label={t('characters')}><span>{t('characters')}:</span>
       {characters.map((character) => <button key={character.id} type="button" className="add-theme" onClick={() => setEditing(character)}><Settings aria-hidden="true" />{character.name}</button>)}</div>}
     {shown.map((theme) => {

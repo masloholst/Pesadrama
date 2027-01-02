@@ -588,6 +588,18 @@ a.flow-remove svg { width: 17px; height: 17px; }
 .daily-images-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .daily-images-head h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; }
 .daily-images-head h3 svg { width: 18px; height: 18px; }
+.step-dots { display: inline-flex; gap: 3px; align-items: center; margin-left: 4px; }
+.step-dot { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--muted); }
+.step-dot.done { background: var(--accent); border-color: var(--accent); }
+.step-dot.now { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+.step-dots .step-dot:nth-child(3n):not(:last-child) { margin-right: 5px; }
+.today-step { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--accent); border-radius: 14px; background: var(--surface); margin-bottom: 14px; }
+.today-step h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; }
+.today-step h3 svg, .today-step-done > svg { width: 18px; height: 18px; flex: none; }
+.today-step p { margin: 0; }
+.today-step-done { display: flex; align-items: center; gap: 10px; text-align: left; color: inherit; font: inherit; cursor: pointer; width: 100%; }
+.today-step-done span { display: grid; gap: 2px; flex: 1; }
+.today-step-done small { color: var(--muted); }
 .daily-image { margin: 12px 0 0; }
 .daily-image img { display: block; width: auto; max-width: 100%; height: auto; max-height: max(280px, calc(100dvh - 420px)); margin: 0 auto; object-fit: contain; border-radius: 10px; }
 .daily-image figcaption { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }

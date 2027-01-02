@@ -135,9 +135,10 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
     },
 
     async getImageThemes() {
-      const { data, error } = await client.from('image_themes').select('id, name, prompt, avoid, character, rerun').order('id')
+      const { data, error } = await client.from('image_themes').select('id, name, prompt, avoid, character, rerun, step, step_day').order('id')
       if (error) throw error
-      return (data ?? []).map((row) => ({ id: row.id as number, name: row.name as string, prompt: row.prompt as string, avoid: (row.avoid as string | null) ?? '', character: Boolean(row.character), rerun: (row.rerun as ImageTheme['rerun']) ?? null }))
+      return (data ?? []).map((row) => ({ id: row.id as number, name: row.name as string, prompt: row.prompt as string, avoid: (row.avoid as string | null) ?? '', character: Boolean(row.character), rerun: (row.rerun as ImageTheme['rerun']) ?? null,
+        step: (row.step as number | null) ?? 0, stepDay: (row.step_day as string | null) ?? null }))
     },
 
     async setImageFeedback(id, feedback, picture) {
@@ -166,6 +167,11 @@ export function createSupabaseBackend(url: string, anonKey: string): SyncBackend
 
     async askThemeRerun(id, ask) {
       const { error } = await client.rpc('ask_theme_rerun', { p_theme: id, p_ask: ask })
+      if (error) throw error
+    },
+
+    async setThemeStep(id, step, day) {
+      const { error } = await client.from('image_themes').update({ step, step_day: day }).eq('id', id)
       if (error) throw error
     },
 

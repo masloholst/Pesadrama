@@ -83,6 +83,8 @@ export interface SyncBackend {
   askPromptRerun(id: number, ask: boolean): Promise<void>
   /** Asks her computer to make a theme's picture again now (or takes the ask back). */
   askThemeRerun(id: number, ask: boolean): Promise<void>
+  /** Moves a theme to this step of the way to a finished painting; day is when it was done (null when set by hand). */
+  setThemeStep(id: number, step: number, day: string | null): Promise<void>
   /** Screenshots she added to a prompt, oldest first; the morning task looks at them. */
   getPromptImages(prompt: number): Promise<PromptImage[]>
   addPromptImage(prompt: number, name: string, mime: string, data: string): Promise<void>
@@ -118,7 +120,9 @@ export interface DailyPrompt { id: number; name: string; prompt: string; /** Ask
 export interface PromptImage { id: number; name: string; /** A data: URL. */ src: string }
 export interface PromptResult { prompt: number; result: string }
 /** A theme makes pictures every day; a character (character true) makes none, but its lore (prompt) and references go into every picture. */
-export interface ImageTheme { id: number; name: string; prompt: string; avoid: string; character: boolean; /** Asked to be made again now on her computer, and whether it is being made. */ rerun?: 'asked' | 'running' | null }
+export interface ImageTheme { id: number; name: string; prompt: string; avoid: string; character: boolean; /** Asked to be made again now on her computer, and whether it is being made. */ rerun?: 'asked' | 'running' | null
+  /** Steps done of the 9 on the way to a finished painting, and the day the last one was done. */
+  step?: number; stepDay?: string | null }
 
 export interface ImageReference { id: number; name: string; /** What it is for, such as background or colour; empty for the whole look. */ role: string; /** A data: URL. */ src: string }
 
